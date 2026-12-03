@@ -25,7 +25,8 @@ export class LoiApp extends Error {
   }
 }
 
-export function cauLoi(e: unknown): string {
+/** `rieng`: câu thay cho từng mã theo màn (ví dụ mất mạng khi chưa vào thi thì chưa có bài nào để lưu). */
+export function cauLoi(e: unknown, rieng: Record<string, string> = {}): string {
   const ma = e instanceof LoiApp ? e.ma : 'LOI_MAY_CHU';
-  return CAU[ma] ?? CAU.LOI_MAY_CHU;
+  return rieng[ma] ?? CAU[ma] ?? CAU.LOI_MAY_CHU;
 }

@@ -1,10 +1,11 @@
 # ARCHITECTURE.md · Thi trên máy
 
-Bản 0.4 · 03/12/2026 · Ma Văn Thuận
+Bản 0.5 · 03/12/2026 · Ma Văn Thuận
+Đổi so với 0.4 (đã thống nhất với thầy Thịnh): front-end là trang tĩnh Vite + React + TypeScript, không Next.js chạy máy chủ; mọi xử lý ở Supabase (Postgres + RPC + Edge Functions); sau đặt trên Cloudflare Pages + R2, không Vercel. Ghi thêm các quyết định khi dựng khung (mục 14). Bản cũ: `ARCHITECTURE-ban-0.4.md`. Đặc tả chi tiết vòng đầu: `specs/001-vong-thi-toi-thieu/`.
 Đổi so với 0.3: thêm mục 8b (chống gian lận, mạng chập chờn) theo góp ý của thầy Thịnh.
 Đổi so với 0.2: viết lại mục 10 (ai chạm CSDL qua cửa nào, cái gì được xuống trình duyệt, kiểm bảo mật tự động), thêm mục 10b (giữ mã gọn).
 Đổi so với 0.1: tách mỗi dạng câu thành một thư mục riêng theo một khuôn chung (góp ý của thầy Thịnh), tách ngữ liệu nghe/đọc khỏi dạng câu.
-Trạng thái: **thiết kế**, chưa viết mã máy chủ.
+Trạng thái: **đã dựng khung** (vòng 001: dạng câu, CSDL + RLS, 3 lệnh nóng, giao diện tối thiểu); chưa thử tải, chưa có trường dùng.
 
 ## 0. Nói thẳng trước
 
@@ -79,9 +80,9 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
 
 | Phần | Chọn | Lý do |
 |---|---|---|
-| Giao diện | Next.js. Phần học sinh xuất thành trang tĩnh. | Trang học sinh không cần máy chủ dựng; CDN chịu được đông người. |
-| Cơ sở dữ liệu | Postgres (Supabase), dùng bộ gộp kết nối (Supavisor). | Báo cáo, xuất Excel, thống kê theo câu viết bằng SQL dễ. Có phân quyền theo dòng (RLS) và sao lưu PITR. |
-| Đăng nhập giáo viên | Firebase Auth của GVĐM, Supabase nhận làm nhà cung cấp đăng nhập ngoài. | Cùng uid với GVĐM. Giáo viên không phải đăng nhập hai lần. |
+| Giao diện | Vite + React + TypeScript, build ra trang tĩnh với hai lối vào: `index.html` (giáo viên), `thi.html` (học sinh). Đặt trên Cloudflare Pages. | Không trang nào cần máy chủ dựng; CDN chịu được đông người; Cloudflare không tính tiền theo lượt như Vercel. |
+| Cơ sở dữ liệu và xử lý | Postgres (Supabase), dùng bộ gộp kết nối (Supavisor). Mọi xử lý ở hàm Postgres (RPC) và Supabase Edge Functions; đề đóng băng + file nghe trên R2 (vòng đầu tạm dùng Supabase Storage công khai). | Báo cáo, xuất Excel, thống kê theo câu viết bằng SQL dễ. Có phân quyền theo dòng (RLS) và sao lưu PITR. |
+| Đăng nhập giáo viên | Firebase Auth của GVĐM, Supabase nhận làm nhà cung cấp đăng nhập ngoài. Vòng thử dùng tạm nút "tài khoản demo" (đăng nhập ẩn danh Supabase), gom trong module `dang-nhap` để thay sau. | Cùng uid với GVĐM. Giáo viên không phải đăng nhập hai lần. Mã giáo viên lưu dạng chữ (`sub` của JWT) nên đổi sang uid Firebase không phải đổi kiểu cột. |
 | Đăng nhập học sinh | Không có tài khoản. Nhập mã phòng, chọn tên, nhập mã cá nhân 4 số. Máy chủ cấp vé ký số ngắn hạn. | Hợp học sinh THCS vùng cao. |
 | Chấm điểm | Hàng đợi ở máy chủ. | Đáp án không bao giờ xuống máy học sinh. |
 | Theo dõi lỗi | Sentry, đo thời gian phản hồi, cảnh báo qua Zalo/Telegram. | Chỉ một người vận hành, nên lỗi phải tự báo. |
@@ -157,12 +158,15 @@ Một đề là danh sách **nhóm câu**: một ngữ liệu (có thể không 
 
 ```
 thi-tren-may/
-  apps/web/
-    app/(giao-vien)/   tong-quan · de · lop · ca-thi · theo-doi · ket-qua · ket-noi
-    app/(hoc-sinh)/    vao-thi · lam-bai · bien-nhan        (xuất tĩnh)
-  question-types/      xem 5.1
-  stimuli/             xem 5.2
-  modules/             module lõi, không biết dạng câu cụ thể nào
+  index.html, thi.html lối vào giáo viên / học sinh (Vite, trang tĩnh)
+  src/
+   app/giao-vien/      de · lop · ca-thi · theo-doi · ket-qua   (sau thêm tong-quan · ket-noi)
+   app/hoc-sinh/       vao-thi · lam-bai · bien-nhan
+   question-types/     xem 5.1
+   stimuli/            xem 5.2
+   dung-chung/         kết nối Supabase (chỉ URL + khoá anon), hằng số, giao diện chung, đề mẫu
+   may-chu.ts          lối vào gói mã máy chủ (đóng băng đề, chấm) → supabase/functions/_shared/may-chu.js
+   modules/            module lõi, không biết dạng câu cụ thể nào
     dong-bo-gvdm/      kéo đề, đọc phiên bản; gọi import.ts của từng dạng
     lop-hoc/           đọc Excel CSDL ngay trên máy, chỉ gửi 3 cột lên máy chủ
     de-thi/            đóng băng đề; gọi split() của từng dạng
@@ -171,19 +175,22 @@ thi-tren-may/
     cham-diem/         hàng đợi chấm; gọi grade() của từng dạng
     theo-doi/          bản tóm tắt phòng thi
     xuat-excel/        mẫu CSDL / vnEdu / SMAS; ghép excelColumns của từng dạng
-    bao-mat/           vé học sinh, giới hạn số lần thử
+    bao-mat/           phía học sinh: mã máy, ghi rời màn hình, chặn sao chép (vé ký số nằm trong SQL)
+    dang-nhap/         đăng nhập giáo viên (demo → Google → Firebase GVĐM)
   supabase/
-    migrations/        chỉ thêm migration mới, không sửa migration đã chạy
-    functions/         vao-phong, may-cham
-    sql/rpc/           luu_bai, nop_bai, tom_tat_ca
+    migrations/        chỉ thêm migration mới; RPC luu_bai, nop_bai, tom_tat_ca... nằm trong migration
+    functions/         vao-phong, mo-ca, may-cham
   tests/
-    e2e/               Playwright, chạy trên Chrome 109
-    load/              k6: vao-phong, lam-bai, nop-bai
+    sql/               chạy migration thật trên PGlite (Postgres trong Node): RLS, vé, lưu/nộp, rò rỉ
+    bao-mat/           kiểm 10.4 chạy thẳng lên project Supabase thử
+    quy-tac/           luật chặn, gói mã máy chủ
+    e2e/               Playwright, chạy trên Chrome 109 (vòng sau)
+    load/              k6: kịch bản A (vòng sau: B–E)
 ```
 
 ### 5.4 Luật chặn (chạy tự động mỗi lần build)
 
-1. Phía học sinh (`app/(hoc-sinh)`, `modules/lam-bai`, `registry.client.ts`, mọi `client.ts`) **không được nhập** bất kỳ `server.ts` nào, cũng như `registry.server.ts`, `modules/cham-diem`, `modules/de-thi`. Công cụ dependency-cruiser chặn, sai thì build hỏng.
+1. Mọi mã chạy trên trình duyệt (cả trang giáo viên lẫn học sinh) **không được nhập** bất kỳ `server.ts` nào, cũng như `registry.server.ts`, `modules/cham-diem`, `modules/de-thi`. Công cụ dependency-cruiser chặn, sai thì build hỏng.
 2. Chốt thứ hai: sau khi build, quét gói JavaScript của học sinh. Hễ thấy tên hàm `split`/`grade` hoặc một đáp án mẫu cài sẵn trong đề thử thì build hỏng.
 3. Module lõi không được nhập thẳng một dạng câu cụ thể. Chỉ được đi qua sổ đăng ký.
 
@@ -349,7 +356,7 @@ Nguyên tắc gốc: **mặc định cấm hết, mở từng cửa có kiểm**
 | Học sinh | Chỉ 3 hàm RPC: `luu_bai`, `nop_bai` (cần vé) và hàm edge `vao-phong` | Vé ký số: chữ ký, hạn, đúng `attempt_id`; ca đang mở; chưa quá hạn nộp; dữ liệu đúng khuôn dạng câu (5.1); giới hạn kích thước gói | Ghi đúng một dòng `attempts` của mình. **Không** được truy vấn bảng trực tiếp |
 | Giáo viên | Supabase với token Firebase GVĐM | Chữ ký token, đúng project GVĐM, còn hạn; RLS `teacher_id = uid` trên lớp, học sinh, ca, bài làm | Đọc/ghi lớp, ca, kết quả của chính mình |
 | Máy chấm, đồng bộ GVĐM | Hàm edge với khoá `service_role` | Khoá chỉ nằm ở biến môi trường máy chủ | Đọc đáp án, ghi điểm |
-| Người vận hành | Bảng điều khiển Supabase/Vercel/GitHub | Bật xác thực 2 lớp, ít người nhất có thể, ghi nhật ký thao tác | Bảo trì; không xem dữ liệu học sinh khi không cần |
+| Người vận hành | Bảng điều khiển Supabase/Cloudflare/GitHub | Bật xác thực 2 lớp, ít người nhất có thể, ghi nhật ký thao tác | Bảo trì; không xem dữ liệu học sinh khi không cần |
 
 Hàm RPC của học sinh chạy với quyền riêng (`security definer`) nhưng **tự kiểm vé ở dòng đầu tiên**. Mọi tham số đều qua tham số hoá, không ghép chuỗi SQL.
 
@@ -368,7 +375,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 ### 10.3 Khoá bí mật
 
 - Chỉ hai thứ được ra trình duyệt: địa chỉ Supabase và khoá `anon` (vô hại vì RLS cấm hết).
-- `service_role`, khoá ký vé học sinh, khoá dịch vụ khác: chỉ ở biến môi trường máy chủ, tên **không** bắt đầu bằng `NEXT_PUBLIC_`.
+- `service_role`, khoá dịch vụ khác: chỉ ở biến môi trường máy chủ, tên **không** bắt đầu bằng `VITE_`. Khoá ký vé học sinh sinh ngẫu nhiên và nằm trong CSDL (schema `private`), không rời CSDL.
 - gitleaks chặn đẩy khoá lên GitHub. Sau build, quét gói JavaScript tìm chuỗi giống khoá.
 - Kho mã không chứa dữ liệu học sinh thật; dữ liệu thử là tên giả.
 
@@ -429,3 +436,15 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 2. Giao diện giáo viên và học sinh theo bản mẫu đã thống nhất.
 3. Thử một phòng máy thật.
 4. Dùng thử giữa kì II/2027.
+
+## 14. Quyết định khi dựng khung (bản 0.5)
+
+| Việc | Chọn | Lý do |
+|---|---|---|
+| Vé học sinh | `attempt.hết_hạn.mã_máy.HMAC-SHA256`, ký và kiểm ngay trong SQL (pgcrypto) | Bí mật không rời CSDL; vé gắn máy nên sau khi giáo viên cho đổi máy, máy cũ không ghi được nữa |
+| Đóng băng đề, chấm | Hàm edge `mo-ca`, `may-cham` dùng mã `split()`/`grade()` của dạng câu, đóng gói bằng esbuild | Một nguồn chấm điểm duy nhất cho test và máy chủ (không viết lại bằng SQL) |
+| Hàng đợi chấm | Bài `da_nop` chưa chấm; máy chấm nhận mẻ bằng dấu `dang_cham_luc`, ghi điểm chỉ khi dấu còn nguyên | Hai máy chấm không chấm trùng; bài được chấm lại giữa chừng thì bỏ kết quả cũ |
+| Kiểm gói lưu bài | SQL: object ≤ 64 KB, ≤ 200 câu, câu có trong đề, đúng dạng, mỗi câu ≤ 2 KB; kiểm sâu theo khuôn dạng câu khi chấm | SQL không chạy được khuôn zod; sai khuôn thì 0 điểm, không hỏng việc chấm |
+| Kiểm CSDL không cần Docker | Migration thật chạy trên PGlite trong test, giả lập vai/quyền mặc định của Supabase | Máy phát triển không có Docker; vẫn chứng minh được RLS, vé, rò rỉ trước khi có project |
+| Kết thúc ca | Chốt bài đang làm bằng lần lưu gần nhất; máy gửi gói cuối muộn trong 5 phút vẫn được nhận | Đúng "Chờ máy gửi bài" ở mục 7.4 |
+

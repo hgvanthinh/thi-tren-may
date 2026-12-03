@@ -4,6 +4,8 @@ import { cauLoi, LoiApp } from '../../../dung-chung/loi';
 import { layDanhSach, vaoPhong, type DanhSachPhong, type KetQuaVao } from '../../../modules/lam-bai';
 import { maMay } from '../../../modules/bao-mat';
 
+const LOI_VAO = { MAT_MANG: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' };
+
 type Buoc = { b: 'ma' } | { b: 'ten'; ds: DanhSachPhong } | { b: 'pin'; ds: DanhSachPhong; hs: { id: string; ho_ten: string } };
 
 export function VaoThi({ onVao, onDaNop }: { onVao(kq: KetQuaVao): void; onDaNop(bienNhan: string): void }) {
@@ -20,7 +22,7 @@ export function VaoThi({ onVao, onDaNop }: { onVao(kq: KetQuaVao): void; onDaNop
     try {
       setBuoc({ b: 'ten', ds: await layDanhSach(maPhong) });
     } catch (e) {
-      setLoi(cauLoi(e));
+      setLoi(cauLoi(e, LOI_VAO));
     }
     setDangGui(false);
   };
@@ -34,7 +36,7 @@ export function VaoThi({ onVao, onDaNop }: { onVao(kq: KetQuaVao): void; onDaNop
     } catch (e) {
       setPin('');
       if (e instanceof LoiApp && e.ma === 'DA_NOP' && typeof e.them.bien_nhan === 'string') return onDaNop(e.them.bien_nhan);
-      setLoi(cauLoi(e) + (e instanceof LoiApp && typeof e.them.con_lai === 'number' ? ` Còn ${e.them.con_lai} lần thử.` : ''));
+      setLoi(cauLoi(e, LOI_VAO) + (e instanceof LoiApp && typeof e.them.con_lai === 'number' ? ` Còn ${e.them.con_lai} lần thử.` : ''));
     }
     setDangGui(false);
   };
