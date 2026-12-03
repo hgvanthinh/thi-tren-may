@@ -1,6 +1,6 @@
 <!--
 Sync Impact Report
-- Version change: (mẫu trống) → 1.0.0
+- Version change: (mẫu trống) → 1.0.0 → 1.1.0 (thêm: không chia vụn, mọi luật có kiểm tự động, thử tải trước giao diện đẹp)
 - Principles: thêm mới I–VII (bản đầu tiên)
 - Added sections: Ràng buộc công nghệ và vận hành; Quy trình làm việc và cổng chất lượng; Governance
 - Removed sections: không
@@ -25,7 +25,8 @@ Khi spec/plan/code mâu thuẫn với file này thì file này thắng.
   viết `switch` theo loại câu; chỉ đi qua `registry.client.ts` / `registry.server.ts`.
 - Thêm dạng câu hoặc dạng ngữ liệu (`stimuli/`) mới = thêm một thư mục + một dòng sổ đăng ký,
   không sửa module lõi.
-- Chỉ đưa vào `dung-chung/` khi có từ 2 module cần.
+- Chỉ đưa vào `dung-chung/` khi có từ 2 module cần. Không chia vụn: tính năng nhỏ thì vài tệp là đủ,
+  không thêm lớp trung gian khi chưa cần.
 
 Lý do: thầy Thịnh yêu cầu dễ bảo trì, dễ mở rộng; dạng câu rải nhiều module thì thêm dạng mới dễ sót.
 
@@ -71,7 +72,8 @@ Lý do: Luật 91/2025 và Nghị định 356/2025.
 - Không dùng realtime theo dòng; giáo viên hỏi bản tóm tắt định kỳ (10 giây).
 - Lưu trên máy học sinh trước (IndexedDB), gửi sau; `rev` chặn gói cũ đè gói mới; nộp bài
   idempotent; mọi phản hồi kèm giờ máy chủ, hạn nộp do máy chủ giữ.
-- Chưa qua thử tải kịch bản A (500 HS) thì không cho trường nào dùng thật.
+- Thử tải (kịch bản A) đi trước giao diện đẹp; chưa qua kịch bản A (500 HS) thì không cho trường
+  nào dùng thật.
 
 Lý do: thi dồn đầu tiết, nhiều trường cùng giờ; "chạy thử thì ổn, đông người thì vỡ".
 
@@ -83,6 +85,8 @@ Lý do: thi dồn đầu tiết, nhiều trường cùng giờ; "chạy thử th
   gói sai khuôn bị từ chối mà không làm hỏng việc chấm.
 - Kiểm bảo mật (ARCHITECTURE 10.4): RLS mọi bảng, chéo giáo viên A/B, vé học sinh X/Y, vé hết hạn,
   anon không đọc được gì, phản hồi phía học sinh không lọt đáp án/mã HS/PIN.
+- Mọi luật trong constitution này phải có test hoặc công cụ tự kiểm; luật chưa kiểm được tự động
+  thì ghi rõ trong plan là kiểm tay.
 - Tính năng mới đi kèm test; lỗi sửa đi kèm test tái hiện.
 
 Lý do: một người vận hành, không có đội QA; máy phải tự bắt lỗi.
@@ -129,4 +133,4 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
   đụng bảo mật hoặc dữ liệu học sinh thì báo thầy Thịnh.
 - Mỗi lần soát mã kiểm lại 7 nguyên tắc; độ phức tạp thêm vào phải có lý do ghi trong plan.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
