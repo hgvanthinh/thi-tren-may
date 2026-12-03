@@ -8,3 +8,6 @@ supabase/.branches/
 supabase/functions/_shared/may-chu.js
 *.log
 .vite/
+
+# Thoả thuận riêng, không lên repo công khai
+docs/nhat-ky-hop-tac.md
