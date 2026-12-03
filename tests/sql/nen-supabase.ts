@@ -1,6 +1,6 @@
 // Postgres chạy trong Node (PGlite) giả lập phần nền của Supabase: các vai anon/authenticated/service_role,
 // auth.jwt(), quyền mặc định "cấp hết" như Supabase (để chứng minh migration tự thu hồi), rồi nạp mọi migration.
-import { PGlite } from '@electric-sql/pglite';
+import { PGlite, type Transaction } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,12 +40,12 @@ export async function taoCsdl(): Promise<CsdlThu> {
     try {
       await db.exec(readFileSync(join(THU_MUC_MIGRATION, tep), 'utf8'));
     } catch (e) {
-      throw new Error(`Migration ${tep} lỗi: ${(e as Error).message}`);
+      throw new Error(`Migration ${tep} lỗi: ${(e as Error).message}`, { cause: e });
     }
   }
   const chay = async <T,>(vai: Vai, sql: string, thamSo: unknown[] = [], sub?: string): Promise<T[]> => {
     const claims = JSON.stringify(sub ? { sub, role: vai } : { role: vai });
-    return db.transaction(async (tx) => {
+    return db.transaction(async (tx: Transaction) => {
       await tx.query(`select set_config('request.jwt.claims', $1, true)`, [claims]);
       await tx.exec(`set local role ${vai}`);
       const kq = await tx.query<T>(sql, thamSo);

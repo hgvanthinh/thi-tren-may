@@ -11,17 +11,19 @@ export const client: DangCauClient<Pub, Ans> = {
     const chon = ans?.chon ?? [null, null, null, null];
     const dat = (i: number, v: boolean) => onChange({ chon: chon.map((x, j) => (j === i ? v : x)) });
     return (
-      <div className="tf">
+      <div>
         {pub.y.map((y, i) => (
-          <div className="tf-row" key={y.goc}>
+          <div className="tf" key={y.goc}>
             <span>
               <b>{'abcd'[i]})</b> {y.text}
             </span>
-            {([true, false] as const).map((v) => (
-              <button key={String(v)} type="button" disabled={khoa} className={'tfb' + (chon[y.goc] === v ? ' on' : '')} aria-pressed={chon[y.goc] === v} onClick={() => dat(y.goc, v)}>
-                {v ? 'Đúng' : 'Sai'}
-              </button>
-            ))}
+            <div className="row">
+              {([true, false] as const).map((v) => (
+                <button key={String(v)} type="button" disabled={khoa} className={'btn' + (chon[y.goc] === v ? ' on' : '')} aria-pressed={chon[y.goc] === v} onClick={() => dat(y.goc, v)}>
+                  {v ? 'Đúng' : 'Sai'}
+                </button>
+              ))}
+            </div>
           </div>
         ))}
       </div>

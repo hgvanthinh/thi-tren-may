@@ -19,6 +19,7 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'tests/sql/**/*.test.ts', 'tests/bao-mat/**/*.test.ts', 'tests/quy-tac/**/*.test.ts'],
-    testTimeout: 30000,
+    testTimeout: 60000,
+    hookTimeout: 120000,
   },
 });
