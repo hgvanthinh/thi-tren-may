@@ -174,7 +174,7 @@ test phải hỏng.
 - **FR-012**: Giáo viên MUST tạo lớp và nhập học sinh bằng cách dán danh sách (Mã HS, Họ tên); app sinh
   mã cá nhân 4 số; chỉ lưu 4 trường (mã HS, họ tên, lớp, mã cá nhân).
 - **FR-013**: Giáo viên MUST mở ca với: đề, lớp, thời lượng (phút), số lần rời màn hình thì khoá
-  (3, 5 hoặc chỉ cảnh báo), có cho học sinh xem điểm sau khi nộp hay không; nhận mã phòng.
+  (3, 5 hoặc chỉ cảnh báo), số lần được nghe file nghe, có cho học sinh xem điểm sau khi nộp hay không; nhận mã phòng.
 - **FR-014**: Giáo viên MUST thấy bản tóm tắt phòng thi tự cập nhật khoảng 10 giây/lần: chưa vào,
   đang làm (số câu đã làm), đã nộp, mất kết nối (>60 giây im lặng), số lần rời màn hình, bị khoá.
 - **FR-015**: Giáo viên MUST mở khoá học sinh, kết thúc ca; mọi thao tác này qua hộp xác nhận và được

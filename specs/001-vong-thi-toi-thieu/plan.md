@@ -87,7 +87,7 @@ src/
 ├── main-giao-vien.tsx
 ├── main-hoc-sinh.tsx
 ├── may-chu.ts                  lối vào gói mã máy chủ (esbuild → supabase/functions/_shared/may-chu.js)
-├── dung-chung/                 supabase client, hang-so.ts, giao-dien.css (từ bản mẫu), Nut/HopXacNhan/Toast
+├── dung-chung/                 supabase client, hang-so.ts, de-mau.ts, giao-dien.css (từ bản mẫu), HopXacNhan/Toast
 ├── question-types/
 │   ├── _contract/              types.ts, contract.test.ts
 │   ├── registry.client.ts      chỉ nhập shared + client
@@ -103,7 +103,7 @@ src/
 │   ├── dang-nhap/              tài khoản demo (đăng nhập ẩn danh); sau thêm Google, GVĐM
 │   ├── bao-mat/                mã máy, ghi rời màn hình, chặn sao chép (phía HS)
 │   ├── lop-hoc/                đọc danh sách dán vào, sinh mã cá nhân
-│   ├── de-thi/                 đề mẫu (dữ liệu giả) + đóng băng (chỉ máy chủ)
+│   ├── de-thi/                 đóng băng đề (chỉ máy chủ)
 │   ├── lam-bai/                hàng đợi thay đổi, rev, IndexedDB, khoảng chờ gửi lại (phía HS)
 │   ├── cham-diem/              chấm một bài, quy thang 10 (chỉ máy chủ)
 │   └── theo-doi/               tính trạng thái hiển thị từ bản tóm tắt
@@ -112,7 +112,7 @@ src/
     └── hoc-sinh/               vao-thi · lam-bai · bien-nhan
 supabase/
 ├── config.toml
-├── migrations/                 0001_bang.sql, 0002_rls.sql, 0003_rpc_hoc_sinh.sql, 0004_rpc_giao_vien.sql, 0005_hang_doi_cham.sql
+├── migrations/                 0001_bang.sql, 0002_rls.sql, 0003_rpc_hoc_sinh.sql, 0004_rpc_giao_vien.sql, 0005_hang_doi_cham.sql, 0006_kiem_bao_mat.sql
 └── functions/
     ├── _shared/                may-chu.js (sinh ra, không commit), cors.ts
     ├── vao-phong/
@@ -130,7 +130,11 @@ tests/
 
 **Structure Decision**: Một gói (không monorepo) cho gọn; ARCHITECTURE 5.3 ghi `apps/web/app/(giao-vien)` của
 Next.js, nay đổi thành `src/app/giao-vien` + `src/app/hoc-sinh` của Vite. Trang giáo viên cũng không nhập mã
-máy chủ (chặt hơn ARCHITECTURE), nên chỉ một luật chặn chung cho mọi front-end.
+máy chủ (chặt hơn ARCHITECTURE), nên chỉ một luật chặn chung cho mọi front-end: `modules/de-thi`, `modules/cham-diem`,
+`registry.server`, mọi `server.ts` chỉ được nhập từ `src/may-chu.ts` và test.
+
+**Kiểm tay (constitution VI cho phép, ghi rõ):** Chrome 109 thật (phòng máy), SC-001/SC-002 (đo giờ khi đi vòng thật).
+Hằng số SQL (5 lần sai mã, 5 phút ân hạn) có test đối chiếu với `hang-so.ts`.
 
 ## Thứ tự làm (theo yêu cầu "làm trước giao diện")
 
