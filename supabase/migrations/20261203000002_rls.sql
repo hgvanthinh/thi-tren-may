@@ -2,8 +2,9 @@
 -- hàm mới không tự cấp EXECUTE cho ai; giáo viên chỉ thấy dòng của mình.
 
 -- Hàm tạo sau migration này không tự mở cho PUBLIC/anon; từng hàm được cấp quyền rõ ràng.
-alter default privileges in schema public revoke execute on functions from public;
-alter default privileges in schema public revoke all on functions from anon;
+-- Quyền mặc định EXECUTE của PUBLIC là quyền toàn cục: phải thu ở mức toàn cục (không kèm schema) mới mất.
+alter default privileges revoke execute on functions from public;
+alter default privileges in schema public revoke all on functions from anon, authenticated;
 alter default privileges in schema public revoke all on tables from anon;
 alter default privileges in schema public revoke all on sequences from anon;
 

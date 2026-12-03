@@ -6,39 +6,45 @@ create function private.so_lan_sai_ma() returns int language sql immutable as $$
 create function private.an_han_nop() returns interval language sql immutable as $$ select interval '5 minutes' $$;
 create function private.luu_moi_giay() returns int language sql immutable as $$ select 20 $$;
 
--- Vé = "<attempt_id>.<hết hạn, giây epoch>.<mã máy>.<HMAC-SHA256 hex>". Bí mật không rời CSDL.
--- Vé gắn với máy: sau khi giáo viên mở khoá cho đổi máy, vé của máy cũ hết dùng được.
-create function private.ky_ve(p_bai uuid, p_het_han bigint, p_may text) returns text
+-- Vé = "<attempt_id>.<hết hạn, giây epoch>.<mã máy>.<đời vé>.<HMAC-SHA256 hex>". Bí mật không rời CSDL.
+-- Vé gắn với máy và đời vé: giáo viên cho đổi máy thì đời vé tăng, mọi vé cũ hết dùng được.
+create function private.ky_ve(p_bai uuid, p_het_han bigint, p_may text, p_the int) returns text
 language sql stable security definer set search_path = ''
 as $$
-  select p_bai::text || '.' || p_het_han::text || '.' || p_may || '.' ||
-    encode(extensions.hmac(p_bai::text || '.' || p_het_han::text || '.' || p_may,
+  select p_bai::text || '.' || p_het_han::text || '.' || p_may || '.' || p_the::text || '.' ||
+    encode(extensions.hmac(p_bai::text || '.' || p_het_han::text || '.' || p_may || '.' || p_the::text,
       (select gia_tri from private.bi_mat where ten = 'ky_ve'), 'sha256'), 'hex')
 $$;
 
-create function private.kiem_ve(p_ve text) returns uuid
-language plpgsql stable security definer set search_path = ''
+-- Kiểm vé rồi KHOÁ dòng bài và kiểm máy + đời vé trên chính dòng đã khoá (không để lọt khi đang đổi máy).
+create function private.kiem_ve(p_ve text) returns public.attempts
+language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   v_phan text[];
+  v_bai public.attempts;
 begin
   v_phan := string_to_array(coalesce(p_ve, ''), '.');
-  if array_length(v_phan, 1) is distinct from 4
+  if array_length(v_phan, 1) is distinct from 5
      or v_phan[1] !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
      or v_phan[2] !~ '^[0-9]{1,12}$'
-     or v_phan[3] !~ '^[0-9a-f-]{36}$' then
+     or v_phan[3] !~ '^[0-9a-f-]{36}$'
+     or v_phan[4] !~ '^[0-9]{1,9}$' then
     raise exception 'VE_SAI';
   end if;
-  if private.ky_ve(v_phan[1]::uuid, v_phan[2]::bigint, v_phan[3]) <> p_ve then
+  if private.ky_ve(v_phan[1]::uuid, v_phan[2]::bigint, v_phan[3], v_phan[4]::int) <> p_ve then
     raise exception 'VE_SAI';
   end if;
   if v_phan[2]::bigint < extract(epoch from now()) then
     raise exception 'VE_HET_HAN';
   end if;
-  if not exists (select 1 from public.attempts where id = v_phan[1]::uuid and may = v_phan[3]) then
+  select * into v_bai from public.attempts
+    where id = v_phan[1]::uuid and may = v_phan[3] and the_ve = v_phan[4]::int
+    for update;
+  if not found then
     raise exception 'MAY_KHAC';
   end if;
-  return v_phan[1]::uuid;
+  return v_bai;
 end $$;
 
 -- Kiểm gói câu trả lời: object ≤ 64 KB, ≤ 200 câu, mỗi khoá là câu có trong đề, đúng dạng câu, mỗi câu ≤ 2 KB.
@@ -78,6 +84,9 @@ begin
   if not found then
     return jsonb_build_object('loi', 'PHONG_KHONG_CO');
   end if;
+  if now() > v_ca.han_nop + private.an_han_nop() then
+    return jsonb_build_object('loi', 'HET_GIO');
+  end if;
   return jsonb_build_object(
     'ten_ca', v_ca.ten,
     'thoi_luong_phut', v_ca.thoi_luong_phut,
@@ -107,7 +116,8 @@ begin
   if p_may is null or p_may !~ '^[0-9a-f-]{36}$' or p_ma_ca_nhan is null or p_ma_ca_nhan !~ '^[0-9]{4}$' then
     return jsonb_build_object('loi', 'DU_LIEU_SAI');
   end if;
-  select * into v_ca from public.sessions where ma_phong = p_ma_phong and trang_thai = 'mo';
+  -- Khoá chia sẻ dòng ca: kết thúc ca (khoá ghi) phải chờ lượt vào này xong, và ngược lại.
+  select * into v_ca from public.sessions where ma_phong = p_ma_phong and trang_thai = 'mo' for share;
   if not found then
     return jsonb_build_object('loi', 'PHONG_KHONG_CO');
   end if;
@@ -124,29 +134,32 @@ begin
   on conflict (session_id, student_id) do nothing;
   select * into v_bai from public.attempts where session_id = v_ca.id and student_id = v_hs.id for update;
 
-  if v_bai.trang_thai = 'da_nop' then
-    return jsonb_build_object('loi', 'DA_NOP', 'bien_nhan', v_bai.bien_nhan);
+  -- Bài đang gắn máy khác: báo ngay, không thử mã (người lạ không khoá được bài đang làm, cũng không dò được mã).
+  if v_bai.may is not null and v_bai.may <> p_may and v_bai.trang_thai <> 'da_nop' then
+    insert into public.attempt_events (attempt_id, session_id, teacher_id, loai)
+      values (v_bai.id, v_ca.id, v_ca.teacher_id, 'may_khac');
+    return jsonb_build_object('loi', 'MAY_KHAC');
   end if;
-  if v_bai.trang_thai = 'khoa' then
+  if v_bai.trang_thai = 'khoa' or v_bai.sai_ma >= private.so_lan_sai_ma() then
     return jsonb_build_object('loi', 'BI_KHOA');
   end if;
   if v_hs.ma_ca_nhan <> p_ma_ca_nhan then
+    -- Bài đã nộp vẫn đếm sai mã (chặn dò mã) nhưng giữ nguyên trạng thái đã nộp.
     update public.attempts
       set sai_ma = sai_ma + 1,
-          trang_thai = case when sai_ma + 1 >= private.so_lan_sai_ma() then 'khoa' else trang_thai end
+          trang_thai = case when sai_ma + 1 >= private.so_lan_sai_ma() and trang_thai <> 'da_nop' then 'khoa' else trang_thai end
       where id = v_bai.id
       returning * into v_bai;
     insert into public.attempt_events (attempt_id, session_id, teacher_id, loai, du_lieu)
       values (v_bai.id, v_ca.id, v_ca.teacher_id, 'sai_ma', jsonb_build_object('lan', v_bai.sai_ma));
-    if v_bai.trang_thai = 'khoa' then
+    if v_bai.sai_ma >= private.so_lan_sai_ma() then
       return jsonb_build_object('loi', 'BI_KHOA');
     end if;
     return jsonb_build_object('loi', 'SAI_MA', 'con_lai', private.so_lan_sai_ma() - v_bai.sai_ma);
   end if;
-  if v_bai.may is not null and v_bai.may <> p_may then
-    insert into public.attempt_events (attempt_id, session_id, teacher_id, loai)
-      values (v_bai.id, v_ca.id, v_ca.teacher_id, 'may_khac');
-    return jsonb_build_object('loi', 'MAY_KHAC');
+  -- Biên nhận chỉ trả sau khi đúng mã cá nhân.
+  if v_bai.trang_thai = 'da_nop' then
+    return jsonb_build_object('loi', 'DA_NOP', 'bien_nhan', v_bai.bien_nhan);
   end if;
 
   update public.attempts
@@ -156,7 +169,7 @@ begin
     returning * into v_bai;
 
   return jsonb_build_object(
-    've', private.ky_ve(v_bai.id, extract(epoch from v_ca.han_nop + private.an_han_nop() + interval '1 hour')::bigint, p_may),
+    've', private.ky_ve(v_bai.id, extract(epoch from v_ca.han_nop + private.an_han_nop() + interval '1 hour')::bigint, p_may, v_bai.the_ve),
     'han_nop', v_ca.han_nop,
     'gio_may_chu', now(),
     'hat_giong', v_bai.hat_giong,
@@ -181,9 +194,12 @@ declare
   v_roi int := 0;
   v_ghi boolean := false;
   v_khoa_sau int;
+  v_moi jsonb;
+  v_su_viec_cu int;
 begin
-  v_id := private.kiem_ve(p_ve);
-  select * into v_bai from public.attempts where id = v_id;
+  v_bai := private.kiem_ve(p_ve);
+  v_id := v_bai.id;
+  v_su_viec_cu := v_bai.su_viec_rev;
   select * into v_ca from public.sessions where id = v_bai.session_id;
   if v_ca.trang_thai <> 'mo' then
     raise exception 'CA_DONG';
@@ -204,14 +220,19 @@ begin
   v_ghi := found;
 
   if v_ghi then
+    -- Mỗi sự việc mang rev lúc xảy ra; chỉ nhận sự việc có rev mới hơn lần đếm trước (gói sau gửi lại không đếm trùng).
+    select coalesce(jsonb_agg(e), '[]'::jsonb) into v_moi
+      from jsonb_array_elements(p_su_viec) e
+      where e ->> 'loai' in ('roi_man_hinh', 'mat_mang', 'co_mang')
+        and (case when e ->> 'rev' ~ '^[0-9]{1,9}$' then (e ->> 'rev')::int else p_rev end) between v_su_viec_cu + 1 and p_rev;
     insert into public.attempt_events (attempt_id, session_id, teacher_id, loai, du_lieu)
       select v_id, v_ca.id, v_ca.teacher_id, e ->> 'loai', jsonb_build_object('luc_may', left(e ->> 'luc', 40))
-      from jsonb_array_elements(p_su_viec) e
-      where e ->> 'loai' in ('roi_man_hinh', 'mat_mang', 'co_mang');
-    select count(*) into v_roi from jsonb_array_elements(p_su_viec) e where e ->> 'loai' = 'roi_man_hinh';
+      from jsonb_array_elements(v_moi) e;
+    select count(*) into v_roi from jsonb_array_elements(v_moi) e where e ->> 'loai' = 'roi_man_hinh';
     v_khoa_sau := coalesce((v_ca.cai_dat ->> 'khoa_sau')::int, 0);
     update public.attempts
-      set roi_man_hinh = roi_man_hinh + v_roi,
+      set su_viec_rev = p_rev,
+          roi_man_hinh = roi_man_hinh + v_roi,
           trang_thai = case when v_khoa_sau > 0 and roi_man_hinh + v_roi >= v_khoa_sau then 'khoa' else trang_thai end
       where id = v_id
       returning * into v_bai;
@@ -242,8 +263,8 @@ declare
   v_ca public.sessions;
   v_ds_cau jsonb;
 begin
-  v_id := private.kiem_ve(p_ve);
-  select * into v_bai from public.attempts where id = v_id for update;
+  v_bai := private.kiem_ve(p_ve);
+  v_id := v_bai.id;
   select * into v_ca from public.sessions where id = v_bai.session_id;
   if p_rev is null or p_rev < 0 then
     raise exception 'GOI_SAI';
@@ -256,7 +277,7 @@ begin
     if v_bai.chot_boi_gv and p_rev > v_bai.rev and now() <= v_ca.han_nop + private.an_han_nop() then
       update public.attempts
         set bai_lam = bai_lam || p_doi, rev = p_rev, chot_boi_gv = false, lan_cuoi = now(),
-            cham_luc = null, dang_cham_luc = null
+            cham_luc = null, dang_cham_luc = null, diem = null, diem_toi_da = null, chi_tiet = null
         where id = v_id
         returning * into v_bai;
     end if;

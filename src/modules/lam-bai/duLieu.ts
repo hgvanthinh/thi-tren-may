@@ -18,10 +18,18 @@ function moCsdl(): Promise<IDBDatabase> {
 
 async function giaoDich<T>(kieu: IDBTransactionMode, viec: (kho: IDBObjectStore) => IDBRequest): Promise<T> {
   const db = await moCsdl();
+  // Chỉ báo xong khi cả giao dịch đã ghi (oncomplete); request thành công mà giao dịch bị huỷ thì vẫn là lỗi.
   return new Promise((ok, loi) => {
-    const r = viec(db.transaction(KHO, kieu).objectStore(KHO));
-    r.onsuccess = () => ok(r.result as T);
-    r.onerror = () => loi(r.error);
+    const gd = db.transaction(KHO, kieu);
+    const r = viec(gd.objectStore(KHO));
+    gd.oncomplete = () => {
+      db.close();
+      ok(r.result as T);
+    };
+    gd.onerror = gd.onabort = () => {
+      db.close();
+      loi(gd.error ?? r.error);
+    };
   });
 }
 

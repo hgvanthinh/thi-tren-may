@@ -26,24 +26,25 @@ describe('vé học sinh', () => {
   });
 
   it('vé X không ghi được bài Y: sửa phần mã bài trong vé làm hỏng chữ ký', async () => {
-    const [, het, may, ky] = veX.split('.');
+    const [, het, may, doi, ky] = veX.split('.');
     const idY = veY.split('.')[0];
-    expect(await maLoi(luu([idY, het, may, ky].join('.'), 2))).toBe('VE_SAI');
+    expect(await maLoi(luu([idY, het, may, doi, ky].join('.'), 2))).toBe('VE_SAI');
     const [baiY] = await csdl.chay<{ rev: number }>('service_role', 'select rev from public.attempts where student_id = $1', [ctx.a.hs[1].id]);
     expect(baiY.rev).toBe(0);
   });
 
   it('vé giả, vé sai khuôn, kéo dài hạn vé bị từ chối', async () => {
-    const [id, het, may, ky] = veX.split('.');
+    const [id, het, may, doi, ky] = veX.split('.');
     expect(await maLoi(luu('abc', 2))).toBe('VE_SAI');
-    expect(await maLoi(luu([id, String(Number(het) + 99999), may, ky].join('.'), 2))).toBe('VE_SAI');
-    expect(await maLoi(luu([id, het, may, ky.replace(/^./, (c) => (c === 'a' ? 'b' : 'a'))].join('.'), 2))).toBe('VE_SAI');
+    expect(await maLoi(luu([id, String(Number(het) + 99999), may, doi, ky].join('.'), 2))).toBe('VE_SAI');
+    expect(await maLoi(luu([id, het, may, String(Number(doi) + 1), ky].join('.'), 2))).toBe('VE_SAI');
+    expect(await maLoi(luu([id, het, may, doi, ky.replace(/^./, (c) => (c === 'a' ? 'b' : 'a'))].join('.'), 2))).toBe('VE_SAI');
   });
 
   it('vé hết hạn bị từ chối', async () => {
     // Ký bằng quyền quản trị CSDL (không vai nào của API đọc được bí mật).
     const { rows } = await csdl.db.query<{ ve: string }>(
-      `select private.ky_ve($1::uuid, extract(epoch from now() - interval '1 minute')::bigint, $2) as ve`, [veX.split('.')[0], MAY_1]);
+      `select private.ky_ve($1::uuid, extract(epoch from now() - interval '1 minute')::bigint, $2, 0) as ve`, [veX.split('.')[0], MAY_1]);
     expect(await maLoi(luu(rows[0].ve, 3))).toBe('VE_HET_HAN');
   });
 

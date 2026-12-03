@@ -27,7 +27,8 @@ export interface BaiTrenMay {
 export interface GoiGui {
   rev: number;
   doi: Record<string, TraLoiCau>;
-  suViec: { loai: LoaiSuViec; luc: string }[];
+  /** Mỗi sự việc mang rev lúc xảy ra: máy chủ dựa vào đó để không đếm trùng khi gói sau gửi lại. */
+  suViec: SuViec[];
 }
 
 export function baiMoi(baiId: string, baiMayChu: Record<string, TraLoiCau> = {}, revMayChu = 0): BaiTrenMay {
@@ -59,7 +60,7 @@ export function soThayDoiCho(s: BaiTrenMay): number {
 export function taoGoi(s: BaiTrenMay): GoiGui {
   const doi: Record<string, TraLoiCau> = {};
   for (const id of Object.keys(s.doiCho)) doi[id] = s.bai[id];
-  return { rev: s.rev, doi, suViec: s.suViecCho.map(({ loai, luc }) => ({ loai, luc })) };
+  return { rev: s.rev, doi, suViec: s.suViecCho };
 }
 
 /** Máy chủ trả rev_may_chu: phần nào ≤ rev đã gửi và đã được ghi thì bỏ khỏi hàng chờ. */

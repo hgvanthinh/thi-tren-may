@@ -32,8 +32,8 @@ begin
         'cho_may_gui', coalesce(a.chot_boi_gv, false),
         'nop_luc', a.nop_luc,
         'bien_nhan', a.bien_nhan,
-        'diem', a.diem,
-        'diem_toi_da', a.diem_toi_da,
+        'diem', case when a.cham_luc is not null then a.diem end,
+        'diem_toi_da', case when a.cham_luc is not null then a.diem_toi_da end,
         'da_cham', a.cham_luc is not null
       ) order by st.ho_ten)
       from public.students st
@@ -61,7 +61,8 @@ begin
     set trang_thai = case when p_doi_may or may is null then 'chua_vao' else 'dang_lam' end,
         sai_ma = 0,
         roi_man_hinh = 0,
-        may = case when p_doi_may then null else may end
+        may = case when p_doi_may then null else may end,
+        the_ve = case when p_doi_may then the_ve + 1 else the_ve end
     where id = p_bai;
   insert into public.attempt_events (attempt_id, session_id, teacher_id, loai, du_lieu)
     values (p_bai, v_bai.session_id, v_bai.teacher_id, 'mo_khoa', jsonb_build_object('doi_may', p_doi_may));
@@ -87,7 +88,8 @@ begin
     update public.attempts
       set trang_thai = 'da_nop', chot_boi_gv = true, nop_luc = now(),
           bien_nhan = 'BN-' || v_ca.ma_phong || '-' || upper(encode(extensions.gen_random_bytes(3), 'hex'))
-      where session_id = p_ca and trang_thai in ('dang_lam', 'khoa') and may is not null
+      -- Mọi bài đã từng vào (kể cả bài đang chờ đổi máy); lượt vào đang chạy đã được khoá dòng ca ở trên chặn.
+      where session_id = p_ca and trang_thai <> 'da_nop' and vao_luc is not null
       returning id
   )
   select count(*) into v_so from chot;

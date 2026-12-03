@@ -32,7 +32,7 @@ describe('hàng chờ gửi theo rev', () => {
     expect(s.rev).toBe(1);
     expect(s.soLanRoi).toBe(1);
     expect(soThayDoiCho(s)).toBe(1);
-    expect(taoGoi(s).suViec).toEqual([{ loai: 'roi_man_hinh', luc: 't1' }]);
+    expect(taoGoi(s).suViec).toEqual([{ loai: 'roi_man_hinh', luc: 't1', rev: expect.any(Number) }]);
     s = daXacNhan(s, 1, 1);
     expect(soThayDoiCho(s)).toBe(0);
   });

@@ -66,7 +66,7 @@ create function private.cham_lai_ca() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  update public.attempts set cham_luc = null, dang_cham_luc = null
+  update public.attempts set cham_luc = null, dang_cham_luc = null, diem = null, diem_toi_da = null, chi_tiet = null
     where session_id = coalesce(new.session_id, old.session_id) and trang_thai = 'da_nop';
   return null;
 end $$;

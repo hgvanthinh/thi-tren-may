@@ -75,8 +75,9 @@ create trigger chan_sua before update on public.exam_snapshots
 create table public.sessions (
   id uuid primary key default gen_random_uuid(),
   teacher_id text not null references public.teachers (id) on delete cascade,
-  snapshot_id uuid not null references public.exam_snapshots (id) on delete cascade,
-  class_id uuid not null references public.classes (id) on delete cascade,
+  -- Đề/lớp đã có ca thi thì không xoá được (NO ACTION); xoá cả tài khoản giáo viên vẫn dọn dây chuyền.
+  snapshot_id uuid not null references public.exam_snapshots (id),
+  class_id uuid not null references public.classes (id),
   ten text not null default '',
   ma_phong text not null check (ma_phong ~ '^[0-9]{6}$'),
   bat_dau timestamptz not null default now(),
@@ -93,16 +94,21 @@ create index on public.sessions (teacher_id);
 -- Dòng duy nhất được ghi liên tục trong giờ thi; fillfactor 70 để cập nhật tại chỗ (HOT).
 create table public.attempts (
   id uuid primary key default gen_random_uuid(),
-  session_id uuid not null references public.sessions (id) on delete cascade,
-  student_id uuid not null references public.students (id) on delete cascade,
+  -- Bài đã làm không mất theo khi xoá ca/học sinh (NO ACTION).
+  session_id uuid not null references public.sessions (id),
+  student_id uuid not null references public.students (id),
   teacher_id text not null references public.teachers (id) on delete cascade,
   may text,
+  -- Đời vé: tăng khi giáo viên cho đổi máy, mọi vé cũ (kể cả của máy quay lại sau đó) hết dùng được.
+  the_ve int not null default 0,
   hat_giong int not null default (floor(random() * 2147483647))::int,
   bai_lam jsonb not null default '{}',
   rev int not null default 0,
   trang_thai text not null default 'chua_vao' check (trang_thai in ('chua_vao', 'dang_lam', 'khoa', 'da_nop')),
   sai_ma int not null default 0,
   roi_man_hinh int not null default 0,
+  -- rev lớn nhất của sự việc đã đếm: gói sau gửi lại sự việc cũ không bị đếm lần hai.
+  su_viec_rev int not null default 0,
   vao_luc timestamptz,
   lan_cuoi timestamptz,
   nop_luc timestamptz,

@@ -56,6 +56,8 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
   const [chiSo, setChiSo] = useState(0);
   const [hoiNop, setHoiNop] = useState(false);
   const dangNop = useRef(false);
+  const [duocMo, setDuocMo] = useState(false);
+  const [choThe, setChoThe] = useState(false);
 
   const capNhat = useCallback((fn: (x: BaiTrenMay) => BaiTrenMay) => {
     if (!sRef.current) return;
@@ -64,8 +66,32 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
     luuBaiTrenMay(sRef.current).catch(() => baoNhanh('Máy không lưu được bài. Báo thầy cô.'));
   }, []);
 
+  // Một bài chỉ làm ở một thẻ: hai thẻ cùng gửi sẽ trùng rev, máy chủ bỏ gói của thẻ sau mà thẻ đó tưởng đã lưu.
+  // Thẻ thứ hai chờ đến khi thẻ kia đóng thì tự làm tiếp.
+  useEffect(() => {
+    if (!('locks' in navigator)) return setDuocMo(true);
+    let tha = () => {};
+    const giu = new Promise<void>((r) => (tha = r));
+    const dung = new AbortController();
+    const bao = setTimeout(() => setChoThe(true), 1500);
+    navigator.locks
+      .request('tm-bai:' + phien.baiId, { signal: dung.signal }, () => {
+        clearTimeout(bao);
+        setChoThe(false);
+        setDuocMo(true);
+        return giu;
+      })
+      .catch(() => {});
+    return () => {
+      clearTimeout(bao);
+      dung.abort();
+      tha();
+    };
+  }, [phien.baiId]);
+
   // Tải đề + bài trên máy (vào lại sau F5 vẫn còn).
   useEffect(() => {
+    if (!duocMo) return;
     let huy = false;
     (async () => {
       try {
@@ -83,7 +109,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
     return () => {
       huy = true;
     };
-  }, [phien]);
+  }, [phien, duocMo]);
 
   const cauList = useMemo(() => (de ? xepDe(de, phien.hatGiong) : []), [de, phien.hatGiong]);
 
@@ -183,6 +209,13 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
     baoNhanh(`Em vừa rời màn hình bài thi (lần ${n}${toiDa ? `/${toiDa}` : ''}). Thầy cô thấy được.`);
   });
 
+  if (choThe)
+    return (
+      <div className="card narrow">
+        <h1>Bài đang mở ở thẻ khác</h1>
+        <p className="sub">Đóng thẻ kia thì thẻ này tự làm tiếp. Bài đã làm vẫn lưu trên máy.</p>
+      </div>
+    );
   if (loi && man !== 'loi_phien') return <div className="card narrow"><p className="err">{loi}</p></div>;
   if (!de || !s || man === 'tai') return <div className="card narrow"><p className="sub">Đang tải đề…</p></div>;
 

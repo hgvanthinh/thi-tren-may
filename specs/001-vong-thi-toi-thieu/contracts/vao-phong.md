@@ -21,8 +21,8 @@ Ra 200: `{ "ve": "<bai>.<het_han>.<ma_may>.<hmac>", "han_nop": "ISO", "gio_may_c
 | `PHONG_KHONG_CO` | sai mã phòng / ca không mở |
 | `SAI_MA` | sai mã cá nhân (kèm `con_lai` số lần) |
 | `BI_KHOA` | đã sai 5 lần hoặc bị khoá vì rời màn hình |
-| `MAY_KHAC` | tên đang thi ở máy khác |
-| `DA_NOP` | đã nộp (kèm `bien_nhan`) |
-| `HET_GIO` | quá hạn nộp + 5 phút |
+| `MAY_KHAC` | tên đang thi ở máy khác (báo trước khi thử mã: máy lạ không khoá được bài, không dò được mã) |
+| `DA_NOP` | đã nộp (kèm `bien_nhan`, chỉ sau khi đúng mã cá nhân) |
+| `HET_GIO` | quá hạn nộp + 5 phút (cả bước danh sách tên) |
 | `DU_LIEU_SAI` | thiếu/sai khuôn trường vào |
 | `LOI_MAY_CHU` | lỗi khác (không kèm chi tiết) |

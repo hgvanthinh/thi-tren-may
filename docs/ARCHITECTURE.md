@@ -441,10 +441,17 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 
 | Việc | Chọn | Lý do |
 |---|---|---|
-| Vé học sinh | `attempt.hết_hạn.mã_máy.HMAC-SHA256`, ký và kiểm ngay trong SQL (pgcrypto) | Bí mật không rời CSDL; vé gắn máy nên sau khi giáo viên cho đổi máy, máy cũ không ghi được nữa |
+| Vé học sinh | `attempt.hết_hạn.mã_máy.đời_vé.HMAC-SHA256`, ký và kiểm ngay trong SQL (pgcrypto); kiểm máy + đời vé trên dòng bài đã khoá | Bí mật không rời CSDL; cho đổi máy thì đời vé tăng, mọi vé cũ (kể cả máy cũ quay lại) hết dùng |
 | Đóng băng đề, chấm | Hàm edge `mo-ca`, `may-cham` dùng mã `split()`/`grade()` của dạng câu, đóng gói bằng esbuild | Một nguồn chấm điểm duy nhất cho test và máy chủ (không viết lại bằng SQL) |
 | Hàng đợi chấm | Bài `da_nop` chưa chấm; máy chấm nhận mẻ bằng dấu `dang_cham_luc`, ghi điểm chỉ khi dấu còn nguyên | Hai máy chấm không chấm trùng; bài được chấm lại giữa chừng thì bỏ kết quả cũ |
 | Kiểm gói lưu bài | SQL: object ≤ 64 KB, ≤ 200 câu, câu có trong đề, đúng dạng, mỗi câu ≤ 2 KB; kiểm sâu theo khuôn dạng câu khi chấm | SQL không chạy được khuôn zod; sai khuôn thì 0 điểm, không hỏng việc chấm |
 | Kiểm CSDL không cần Docker | Migration thật chạy trên PGlite trong test, giả lập vai/quyền mặc định của Supabase | Máy phát triển không có Docker; vẫn chứng minh được RLS, vé, rò rỉ trước khi có project |
 | Kết thúc ca | Chốt bài đang làm bằng lần lưu gần nhất; máy gửi gói cuối muộn trong 5 phút vẫn được nhận | Đúng "Chờ máy gửi bài" ở mục 7.4 |
+| Xoá dữ liệu | Đề, lớp, học sinh, ca đã có bài thi thì không xoá được (khoá ngoại NO ACTION); xoá cả tài khoản giáo viên mới dọn dây chuyền | Kết quả thi không mất vì một lần bấm xoá |
+| Một bài một thẻ | Trang làm bài giữ khoá `navigator.locks` theo mã bài; thẻ thứ hai chờ | Hai thẻ cùng rev sẽ làm mất câu trả lời |
+
+Giới hạn đã biết (soát chéo 03/12/2026, chưa sửa ở vòng 001):
+- Ân hạn 5 phút nhận cả câu trả lời sửa sau giờ: máy chủ không phân biệt được câu làm trước hay sau hạn (dấu giờ của máy học sinh không tin được). Cần quyết: chốt cứng tại hạn hay giữ ân hạn cho máy mất mạng.
+- Danh sách tên chỉ bảo vệ bằng mã phòng 6 số; chưa giới hạn số lần tra theo nguồn. Bộ nhớ đệm danh sách ở hàm edge giữ tối đa 30 giây sau khi đóng ca.
+- Vé là chuỗi mang theo được: ai chép được vé (cùng máy, còn hạn) thì gửi được bài thay. Muốn chặt hơn cần khoá riêng của phiên trình duyệt ký từng yêu cầu.
 

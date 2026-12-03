@@ -96,7 +96,7 @@ description: "Danh sách việc: vòng thi tối thiểu"
 - [x] T080 `docs/ARCHITECTURE.md` → bản 0.5 (Vite tĩnh, Cloudflare Pages + R2, `src/app` thay `apps/web/app`, hàm `mo-ca`, vé HMAC trong SQL, PGlite, tài khoản demo tạm); giữ bản 0.4 thành `docs/ARCHITECTURE-ban-0.4.md`
 - [x] T081 `README.md` ngắn (lệnh, cấu trúc, trỏ `quickstart.md`)
 - [ ] T082 Chạy `npm test`, `npm run lint`, `npm run build`; thử giao diện 1400px + 390px trên trình duyệt tích hợp, sáng/tối; Chrome 109 kiểm tay ở phòng máy thật (bước 3 mục 13 ARCHITECTURE), vòng này chỉ có build target `chrome109`
-- [ ] T083 Codex soát chéo (skill `giao-codex`, chỉ đọc) phần SQL/RLS/vé; sửa theo góp ý đúng
+- [x] T083 Codex soát chéo (skill `giao-codex`, chỉ đọc) phần SQL/RLS/vé; sửa theo góp ý đúng (13 điểm: sửa 10, ghi giới hạn 3 trong ARCHITECTURE §14; test `tests/sql/chong-lach.test.ts`)
 - [ ] T084 Khi thầy đã tạo project dev: `db push`, deploy 3 hàm (hỏi trước), đi trọn vòng theo `quickstart.md` C, chạy `kiem:bao-mat`
 - [ ] T085 Commit theo phần (không push); nhật ký `D:\CLAUDE\nhat-ky-phien\` theo `MAU.md`
 
