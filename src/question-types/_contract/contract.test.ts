@@ -1,0 +1,70 @@
+// Bộ kiểm tra chung: tự chạy cho MỌI dạng câu trong sổ đăng ký (contracts/dang-cau.md, 7 luật).
+import { describe, it, expect } from 'vitest';
+import { dangCauServer } from '../registry.server';
+import { dangCauClient } from '../registry.client';
+import type { BatKyViDu } from './types';
+
+const viDuTheoThuMuc = import.meta.glob<{ viDu: BatKyViDu }>('../*/viDu.ts', { eager: true });
+const viDuCua = (id: string) => viDuTheoThuMuc[`../${id}/viDu.ts`]?.viDu;
+
+/** Mọi chuỗi ≥ 3 ký tự nằm trong bản đáp án. */
+function chuoiTrong(x: unknown): string[] {
+  if (typeof x === 'string') return x.length >= 3 ? [x] : [];
+  if (x && typeof x === 'object') return Object.values(x).flatMap(chuoiTrong);
+  return [];
+}
+
+it('7. sổ client và sổ server có cùng danh sách dạng câu và phiên bản', () => {
+  const tom = (r: Record<string, { id: string; version: number }>) => Object.values(r).map((d) => `${d.id}@${d.version}`).sort();
+  expect(tom(dangCauClient)).toEqual(tom(dangCauServer));
+});
+
+describe.each(Object.values(dangCauServer).map((d) => [d.id, d] as const))('dạng câu %s', (id, d) => {
+  const vd = viDuCua(id);
+  it('có tệp viDu.ts', () => expect(vd).toBeDefined());
+  if (!vd) return;
+  const { pub, key } = d.split(d.sourceSchema.parse(vd.src));
+
+  it('1. bản học sinh đúng khuôn và không mang thông tin đáp án', () => {
+    expect(d.publicSchema.safeParse(pub).success).toBe(true);
+    expect(d.split(d.sourceSchema.parse(vd.srcKhacDapAn)).pub).toEqual(pub);
+    const json = JSON.stringify(pub).toLowerCase();
+    for (const s of chuoiTrong(key)) expect(json).not.toContain(s.toLowerCase());
+  });
+
+  it('2. bỏ trống được 0 điểm', () => {
+    for (const rong of [undefined, null, {}]) expect(d.grade(rong, key, [], d.version).tiLe).toBe(0);
+  });
+
+  it('3. chấm hai lần như nhau, điểm trong khoảng 0..1', () => {
+    for (const a of [vd.dung, ...vd.sai, ...vd.saiKhuon]) {
+      const r1 = d.grade(a, key, [], d.version);
+      expect(d.grade(a, key, [], d.version)).toEqual(r1);
+      expect(r1.tiLe).toBeGreaterThanOrEqual(0);
+      expect(r1.tiLe).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('4. đúng được trọn điểm, sai được dưới trọn điểm', () => {
+    expect(d.grade(vd.dung, key, [], d.version).tiLe).toBe(1);
+    for (const a of vd.sai) expect(d.grade(a, key, [], d.version).tiLe).toBeLessThan(1);
+  });
+
+  it('5. xáo cùng hạt giống ra cùng thứ tự, giữ tập chỉ số gốc, trả lời theo gốc vẫn đúng', () => {
+    for (const seed of [1, 42, 987654321]) {
+      const x = d.shuffle(pub, seed);
+      expect(d.shuffle(pub, seed)).toEqual(x);
+      expect(d.publicSchema.safeParse(x).success).toBe(true);
+      const goc = (p: unknown) => JSON.stringify(p).match(/"goc":\d+/g)?.sort() ?? [];
+      expect(goc(x)).toEqual(goc(pub));
+    }
+    expect(d.grade(vd.dung, key, [], d.version).tiLe).toBe(1);
+  });
+
+  it('6. gói sai khuôn bị từ chối và chấm ra 0, không ném lỗi', () => {
+    for (const a of vd.saiKhuon) {
+      expect(d.answerSchema.safeParse(a).success).toBe(false);
+      expect(d.grade(a, key, [], d.version).tiLe).toBe(0);
+    }
+  });
+});

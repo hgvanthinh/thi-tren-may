@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "thi-tren-may-xem-thu", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "--mode", "thu", "--port", "5191", "--strictPort"], "port": 5191 }
+  ]
+}
