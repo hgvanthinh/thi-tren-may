@@ -1,0 +1,39 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "caThi",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "gvId", "order": "ASCENDING" },
+        { "fieldPath": "taoLuc", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "baiLam",
+      "fieldPath": "baiLam",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "baiLam",
+      "fieldPath": "chiTiet",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "deDongBang",
+      "fieldPath": "banHs",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "dapAn",
+      "fieldPath": "banDapAn",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "de",
+      "fieldPath": "noiDung",
+      "indexes": []
+    }
+  ]
+}

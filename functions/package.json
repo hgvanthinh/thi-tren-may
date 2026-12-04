@@ -1,0 +1,13 @@
+{
+  "name": "thi-tren-may-ham",
+  "private": true,
+  "description": "Cloud Functions của Thi trên máy. Mã nguồn ở functions/src, đóng gói bằng scripts/dong-goi-ham.mjs vào lib/index.js.",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "24"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  }
+}

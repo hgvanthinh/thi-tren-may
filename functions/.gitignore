@@ -1,0 +1,10 @@
+# Mã đóng gói sinh ra từ functions/src (scripts/dong-goi-ham.mjs)
+lib/
+node_modules/
+# Bí mật chạy trình giả lập (KHOA_KY_VE) và biến môi trường riêng: không lên GitHub
+.secret.local
+.env
+.env.*
+*.local
+# Tham số không bí mật của project thật: được commit (GitHub deploy cần)
+!.env.thi-tren-may

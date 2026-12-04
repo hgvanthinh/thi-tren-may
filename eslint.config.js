@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'supabase/functions/_shared/may-chu.js', 'supabase/functions/**', 'tests/load/**'] },
+  { ignores: ['dist', 'node_modules', 'functions/lib', 'functions/node_modules', 'tests/load/**'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

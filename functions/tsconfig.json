@@ -1,0 +1,11 @@
+{
+  // Kiểm kiểu Cloud Functions (npm run build:ham). Tách khỏi tsconfig gốc vì cần functions/node_modules
+  // (firebase-admin), mà Cloudflare Pages chỉ cài gói ở thư mục gốc.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

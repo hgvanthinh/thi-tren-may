@@ -1,0 +1,94 @@
+rules_version = '2';
+
+// Mặc định cấm hết, mở từng cửa có kiểm (constitution III).
+// - Giáo viên: đọc/ghi lớp, học sinh, đề của chính mình (đường dẫn giaoVien/{uid}); chỉ ĐỌC ca, bài làm,
+//   đề đã đóng băng của mình. Mọi việc ghi ca/bài làm đi qua Cloud Functions.
+// - Học sinh: không có tài khoản, không chạm Firestore trực tiếp; chỉ gọi 3 hàm vaoPhong, luuBai, nopBai.
+// - dapAn (bản đáp án), phong (mã phòng): không có luật nào mở → chỉ hàm máy chủ (Admin SDK) đọc/ghi.
+// Kiểm bằng tests/firebase/luat.test.ts (cần trình giả lập Firestore).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function dangNhap() {
+      return request.auth != null;
+    }
+    function laChu(uid) {
+      return dangNhap() && request.auth.uid == uid;
+    }
+    function cuaMinh() {
+      return dangNhap() && resource.data.gvId == request.auth.uid;
+    }
+    function duKhoa(ds) {
+      return request.resource.data.keys().hasOnly(ds) && request.resource.data.keys().hasAll(ds);
+    }
+    function chuoi(x, toiThieu, toiDa) {
+      return x is string && x.size() >= toiThieu && x.size() <= toiDa;
+    }
+    function giuNguyen(ds) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(ds);
+    }
+
+    match /giaoVien/{uid} {
+      // Tài liệu giáo viên do hàm dangNhapGvdm tạo (chỉ tên hiển thị, không email/SĐT).
+      allow get: if laChu(uid);
+      allow update: if laChu(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['truong'])
+        && chuoi(request.resource.data.truong, 0, 200);
+
+      match /lop/{lopId} {
+        function lopHopLe() {
+          let d = request.resource.data;
+          return duKhoa(['ten', 'namHoc', 'soHs', 'taoLuc'])
+            && chuoi(d.ten, 1, 50)
+            && d.namHoc is string && d.namHoc.matches('^[0-9]{4}-[0-9]{4}$')
+            && d.soHs is int && d.soHs >= 0 && d.soHs <= 2000;
+        }
+        allow read: if laChu(uid);
+        allow create: if laChu(uid) && lopHopLe() && request.resource.data.taoLuc == request.time;
+        allow update: if laChu(uid) && lopHopLe() && giuNguyen(['taoLuc']);
+        // Chưa cho xoá: bài thi đã có giữ tham chiếu đến lớp (sẽ làm xoá có kiểm ở vòng sau).
+        allow delete: if false;
+
+        // Học sinh: đúng 4 trường dữ liệu (constitution IV) – lớp là chính đường dẫn cha.
+        match /hocSinh/{hsId} {
+          allow read: if laChu(uid);
+          allow create, update: if laChu(uid)
+            && duKhoa(['maHs', 'hoTen', 'maCaNhan'])
+            && chuoi(request.resource.data.maHs, 1, 30)
+            && chuoi(request.resource.data.hoTen, 1, 100)
+            && request.resource.data.maCaNhan is string
+            && request.resource.data.maCaNhan.matches('^[0-9]{4}$');
+          allow delete: if false;
+        }
+      }
+
+      match /de/{deId} {
+        function deHopLe() {
+          let d = request.resource.data;
+          return duKhoa(['ten', 'nguon', 'noiDung', 'taoLuc'])
+            && chuoi(d.ten, 1, 200)
+            && d.nguon in ['mau', 'gvdm', 'word']
+            && d.noiDung is map;
+        }
+        allow read: if laChu(uid);
+        allow create: if laChu(uid) && deHopLe() && request.resource.data.taoLuc == request.time;
+        allow update: if laChu(uid) && deHopLe() && giuNguyen(['taoLuc']);
+        allow delete: if false;
+      }
+    }
+
+    // Chỉ hàm máy chủ ghi. Giáo viên chủ ca được đọc (truy vấn phải lọc gvId == uid).
+    match /caThi/{caId} {
+      allow read: if cuaMinh();
+    }
+    match /baiLam/{baiId} {
+      allow read: if cuaMinh();
+      match /suKien/{suKienId} {
+        allow read: if cuaMinh();
+      }
+    }
+    match /deDongBang/{snapId} {
+      allow read: if cuaMinh();
+    }
+  }
+}

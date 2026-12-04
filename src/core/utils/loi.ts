@@ -1,0 +1,33 @@
+// Mã lỗi ngắn từ máy chủ → câu tiếng Việt (một chỗ duy nhất). Không hiện lỗi gốc cho người dùng.
+const CAU: Record<string, string> = {
+  MAT_MANG: 'Mất mạng. Bài vẫn lưu trên máy, sẽ tự gửi khi có mạng.',
+  LOI_MAY_CHU: 'Máy chủ đang bận. Thử lại sau ít giây.',
+  DU_LIEU_SAI: 'Dữ liệu chưa đúng. Kiểm tra lại rồi thử lại.',
+  CHUA_DANG_NHAP: 'Phiên đăng nhập đã hết. Đăng nhập lại.',
+  KHONG_CO: 'Không tìm thấy (hoặc không phải của bạn).',
+  PHONG_KHONG_CO: 'Không có ca thi nào đang mở với mã phòng này.',
+  SAI_MA: 'Mã cá nhân chưa đúng.',
+  BI_KHOA: 'Tên này đang bị khoá. Gọi thầy cô mở khoá.',
+  MAY_KHAC: 'Tên này đang thi ở máy khác. Gọi thầy cô nếu em đổi máy.',
+  DA_NOP: 'Em đã nộp bài rồi.',
+  HET_GIO: 'Ca thi đã hết giờ.',
+  QUA_HAN: 'Đã quá hạn nộp bài.',
+  CA_DONG: 'Ca thi đã kết thúc.',
+  VE_SAI: 'Phiên làm bài không hợp lệ. Vào lại phòng thi.',
+  VE_HET_HAN: 'Phiên làm bài đã hết hạn. Vào lại phòng thi.',
+  GOI_SAI: 'Bài gửi lên chưa đúng khuôn. Tải lại trang rồi làm tiếp.',
+  DE_LOI: 'Đề có câu chưa đúng khuôn.',
+  DANG_NHAP_HUY: 'Chưa đăng nhập xong (cửa sổ Google đã đóng hoặc bị chặn). Thử lại.',
+};
+
+export class LoiApp extends Error {
+  constructor(public ma: string, public them: Record<string, unknown> = {}) {
+    super(ma);
+  }
+}
+
+/** `rieng`: câu thay cho từng mã theo màn (ví dụ mất mạng khi chưa vào thi thì chưa có bài nào để lưu). */
+export function cauLoi(e: unknown, rieng: Record<string, string> = {}): string {
+  const ma = e instanceof LoiApp ? e.ma : 'LOI_MAY_CHU';
+  return rieng[ma] ?? CAU[ma] ?? CAU.LOI_MAY_CHU;
+}

@@ -1,0 +1,122 @@
+// Tên bộ sưu tập và khuôn tài liệu Firestore, dùng chung cho Cloud Functions và trang giáo viên.
+// Luật đọc/ghi ở firestore.rules (đổi tên ở đây thì sửa cả ở đó; tests/firebase/luat.test.ts kiểm).
+import type { DeHocSinh, DapAnCau, TraLoiCau } from './deThi';
+
+export const BST = {
+  /** giaoVien/{uid}: giáo viên tự ghi lớp, học sinh, đề của mình trong các bộ con. */
+  giaoVien: 'giaoVien',
+  lop: 'lop',
+  hocSinh: 'hocSinh',
+  de: 'de',
+  /** Chỉ hàm máy chủ ghi. Giáo viên chủ ca được đọc. */
+  caThi: 'caThi',
+  baiLam: 'baiLam',
+  suKien: 'suKien',
+  deDongBang: 'deDongBang',
+  /** Không ai ngoài hàm máy chủ được đọc hay ghi. */
+  dapAn: 'dapAn',
+  phong: 'phong',
+} as const;
+
+export type TrangThaiBai = 'chua_vao' | 'dang_lam' | 'khoa' | 'da_nop';
+
+export interface CaiDatCa {
+  /** Khoá bài sau bấy nhiêu lần rời màn hình; 0 = chỉ cảnh báo. */
+  khoaSau: number;
+  soLanNghe: number;
+  choXemDiem: boolean;
+}
+
+/** Học sinh: đúng 4 trường dữ liệu (constitution IV): mã HS, họ tên, lớp (là bộ cha), mã cá nhân. */
+export interface HocSinhDoc {
+  maHs: string;
+  hoTen: string;
+  maCaNhan: string;
+}
+
+/** caThi/{caId}. Thời điểm lưu dạng mili giây (giờ máy chủ). */
+export interface CaThiDoc {
+  gvId: string;
+  deId: string;
+  lopId: string;
+  snapId: string;
+  ten: string;
+  maPhong: string;
+  batDau: number;
+  thoiLuongPhut: number;
+  hanNop: number;
+  caiDat: CaiDatCa;
+  trangThai: 'mo' | 'ket_thuc';
+  soCau: number;
+  diemToiDa: number;
+  /** Mã câu → cách viết được chấp nhận thêm (câu trả lời ngắn). */
+  chapNhan: Record<string, string[]>;
+  taoLuc: number;
+}
+
+/** baiLam/{caId}_{hsId}: một học sinh trong một ca. Mã tài liệu ghép nên mỗi (ca, học sinh) chỉ có một bài. */
+export interface BaiLamDoc {
+  caId: string;
+  gvId: string;
+  hsId: string;
+  hoTen: string;
+  snapId: string;
+  may: string | null;
+  /** Đời vé: tăng khi giáo viên cho đổi máy, mọi vé cũ hết dùng được. */
+  theVe: number;
+  hatGiong: number;
+  baiLam: Record<string, TraLoiCau>;
+  rev: number;
+  trangThai: TrangThaiBai;
+  saiMa: number;
+  roiManHinh: number;
+  /** rev lớn nhất của sự việc đã đếm: gói sau gửi lại sự việc cũ thì không đếm lần hai. */
+  suViecRev: number;
+  vaoLuc: number | null;
+  lanCuoi: number | null;
+  nopLuc: number | null;
+  bienNhan: string | null;
+  /** Bài bị chốt khi giáo viên kết thúc ca; máy gửi gói cuối muộn (trong ân hạn) thì bỏ cờ. */
+  chotBoiGv: boolean;
+  /** Bản sao từ ca, để mỗi lệnh lưu không phải đọc thêm tài liệu ca. */
+  hanNop: number;
+  khoaSau: number;
+  diem: number | null;
+  diemToiDa: number | null;
+  chiTiet: Record<string, { tiLe: number; diem: number }> | null;
+  chamLuc: number | null;
+}
+
+export type LoaiSuKien = 'roi_man_hinh' | 'mat_mang' | 'co_mang' | 'sai_ma' | 'may_khac' | 'khoa' | 'mo_khoa' | 'ket_thuc_ca';
+export interface SuKienDoc {
+  caId: string;
+  gvId: string;
+  loai: LoaiSuKien;
+  duLieu: Record<string, unknown>;
+  luc: number;
+}
+
+/** deDongBang/{snapId}: bản học sinh của đề đã đóng băng (không đáp án). Không đổi sau khi tạo. */
+export interface DeDongBangDoc {
+  gvId: string;
+  deId: string;
+  banHs: DeHocSinh;
+  dsCau: Record<string, string>;
+  diemToiDa: number;
+  maBam: string;
+  taoLuc: number;
+}
+
+/** dapAn/{snapId}: chỉ hàm máy chủ đọc. */
+export interface DapAnDoc {
+  gvId: string;
+  banDapAn: Record<string, DapAnCau>;
+}
+
+/** phong/{maPhong}: mã phòng đang mở → ca. Giữ mã phòng không trùng giữa các ca đang mở. */
+export interface PhongDoc {
+  caId: string;
+  gvId: string;
+  /** Sau mốc này mã phòng được dùng lại. */
+  hetHan: number;
+}
