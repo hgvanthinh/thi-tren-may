@@ -29,7 +29,7 @@ service cloud.firestore {
     }
 
     match /giaoVien/{uid} {
-      // Tài liệu giáo viên do hàm dangNhapGvdm tạo (chỉ tên hiển thị, không email/SĐT).
+      // Tài liệu riêng của giáo viên (vòng sau: trường, gói). Tên, email lấy từ tài khoản Google (Firebase Auth).
       allow get: if laChu(uid);
       allow update: if laChu(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['truong'])

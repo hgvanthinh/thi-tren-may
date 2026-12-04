@@ -1,46 +1,16 @@
-// Hàm của giáo viên. Giáo viên đăng nhập bằng tài khoản GVĐM: dangNhapGvdm kiểm token của project GVĐM rồi cấp
-// token cho project này với CÙNG uid. Mọi hàm khác cần đăng nhập và tự kiểm chủ sở hữu (gvId = uid).
+// Hàm của giáo viên. Giáo viên đăng nhập Google bằng Firebase Auth của chính project này.
+// Mọi hàm cần đăng nhập và tự kiểm chủ sở hữu (gvId = uid).
 import { onCall, type CallableOptions } from 'firebase-functions/v2/https';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
-import { getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 import { BST, type BaiLamDoc, type CaThiDoc, type DapAnDoc, type DeDongBangDoc, type PhongDoc } from '../../src/core/types/firestore';
-import type { DangNhapGvdmRa, MoCaRa } from '../../src/core/types/api';
+import type { MoCaRa } from '../../src/core/types/api';
 import { dongBangDe, LoiDe } from '../../src/features/de-thi';
-import { db, BAT_APP_CHECK, GVDM_PROJECT_ID, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
+import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
 import { LoiNghiepVu } from './loi';
 import { AN_HAN_MS, cham, kiemMoCa, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
 
 const GV: CallableOptions = { enforceAppCheck: BAT_APP_CHECK };
 const LA_BAI = /^[A-Za-z0-9]{1,40}_[A-Za-z0-9]{1,40}$/;
-
-// ---------- Đăng nhập ----------
-
-/** App phụ chỉ để kiểm token của project GVĐM (khoá công khai của Google), không có quyền gì bên GVĐM. */
-function appGvdm() {
-  return getApps().find((a) => a.name === 'gvdm') ?? initializeApp({ projectId: GVDM_PROJECT_ID.value() }, 'gvdm');
-}
-
-export const dangNhapGvdm = onCall(GV, (req) =>
-  bocLoi('dangNhapGvdm', async (): Promise<DangNhapGvdmRa> => {
-    const idToken = (req.data as { idToken?: unknown } | null)?.idToken;
-    if (typeof idToken !== 'string' || idToken.length > 5000) throw new LoiNghiepVu('DU_LIEU_SAI');
-    let uid: string;
-    let tenToken: unknown;
-    try {
-      const giai = await getAuth(appGvdm()).verifyIdToken(idToken);
-      uid = giai.uid;
-      tenToken = giai.name;
-    } catch {
-      throw new LoiNghiepVu('CHUA_DANG_NHAP');
-    }
-    if (!/^[A-Za-z0-9]{1,128}$/.test(uid)) throw new LoiNghiepVu('CHUA_DANG_NHAP');
-    // Chỉ giữ tên hiển thị; không lưu email, số điện thoại của giáo viên.
-    const ten = (typeof tenToken === 'string' && tenToken.trim() ? tenToken.trim() : 'Giáo viên').slice(0, 120);
-    await db.collection(BST.giaoVien).doc(uid).set({ ten, capNhatLuc: Date.now() }, { merge: true });
-    return { token: await getAuth().createCustomToken(uid), ten };
-  }),
-);
 
 // ---------- Mở ca ----------
 

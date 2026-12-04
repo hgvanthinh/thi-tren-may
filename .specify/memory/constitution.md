@@ -1,6 +1,13 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 2.0.0 (MAJOR)
+- Version change: 2.0.0 → 2.1.0 (MINOR), 2026-12-04
+- Lý do: thầy Thịnh quyết định tách hẳn khỏi GVĐM về đăng nhập: giáo viên đăng nhập Google bằng Firebase
+  Auth của chính project Thi trên máy (bỏ hàm dangNhapGvdm, bỏ app Firebase thứ hai). Email giáo viên
+  được nằm trong Firebase Auth (chủ project là thầy Thịnh); Firestore vẫn không chép email/SĐT.
+  Bản thử miễn phí, chưa có thanh toán (sớm nhất sau 01/02/2027 mới tính).
+- Phần sửa: Ràng buộc công nghệ (đăng nhập giáo viên).
+
+Bản trước: 1.1.0 → 2.0.0 (MAJOR)
 - Lý do: thầy Thịnh (chủ dự án) quyết định chuyển máy chủ từ Supabase sang Firebase (project riêng
   "Thi trên máy", vùng asia-southeast1), đăng nhập giáo viên bằng tài khoản Giáo viên Đổi mới,
   giao diện giáo viên MUI như GVĐM, thư mục core/ + features/ + pages/ như GVĐM.
@@ -10,7 +17,7 @@ Sync Impact Report
 - Ràng buộc công nghệ: Firebase thay Supabase; App Check và MUI chỉ ở trang giáo viên.
 - Quy trình: deploy tự động khi gộp PR vào main (thầy Thịnh gộp); đổi hạ tầng do thầy Thịnh quyết.
 - Template: plan/spec/tasks-template đọc constitution lúc chạy, không cần sửa.
-- Follow-up TODO: specs/001 còn nhắc Supabase, đã ghi chú "bị thay bởi constitution 2.0.0".
+- specs/001: chỉ giữ spec.md (yêu cầu nghiệp vụ) và contracts/dang-cau.md; plan/tasks/contract bản Supabase đã xoá 04/12/2026.
 - Lịch sử: 1.0.0 → 1.1.0 thêm không chia vụn, mọi luật có kiểm tự động, thử tải trước giao diện đẹp.
 -->
 
@@ -132,9 +139,9 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
   và `quet-goi` chặn.
 - Máy học sinh: Chrome 109 trở lên (Windows 7 phòng máy). Không dùng tính năng CSS/JS mà Chrome 109
   không có.
-- Đăng nhập giáo viên gom trong `features/dang-nhap`: đăng nhập Google bằng tài khoản GVĐM, hàm
-  `dangNhapGvdm` kiểm token GVĐM rồi cấp token cho project Thi trên máy cùng uid. Không đăng ký riêng,
-  không lưu email/SĐT giáo viên.
+- Đăng nhập giáo viên gom trong `features/dang-nhap`: đăng nhập Google bằng Firebase Auth của chính
+  project Thi trên máy. Không đăng ký riêng, không mật khẩu riêng. Email chỉ nằm trong Firebase Auth;
+  Firestore không lưu email/SĐT giáo viên. App không dùng project GVĐM cho việc gì.
 - Giao diện tiếng Việt, đơn giản, nút ≥ 44px; mọi lưu/sửa/xoá/chốt có hộp xác nhận (không dùng
   `confirm()` trình duyệt); luôn có trạng thái đang tải, lỗi, trống, mất mạng.
 - Đồng bộ với GVĐM chỉ một chiều (kéo đề, lớp về), không gửi điểm ngược. Không chế độ mạng nội bộ.
@@ -162,4 +169,4 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
   MINOR: thêm nguyên tắc hoặc mở rộng đáng kể; PATCH: sửa câu chữ), thầy Thịnh duyệt, báo thầy Thuận.
 - Mỗi lần soát mã kiểm lại 7 nguyên tắc; độ phức tạp thêm vào phải có lý do ghi trong plan.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-04
+**Version**: 2.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-04

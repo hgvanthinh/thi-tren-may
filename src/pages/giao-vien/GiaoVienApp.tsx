@@ -160,7 +160,7 @@ function DangNhap() {
     <KhungGiua>
       <Typography variant="h1" gutterBottom>Thi trên máy</Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Đăng nhập bằng tài khoản Giáo viên Đổi mới (Google). Không cần đăng ký riêng.
+        Đăng nhập bằng tài khoản Google. Không cần đăng ký riêng.
       </Typography>
       <Button
         fullWidth
@@ -191,7 +191,7 @@ function ChuaCauHinh() {
     <KhungGiua>
       <Typography variant="h1" gutterBottom>Chưa nối máy chủ</Typography>
       <Typography>
-        Tạo tệp <code>.env.local</code> theo <code>.env.example</code> (cấu hình web của project Firebase Thi trên máy và của GVĐM), rồi chạy lại.
+        Tạo tệp <code>.env.local</code> theo <code>.env.example</code> (cấu hình web của project Firebase Thi trên máy), rồi chạy lại.
       </Typography>
     </KhungGiua>
   );

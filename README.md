@@ -1,12 +1,12 @@
 # Thi trên máy
 
-App thi định kì trên máy tính đi cùng giaoviendoimoi.com. Trang tĩnh Vite + React + TypeScript (Cloudflare Pages); máy chủ là Firebase project riêng "Thi trên máy" (Firestore + Cloud Functions, vùng `asia-southeast1`). Giáo viên đăng nhập bằng tài khoản Giáo viên Đổi mới (Google).
+App thi định kì trên máy tính đi cùng giaoviendoimoi.com. Trang tĩnh Vite + React + TypeScript (Cloudflare Pages); máy chủ là Firebase project riêng "Thi trên máy" (Firestore + Cloud Functions, vùng `asia-southeast1`). Giáo viên đăng nhập bằng tài khoản Google (Firebase Auth của chính project).
 
-- Kiến trúc: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (bản 0.6)
-- Luật gốc: [.specify/memory/constitution.md](.specify/memory/constitution.md) (bản 2.0.0)
+- Kiến trúc: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (bản 0.6.1)
+- Luật gốc: [.specify/memory/constitution.md](.specify/memory/constitution.md) (bản 2.1.0)
 - Thiết lập Firebase lần đầu: [docs/THIET-LAP-FIREBASE.md](docs/THIET-LAP-FIREBASE.md)
 - Máy dev và cách làm hằng ngày: [docs/HUONG-DAN-DEV.md](docs/HUONG-DAN-DEV.md); luật cho Claude Code: [CLAUDE.md](CLAUDE.md)
-- Vòng đầu (spec, plan, tasks): [specs/001-vong-thi-toi-thieu/](specs/001-vong-thi-toi-thieu/) — viết cho Supabase, phần máy chủ đã bị thay bởi ARCHITECTURE 0.6
+- Vòng đầu: yêu cầu nghiệp vụ [specs/001-vong-thi-toi-thieu/spec.md](specs/001-vong-thi-toi-thieu/spec.md), khuôn dạng câu [contracts/dang-cau.md](specs/001-vong-thi-toi-thieu/contracts/dang-cau.md). Plan/tasks bản Supabase đã xoá (còn trong lịch sử Git)
 
 ## Thư mục
 | Thư mục | Việc |
