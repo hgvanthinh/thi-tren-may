@@ -17,6 +17,7 @@ const CAU: Record<string, string> = {
   VE_HET_HAN: 'Phiên làm bài đã hết hạn. Vào lại phòng thi.',
   GOI_SAI: 'Bài gửi lên chưa đúng khuôn. Tải lại trang rồi làm tiếp.',
   DE_LOI: 'Đề có câu chưa đúng khuôn.',
+  TEN_MIEN_CHUA_PHEP: 'Tên miền này chưa được phép đăng nhập (thêm vào Authentication → Settings → Authorized domains của project Thi trên máy).',
   DANG_NHAP_HUY: 'Chưa đăng nhập xong (cửa sổ Google đã đóng hoặc bị chặn). Thử lại.',
 };
 

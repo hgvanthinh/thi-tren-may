@@ -1,8 +1,9 @@
 # ARCHITECTURE.md · Thi trên máy
 
-Bản 0.6 · 04/12/2026 · Ma Văn Thuận, sửa theo quyết định của thầy Thịnh
-Đổi so với 0.5 (thầy Thịnh quyết định chuyển sang Firebase): máy chủ là Firebase project riêng "Thi trên máy" (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`), không còn Supabase/Postgres; đăng nhập giáo viên bằng tài khoản Google của Giáo viên Đổi mới; trang giáo viên dùng MUI (màu GVĐM) và App Check; thư mục `core/` + `features/` + `pages/` như GVĐM; chấm ngay lúc nộp, bỏ hàng đợi; giáo viên theo dõi bằng `onSnapshot`. Bản cũ: `ARCHITECTURE-ban-0.5.md`.
-Đổi so với 0.4 (đã thống nhất với thầy Thịnh): front-end là trang tĩnh Vite + React + TypeScript, không Next.js chạy máy chủ; mọi xử lý ở Supabase (Postgres + RPC + Edge Functions); sau đặt trên Cloudflare Pages + R2, không Vercel. Ghi thêm các quyết định khi dựng khung (mục 14). Bản cũ: `ARCHITECTURE-ban-0.4.md`. Đặc tả chi tiết vòng đầu: `specs/001-vong-thi-toi-thieu/`.
+Bản 0.6.1 · 04/12/2026 · Ma Văn Thuận, sửa theo quyết định của thầy Thịnh
+Đổi so với 0.6 (thầy Thịnh quyết định): giáo viên đăng nhập Google bằng Firebase Auth của chính project "Thi trên máy", không còn đi qua project GVĐM (bỏ hàm `dangNhapGvdm`, bỏ app Firebase thứ hai, bỏ biến `VITE_GVDM_*`). Bản thử miễn phí, chưa có thanh toán (sớm nhất sau 01/02/2027).
+Đổi so với 0.5 (thầy Thịnh quyết định chuyển sang Firebase): máy chủ là Firebase project riêng "Thi trên máy" (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`), không còn Supabase/Postgres; đăng nhập giáo viên bằng tài khoản Google của Giáo viên Đổi mới; trang giáo viên dùng MUI (màu GVĐM) và App Check; thư mục `core/` + `features/` + `pages/` như GVĐM; chấm ngay lúc nộp, bỏ hàng đợi; giáo viên theo dõi bằng `onSnapshot`. Bản cũ: xem lịch sử Git.
+Đổi so với 0.4 (đã thống nhất với thầy Thịnh): front-end là trang tĩnh Vite + React + TypeScript, không Next.js chạy máy chủ; mọi xử lý ở Supabase (Postgres + RPC + Edge Functions); sau đặt trên Cloudflare Pages + R2, không Vercel. Ghi thêm các quyết định khi dựng khung (mục 14). Đặc tả nghiệp vụ vòng đầu: `specs/001-vong-thi-toi-thieu/spec.md`.
 Đổi so với 0.3: thêm mục 8b (chống gian lận, mạng chập chờn) theo góp ý của thầy Thịnh.
 Đổi so với 0.2: viết lại mục 10 (ai chạm CSDL qua cửa nào, cái gì được xuống trình duyệt, kiểm bảo mật tự động), thêm mục 10b (giữ mã gọn).
 Đổi so với 0.1: tách mỗi dạng câu thành một thư mục riêng theo một khuôn chung (góp ý của thầy Thịnh), tách ngữ liệu nghe/đọc khỏi dạng câu.
@@ -17,7 +18,7 @@ Trạng thái: **đã dựng khung** (vòng 001: dạng câu, Firestore + luật
 ## 1. Phạm vi
 
 **Làm:**
-- Giáo viên đăng nhập Google, dùng chung tài khoản GVĐM.
+- Giáo viên đăng nhập Google, không đăng ký riêng.
 - Kéo đề từ GVĐM, chỉ một chiều.
 - Nhập lớp từ file Excel xuất của CSDL ngành.
 - Mở ca thi, theo dõi phòng thi, chấm điểm, xuất Excel theo mẫu (CSDL ngành, vnEdu, SMAS).
@@ -64,7 +65,7 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
         ▼                                           │ onSnapshot ca + bài làm; ghi qua hàm
   ┌──── Cloud Functions (asia-southeast1) ────┐     ▼
   │ học sinh: vé HMAC, giao dịch Firestore    │◄── moCa · moKhoa · ketThucCa · chamCa · themDapAn
-  │ giáo viên: kiểm chủ, đóng băng, chấm      │◄── dangNhapGvdm ◄── token Google của project GVĐM
+  │ giáo viên: kiểm chủ, đóng băng, chấm      │     (đăng nhập Google: Firebase Auth của chính project)
   └──────────────┬────────────────────────────┘
                  ▼
      Firestore (project riêng "Thi trên máy") ── PITR + sao lưu theo lịch
@@ -84,7 +85,7 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
 |---|---|---|
 | Giao diện | Vite + React + TypeScript, build ra trang tĩnh với hai lối vào: `index.html` (giáo viên), `thi.html` (học sinh). Đặt trên Cloudflare Pages. | Không trang nào cần máy chủ dựng; CDN chịu được đông người; Cloudflare không tính tiền theo lượt như Vercel. |
 | Cơ sở dữ liệu và xử lý | Firebase project riêng "Thi trên máy" (chủ: thầy Thịnh): Firestore + Cloud Functions thế hệ 2 (Node 24), vùng `asia-southeast1`. Luật Firestore cho phần giáo viên đọc/ghi dữ liệu của mình; mọi việc ghi ca/bài làm qua hàm (Admin SDK, giao dịch). File nghe trên R2. | Cùng hệ với GVĐM (một người vận hành quen sẵn), tự co giãn khi ghi nhiều, không phải lo bộ gộp kết nối. Tách project để lỗi hay tải của app này không chạm GVĐM. |
-| Đăng nhập giáo viên | Google bằng tài khoản GVĐM: trang đăng nhập vào project GVĐM lấy ID token → hàm `dangNhapGvdm` kiểm token (đúng project GVĐM, còn hạn) → cấp custom token cùng uid cho project Thi trên máy. Không đăng ký riêng, chỉ lưu tên hiển thị. | Cùng uid với GVĐM; sau này hỏi gói/quyền của uid ở GVĐM. Không cần cho app này vào project GVĐM. |
+| Đăng nhập giáo viên | Google bằng Firebase Auth của chính project Thi trên máy (`signInWithPopup`). Không đăng ký riêng. Tên hiển thị lấy từ tài khoản Google; email chỉ nằm trong Firebase Auth, Firestore không chép email/SĐT. | Đơn giản, không phụ thuộc project nào khác; chủ project (thầy Thịnh) quản lý danh sách tài khoản. |
 | Giao diện giáo viên | MUI 7 (cùng bản chính với GVĐM, màu `#667eea → #764ba2`), Firebase JS SDK, App Check (reCAPTCHA v3). | Giáo viên thấy quen như GVĐM; App Check chặn script gọi thẳng hàm. |
 | Giao diện học sinh | React + CSS thuần, KHÔNG MUI, KHÔNG Firebase SDK; gọi 3 hàm bằng `fetch` theo giao thức callable. | Máy phòng máy yếu (Chrome 109): gói JS học sinh nhỏ (~22 KB + React). |
 | Đăng nhập học sinh | Không có tài khoản. Nhập mã phòng, chọn tên, nhập mã cá nhân 4 số. Máy chủ cấp vé ký số ngắn hạn. | Hợp học sinh THCS vùng cao. |
@@ -170,7 +171,7 @@ thi-tren-may/
     utils/             mã lỗi → câu tiếng Việt, quy điểm
     services/          firebase.ts (CHỈ trang giáo viên), goiHamHocSinh.ts (fetch thuần cho học sinh)
    features/           mỗi việc một thư mục, index.ts là cửa; không biết dạng câu cụ thể nào
-    dang-nhap/         đăng nhập Google GVĐM → custom token
+    dang-nhap/         đăng nhập Google (Firebase Auth của project này)
     kho-de/            đề của giáo viên (vòng sau: kéo đề GVĐM, gọi import.ts của từng dạng)
     lop-hoc/           đọc danh sách dán từ Excel ngay trên máy, sinh mã cá nhân, lưu một lần ghi
     ca-thi/            đọc ca/bài làm, onSnapshot; gọi hàm mở ca, mở khoá, kết thúc, chấm
@@ -207,7 +208,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 
 | Đường dẫn | Một tài liệu là | Trường chính | Ai ghi / ai đọc |
 |---|---|---|---|
-| `giaoVien/{uid}` | 1 giáo viên | tên hiển thị (không email, SĐT) | hàm `dangNhapGvdm` ghi; chủ đọc |
+| `giaoVien/{uid}` | 1 giáo viên | vòng sau: trường, gói (không email, SĐT; tên lấy từ tài khoản Google) | chủ đọc; chỉ sửa trường `truong` |
 | `giaoVien/{uid}/lop/{lopId}` | 1 lớp trong 1 năm học | tên, năm học, số HS | chủ đọc/ghi (luật kiểm khuôn) |
 | `.../lop/{lopId}/hocSinh/{hsId}` | 1 học sinh | mã HS, họ tên, mã cá nhân 4 số (lớp là đường dẫn cha) | chủ đọc/ghi; luật chỉ cho đúng 3 trường này |
 | `giaoVien/{uid}/de/{deId}` | 1 đề | tên, nguồn (mẫu/gvdm/word), nội dung | chủ đọc/ghi |
@@ -359,7 +360,7 @@ Nguyên tắc gốc: **mặc định cấm hết, mở từng cửa có kiểm**
 |---|---|---|---|
 | Người lạ (chưa đăng nhập) | Không có | Luật Firestore mặc định cấm | Không đọc, không ghi tài liệu nào |
 | Học sinh | Chỉ 3 hàm: `vaoPhong`, `luuBai`, `nopBai` (2 hàm sau cần vé) | Vé HMAC: chữ ký, hạn, đúng bài, đúng máy, đúng đời vé; ca đang mở; chưa quá hạn nộp; gói đúng khuôn và giới hạn kích thước (≤ 64 KB, ≤ 200 câu, mỗi câu ≤ 2 KB) | Ghi đúng một tài liệu `baiLam` của mình, trong giao dịch. **Không** chạm Firestore trực tiếp |
-| Giáo viên | Firebase Auth project Thi trên máy (custom token do `dangNhapGvdm` cấp sau khi kiểm token GVĐM) + App Check | Luật: `giaoVien/{uid}` chỉ chủ; ca, bài làm chỉ đọc khi `gvId` = uid. Hàm: kiểm đăng nhập, kiểm chủ ca/bài | Đọc/ghi lớp, đề của mình; đọc ca, kết quả của mình; mở ca, mở khoá, kết thúc, chấm qua hàm |
+| Giáo viên | Firebase Auth project Thi trên máy (đăng nhập Google) + App Check | Luật: `giaoVien/{uid}` chỉ chủ; ca, bài làm chỉ đọc khi `gvId` = uid. Hàm: kiểm đăng nhập, kiểm chủ ca/bài | Đọc/ghi lớp, đề của mình; đọc ca, kết quả của mình; mở ca, mở khoá, kết thúc, chấm qua hàm |
 | Cloud Functions | Admin SDK, tài khoản dịch vụ mặc định của project (không tệp khoá) | Chỉ chạy mã đã deploy | Đọc đáp án, ghi bài làm, điểm |
 | Người vận hành | Firebase Console / Google Cloud / Cloudflare / GitHub | Bật xác thực 2 lớp, ít người nhất có thể, quyền theo vai (IAM), ghi nhật ký thao tác | Bảo trì; không xem dữ liệu học sinh khi không cần |
 
@@ -379,7 +380,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 
 ### 10.3 Khoá bí mật
 
-- Chỉ cấu hình web công khai được ra trình duyệt (`VITE_FIREBASE_*`, `VITE_GVDM_*`, khoá site reCAPTCHA). An toàn nhờ luật Firestore + App Check, không nhờ giấu.
+- Chỉ cấu hình web công khai được ra trình duyệt (`VITE_FIREBASE_*`, khoá site reCAPTCHA). An toàn nhờ luật Firestore + App Check, không nhờ giấu.
 - Khoá ký vé `KHOA_KY_VE` ở Secret Manager (`firebase functions:secrets:set`), chỉ hàm học sinh đọc. Khi chạy giả lập: `functions/.secret.local` sinh ngẫu nhiên, không commit.
 - **Không** tạo tệp khoá tài khoản dịch vụ (service account JSON). Hàm dùng tài khoản dịch vụ mặc định; người vận hành dùng `firebase login`/`gcloud auth` bằng tài khoản của mình.
 - Token debug App Check chỉ có ở `npm run dev`; bản build bỏ hẳn, `quet-goi` kiểm lại.
@@ -420,10 +421,10 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 | Mọi thay đổi có kiểm | Test riêng của dạng câu, bộ kiểm chung, kiểm bảo mật 10.4, e2e | chạy mỗi lần build, hỏng thì không triển khai |
 | Mã do AI viết vẫn phải soát | Mỗi tính năng: AI viết → AI thứ hai (Codex) soát chéo → thầy Thuận đọc phần khó → test tự động qua mới gộp | quy trình |
 
-## 11. Kết nối với GVĐM (cần thầy Thịnh)
+## 11. Kết nối với GVĐM (vòng sau, chưa quyết, cần thầy Thịnh)
 
-1. **Đăng nhập:** thầy Thịnh thêm tên miền của app vào danh sách tên miền được phép (Authorized domains) của Firebase Auth GVĐM, và đưa cấu hình web công khai của GVĐM (apiKey, authDomain, projectId). App không cần quyền gì khác trên project GVĐM.
-1b. **Gói/quyền của giáo viên:** vòng sau, GVĐM mở một endpoint chỉ-đọc trả gói của uid (thanh toán vẫn qua SePay của GVĐM).
+1. **Đăng nhập:** không còn dùng GVĐM (bản 0.6.1). App không có quyền gì trên project GVĐM.
+1b. **Gói/quyền của giáo viên:** bản thử miễn phí. Sớm nhất sau 01/02/2027 mới tính thu phí; cách làm chưa quyết (ví dụ mã kích hoạt có chữ ký, hoặc kích hoạt tay).
 2. **Đọc đề:** cần một cách đọc chỉ-đọc, có kèm phiên bản hoặc thời điểm sửa để biết đề đã đổi.
    - Phương án 1: một endpoint HTTP kiểm tra token Firebase.
    - Phương án 2: luật Firestore cho phép đọc đề của chính giáo viên đó.
@@ -456,7 +457,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 | Kết thúc ca | Chốt bài đang làm bằng lần lưu gần nhất (từng bài một giao dịch, 25 bài một lượt); máy gửi gói cuối muộn trong 5 phút vẫn được nhận | Đúng "Chờ máy gửi bài" ở mục 7.4 |
 | Xoá dữ liệu | Luật cấm xoá ở mọi chỗ (vòng này) | Kết quả thi không mất vì một lần bấm xoá |
 | Một bài một thẻ | Trang làm bài giữ khoá `navigator.locks` theo mã bài; thẻ thứ hai chờ | Hai thẻ cùng rev sẽ làm mất câu trả lời |
-| Đăng nhập GVĐM | Hai app Firebase trên trang giáo viên: "gvdm" chỉ để đăng nhập Google lấy token, "thi" cho mọi việc khác | Không cần project GVĐM cho quyền gì; uid giữ nguyên |
+| Đăng nhập giáo viên | Một app Firebase, đăng nhập Google của chính project (bản 0.6.1; bản 0.6 từng đi qua project GVĐM) | Ít phần chuyển động, không phụ thuộc project khác |
 
 Giới hạn đã biết (soát chéo 03/12/2026, chưa sửa ở vòng 001):
 - Ân hạn 5 phút nhận cả câu trả lời sửa sau giờ: máy chủ không phân biệt được câu làm trước hay sau hạn (dấu giờ của máy học sinh không tin được). Cần quyết: chốt cứng tại hạn hay giữ ân hạn cho máy mất mạng.

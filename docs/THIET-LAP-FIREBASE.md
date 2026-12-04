@@ -20,16 +20,16 @@ Làm một lần. Vùng máy chủ chọn ở bước 3 **không đổi được
 4. (Khi có dữ liệu thật) bật **Point-in-time recovery** và lịch sao lưu hằng ngày.
 
 ## 4. Authentication
-1. **Build → Authentication → Get started**. Không cần bật nhà cung cấp nào: giáo viên vào bằng token do hàm `dangNhapGvdm` cấp.
-2. Ở **project GVĐM** (không phải project này): Authentication → Settings → **Authorized domains** → thêm tên miền của app, ví dụ `thi-tren-may.pages.dev` (và tên miền riêng sau này). `localhost` đã có sẵn.
+1. **Build → Authentication → Get started** → tab **Sign-in method** → bật **Google** (chọn email hỗ trợ là email chủ project) → Save.
+2. Vẫn trong project này: Authentication → Settings → **Authorized domains** → thêm tên miền của app, ví dụ `thi-tren-may.pages.dev` (và tên miền riêng sau này). `localhost` đã có sẵn.
+3. Email giáo viên nằm trong danh sách Users của Authentication (chỉ chủ project xem); Firestore không chép email.
 
 ## 5. Đăng ký web app, lấy cấu hình công khai
 1. Project settings → **Your apps → Web** → đặt tên `web`, không bật Hosting.
 2. Chép `apiKey`, `authDomain`, `projectId`, `appId` vào:
    - `.env.local` trên máy (theo `.env.example`) — dev làm được;
    - Cloudflare Pages → dự án `thi-tren-may` → Settings → **Environment variables** (cả Production và Preview).
-3. Cấu hình web công khai của GVĐM (`VITE_GVDM_API_KEY`, `VITE_GVDM_AUTH_DOMAIN`, `VITE_GVDM_PROJECT_ID`): thầy điền ở cùng hai chỗ trên. Đây là cấu hình công khai (trang GVĐM đang dùng), đưa dev được.
-4. Cloudflare Pages: đặt thêm `NODE_VERSION=22` nếu bản build báo Node cũ.
+3. Cloudflare Pages: đặt thêm `NODE_VERSION=22` nếu bản build báo Node cũ.
 
 ## 6. Khoá ký vé học sinh (bí mật)
 ```powershell
@@ -44,18 +44,15 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 Không ghi chuỗi này ra đâu khác. Đổi khoá = mọi vé đang dùng hết hiệu lực (học sinh phải vào lại phòng).
 
-## 7. Quyền cấp token cho hàm đăng nhập
-Hàm `dangNhapGvdm` cần quyền ký token:
-1. Google Cloud Console → **IAM & Admin → IAM**.
-2. Tìm tài khoản `<số-project>-compute@developer.gserviceaccount.com` (tài khoản mặc định của Cloud Functions thế hệ 2).
-3. **Edit → Add role → Service Account Token Creator** → Save.
-
+## 7. Không tạo tệp khoá
 Không tạo, không tải xuống tệp khoá (JSON) của tài khoản dịch vụ nào.
+(Bản 0.6 từng cấp vai Service Account Token Creator cho tài khoản chạy hàm để hàm `dangNhapGvdm` ký token; hàm này đã bỏ
+nên vai đó không còn cần, gỡ được: IAM → `<số-project>-compute@developer.gserviceaccount.com`.)
 
 ## 8. Đưa luật và hàm lên
 Không chạy tay: GitHub tự deploy khi PR được gộp vào `main` (mục 11). Lần đầu: gộp PR có quy trình deploy, hoặc vào tab
 **Actions → Deploy Firebase → Run workflow**.
-Tham số không bí mật của hàm (`GVDM_PROJECT_ID`, `BAT_APP_CHECK`) nằm trong `functions/.env.thi-tren-may` (được commit).
+Tham số không bí mật của hàm (`BAT_APP_CHECK`) nằm trong `functions/.env.thi-tren-may` (được commit).
 
 Chỉ khi khẩn (GitHub hỏng), thầy chạy trên máy: `npm install`, `npm run cai:ham`, `npm run deploy:luat`, `npm run deploy:ham`.
 
@@ -70,6 +67,7 @@ Chỉ khi khẩn (GitHub hỏng), thầy chạy trên máy: `npm install`, `npm 
 - Dev **không cần** quyền deploy: chỉ sửa mã và mở PR; GitHub deploy khi thầy gộp. Cách cài máy dev: `docs/HUONG-DAN-DEV.md`.
 - Nếu muốn dev xem nhật ký hàm, dữ liệu thử: mời tài khoản Google của dev vào **chỉ project này** với vai **Viewer**
   (Project settings → Users and permissions). Không mời vào project GVĐM, không mời vào Cloudflare.
+  Vai Editor cho dev sửa được dữ liệu và cấu hình; khi có dữ liệu học sinh thật nên hạ xuống Viewer.
 
 ## 11. Tự deploy qua GitHub (đã làm 04/12/2026, ghi lại để làm lại khi cần)
 Chạy trong Cloud Shell của project (bằng tài khoản chủ project):
@@ -83,7 +81,7 @@ Chạy trong Cloud Shell của project (bằng tài khoản chủ project):
 4. Cho `principalSet://…/workloadIdentityPools/github/attribute.repository/hgvanthinh/thi-tren-may` vai
    Workload Identity User trên `github-deploy`.
 5. Tài khoản chạy hàm `<số-project>-compute@developer.gserviceaccount.com`: thêm vai Cloud Build Builder (project)
-   và Service Account Token Creator (trên chính nó, mục 7).
+   (Service Account Token Creator trên chính nó: không còn cần, xem mục 7).
 
 Quy trình: `.github/workflows/deploy-firebase.yml` (deploy khi gộp vào `main`), `.github/workflows/kiem-tra.yml` (kiểm mỗi PR).
 Đổi tên kho hay chủ kho trên GitHub thì phải sửa điều kiện ở bước 3–4.
@@ -92,7 +90,7 @@ Quy trình: `.github/workflows/deploy-firebase.yml` (deploy khi gộp vào `main
 "Kiem tra" xanh trước khi gộp.
 
 ## Kiểm sau khi xong
-- Mở trang giáo viên → **Đăng nhập với Google** bằng tài khoản GVĐM → vào được, thấy tên.
+- Mở trang giáo viên → **Đăng nhập với Google** → vào được, thấy tên.
 - Tạo đề mẫu, dán lớp giả 5 em, mở ca → có mã phòng.
 - Mở `thi.html` trên máy khác → nhập mã phòng, chọn tên, nhập mã cá nhân → làm bài, nộp → có biên nhận; trang theo dõi đổi ngay.
 - Firebase Console → Functions → Logs: không có lỗi `LOI_MAY_CHU`.

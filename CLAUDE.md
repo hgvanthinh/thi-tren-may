@@ -5,7 +5,7 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
 ## Dự án
 - App thi định kì trên máy tính phòng máy, đi cùng giaoviendoimoi.com (GVĐM). Chủ dự án: thầy Thịnh. Dev: thầy Thuận.
 - Trang tĩnh Vite + React + TypeScript trên Cloudflare Pages; máy chủ là Firebase project riêng `thi-tren-may`
-  (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`). Giáo viên đăng nhập Google bằng tài khoản GVĐM.
+  (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`). Giáo viên đăng nhập Google bằng Firebase Auth của chính project `thi-tren-may`.
 - Trước khi sửa phần lớn, đọc: `.specify/memory/constitution.md` (luật gốc, thắng mọi tài liệu khác),
   `docs/ARCHITECTURE.md`, `README.md`. Hướng dẫn máy dev: `docs/HUONG-DAN-DEV.md`.
 
@@ -17,8 +17,11 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
 ## Git
 - Không làm trên `main`, không push lên `main`. Dev làm trên nhánh của mình (ví dụ `thuan`), thầy Thịnh trên `thinh`.
 - Đầu phiên: `git switch <nhánh>` rồi `git pull origin main`.
-- Xong một việc: lint + test + build qua → commit → `git push origin <nhánh>` → mở Pull Request vào `main`.
-  GitHub tự chạy kiểm (`.github/workflows/kiem-tra.yml`); đỏ thì sửa, không gộp.
+- Xong một việc: lint + test + build qua → commit → `git push origin <nhánh>` → mở Pull Request vào `main`:
+  `gh pr view` xem đã có PR mở chưa; chưa có thì `gh pr create --base main --head <nhánh> --title … --body …`
+  (body ghi đã làm gì, đã kiểm gì); đã có thì chỉ push, PR tự cập nhật. Đưa đường dẫn PR cho người dùng.
+  GitHub tự chạy kiểm (`.github/workflows/kiem-tra.yml`, xem bằng `gh pr checks`); đỏ thì sửa.
+- Không bao giờ `gh pr merge`: chỉ thầy Thịnh gộp PR.
 - Chỉ commit khi người dùng bảo. Không `--force`, không `--no-verify`.
 
 ## Deploy: KHÔNG BAO GIỜ deploy tay
@@ -34,7 +37,7 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
 - Không commit: `.env.local` và mọi `.env*` trừ `.env.example`/`.env.gia-lap`, `functions/.secret.local`,
   tệp khoá tài khoản dịch vụ (JSON), dữ liệu học sinh/giáo viên thật. Dữ liệu thử luôn là tên giả.
 - Biến `VITE_*` ra trình duyệt: chỉ đặt cấu hình công khai. Khoá ký vé `KHOA_KY_VE` ở Secret Manager, không ở đâu khác.
-- Không bao giờ dùng project Firebase của GVĐM cho việc gì ngoài đăng nhập Google.
+- App không dùng project Firebase của GVĐM cho việc gì (kể cả đăng nhập). Dev không xin, không dùng quyền trên project GVĐM.
 
 ## Lệnh
 | Lệnh | Khi nào |

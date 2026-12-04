@@ -3,7 +3,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, type Firestore, type Transaction, type DocumentReference } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { setGlobalOptions } from 'firebase-functions/v2';
-import { defineBoolean, defineSecret, defineString } from 'firebase-functions/params';
+import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { randomBytes, randomInt } from 'node:crypto';
 import { BST, type DapAnDoc, type DeDongBangDoc, type SuKienDoc } from '../../src/core/types/firestore';
@@ -22,9 +22,9 @@ db.settings({ ignoreUndefinedProperties: true });
 /** Khoá ký vé học sinh: chuỗi ngẫu nhiên dài, đặt bằng `firebase functions:secrets:set KHOA_KY_VE`. */
 export const KHOA_KY_VE = defineSecret('KHOA_KY_VE');
 /** Bật App Check cho hàm của giáo viên (trang học sinh không dùng App Check: máy phòng máy có thể chặn reCAPTCHA). */
-export const BAT_APP_CHECK = defineBoolean('BAT_APP_CHECK', { default: false });
-/** Project Firebase của GVĐM: chỉ dùng để kiểm token đăng nhập giáo viên, không đọc/ghi gì bên đó. */
-export const GVDM_PROJECT_ID = defineString('GVDM_PROJECT_ID', { default: 'giao-vien-doi-moi' });
+// Đọc thẳng biến môi trường (functions/.env.thi-tren-may): thư viện cần giá trị này ngay lúc nạp mã khi deploy,
+// dùng defineBoolean thì bị cảnh báo "value() invoked during deployment".
+export const BAT_APP_CHECK = process.env.BAT_APP_CHECK === 'true';
 
 const MA_HTTPS: Record<string, ConstructorParameters<typeof HttpsError>[0]> = {
   DU_LIEU_SAI: 'invalid-argument', GOI_SAI: 'invalid-argument', DE_LOI: 'invalid-argument',

@@ -1,7 +1,5 @@
 // Kết nối Firebase phía GIÁO VIÊN (chỉ trang index.html nhập tệp này).
-// Hai app:
-//  - "thi": project Thi trên máy (Firestore, Functions, App Check, Auth bằng token do hàm dangNhapGvdm cấp);
-//  - "gvdm": project Giáo viên Đổi mới, CHỈ dùng đăng nhập Google để lấy token chứng minh tài khoản GVĐM.
+// Một app duy nhất: project Thi trên máy (Auth Google, Firestore, Functions, App Check).
 // Mọi giá trị ở đây là cấu hình công khai (giống mọi web Firebase); không có khoá bí mật nào ra trình duyệt.
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
@@ -18,14 +16,11 @@ const env = {
   VITE_FIREBASE_AUTH_DOMAIN: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   VITE_FIREBASE_PROJECT_ID: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   VITE_FIREBASE_APP_ID: import.meta.env.VITE_FIREBASE_APP_ID,
-  VITE_GVDM_API_KEY: import.meta.env.VITE_GVDM_API_KEY,
-  VITE_GVDM_AUTH_DOMAIN: import.meta.env.VITE_GVDM_AUTH_DOMAIN,
-  VITE_GVDM_PROJECT_ID: import.meta.env.VITE_GVDM_PROJECT_ID,
   VITE_RECAPTCHA_SITE_KEY: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
 };
 const GIA_LAP = env.VITE_GIA_LAP === '1';
 
-export const daCauHinh = Boolean(env.VITE_FIREBASE_PROJECT_ID && env.VITE_GVDM_PROJECT_ID && (GIA_LAP || (env.VITE_FIREBASE_API_KEY && env.VITE_GVDM_API_KEY)));
+export const daCauHinh = Boolean(env.VITE_FIREBASE_PROJECT_ID && (GIA_LAP || env.VITE_FIREBASE_API_KEY));
 
 const appThi: FirebaseApp = initializeApp({
   apiKey: env.VITE_FIREBASE_API_KEY || 'gia-lap',
@@ -33,14 +28,6 @@ const appThi: FirebaseApp = initializeApp({
   projectId: env.VITE_FIREBASE_PROJECT_ID || 'demo-thi-tren-may',
   appId: env.VITE_FIREBASE_APP_ID,
 });
-const appGvdm: FirebaseApp = initializeApp(
-  {
-    apiKey: env.VITE_GVDM_API_KEY || 'gia-lap',
-    authDomain: env.VITE_GVDM_AUTH_DOMAIN,
-    projectId: env.VITE_GVDM_PROJECT_ID || 'giao-vien-doi-moi',
-  },
-  'gvdm',
-);
 
 // App Check (reCAPTCHA v3) cho project Thi trên máy: chặn script/bot gọi thẳng hàm của giáo viên.
 // Chạy trên máy (dev): đặt VITE_APPCHECK_DEBUG_TOKEN rồi thêm token đó trong Firebase Console > App Check.
@@ -53,13 +40,11 @@ if (env.VITE_RECAPTCHA_SITE_KEY && !GIA_LAP) {
 }
 
 export const authThi: Auth = getAuth(appThi);
-export const authGvdm: Auth = getAuth(appGvdm);
 export const db: Firestore = getFirestore(appThi);
 const ham: Functions = getFunctions(appThi, VUNG_MAY_CHU);
 
 if (GIA_LAP) {
   connectAuthEmulator(authThi, 'http://127.0.0.1:9099', { disableWarnings: true });
-  connectAuthEmulator(authGvdm, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   connectFunctionsEmulator(ham, '127.0.0.1', 5001);
 }
@@ -70,6 +55,9 @@ export function doiLoi(e: unknown): LoiApp {
   const x = e as { code?: string; message?: string; details?: Record<string, unknown> };
   if (x?.message && /^[A-Z_]+$/.test(x.message)) return new LoiApp(x.message, x.details ?? {});
   const code = String(x?.code ?? '');
+  // Ghi mã lỗi gốc ra Console (F12) để tìm nguyên nhân; chỉ mã + câu lỗi của Firebase, không có dữ liệu người dùng.
+  console.warn('[firebase]', code || '(không mã)', x?.message ?? '', (e as { customData?: unknown })?.customData ?? '', e);
+  if (/unauthorized-domain/.test(code)) return new LoiApp('TEN_MIEN_CHUA_PHEP');
   if (/unavailable|network-request-failed/.test(code)) return new LoiApp('MAT_MANG');
   if (/permission-denied|not-found/.test(code)) return new LoiApp('KHONG_CO');
   if (/unauthenticated/.test(code)) return new LoiApp('CHUA_DANG_NHAP');

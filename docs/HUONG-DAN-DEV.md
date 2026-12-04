@@ -10,7 +10,9 @@ Luật làm việc đầy đủ: `CLAUDE.md` ở gốc kho.
 3. **Java** (bộ giả lập Firebase cần): `winget install EclipseAdoptium.Temurin.21.JRE`, mở lại cửa sổ dòng lệnh, kiểm `java -version`.
 4. **Firebase CLI** (chạy bộ giả lập): `npm install -g firebase-tools`, kiểm `firebase --version`.
    Không cần `firebase login` để làm việc hằng ngày: bộ giả lập dùng project giả, không cần tài khoản.
-5. **Lấy mã và cài gói**:
+5. **GitHub CLI** (mở Pull Request bằng lệnh): `winget install GitHub.cli`, mở lại cửa sổ dòng lệnh, rồi
+   `gh auth login` → chọn GitHub.com → HTTPS → đăng nhập bằng trình duyệt. Kiểm: `gh auth status`.
+6. **Lấy mã và cài gói**:
    ```powershell
    git clone https://github.com/hgvanthinh/thi-tren-may.git
    cd thi-tren-may
@@ -18,9 +20,9 @@ Luật làm việc đầy đủ: `CLAUDE.md` ở gốc kho.
    npm install
    npm run cai:ham
    ```
-6. **Cấu hình web** (chỉ khi cần xem trang với project thật): chép `.env.example` thành `.env.local`, xin thầy Thịnh
+7. **Cấu hình web** (chỉ khi cần xem trang với project thật): chép `.env.example` thành `.env.local`, xin thầy Thịnh
    các giá trị công khai. `.env.local` không bao giờ commit.
-7. **Kiểm máy đã đủ**: `npm run lint`, `npm test`, `npm run build` đều qua; `npm run test:gia-lap` qua (Java + Firebase CLI).
+8. **Kiểm máy đã đủ**: `npm run lint`, `npm test`, `npm run build` đều qua; `npm run test:gia-lap` qua (Java + Firebase CLI).
 
 ## 2. Làm việc hằng ngày
 
@@ -35,8 +37,21 @@ git add <tệp>
 git commit -m "Nói ngắn đã làm gì"
 git push origin thuan
 ```
-Rồi mở Pull Request từ `thuan` vào `main` trên GitHub, báo thầy Thịnh trên Zalo. GitHub tự chạy "Kiem tra";
-có dấu đỏ thì bấm vào xem lỗi, sửa, push lại.
+**Mở Pull Request (PR) sau khi push:**
+```powershell
+gh pr view --json url,state   # đã có PR đang mở cho nhánh này chưa?
+```
+- **Chưa có** (báo "no pull requests found"): tạo PR, mỗi việc một lần:
+  ```powershell
+  gh pr create --base main --head thuan --title "Nói ngắn việc đã làm" --body "Đã làm gì, đã kiểm gì (lint/test/build), thầy cần xem chỗ nào."
+  ```
+  Lệnh in ra đường dẫn PR: gửi đường dẫn đó cho thầy Thịnh trên Zalo.
+- **Đã có PR đang mở** (`"state":"OPEN"`): không tạo mới. Push thêm vào nhánh `thuan` là PR tự cập nhật.
+- Không có `gh`: vào trang kho trên GitHub, bấm dải vàng **Compare & pull request** → **Create pull request**.
+
+GitHub tự chạy "Kiem tra" trên PR: `gh pr checks` để xem. Có dấu đỏ thì xem lỗi, sửa, push lại.
+Tạo PR **chưa deploy gì**; chỉ khi thầy Thịnh bấm Merge thì Firebase và Cloudflare mới tự deploy.
+Không bao giờ chạy `gh pr merge`: việc gộp là của thầy Thịnh.
 
 **Xem trang khi đang sửa:**
 - Với bộ giả lập (khuyên dùng, không chạm dữ liệu thật): cửa sổ 1 `npm run gia-lap`, cửa sổ 2 `npm run dev:gia-lap`.
@@ -59,7 +74,7 @@ có dấu đỏ thì bấm vào xem lỗi, sửa, push lại.
 - `npm run lint` báo `hoc-sinh-khong-firebase-mui`, `front-end-khong-nhap-ma-may-chu`…: mã đang vi phạm luật bảo mật,
   sửa mã chứ không sửa luật. Hỏi thầy Thịnh nếu không rõ.
 - `Quét gói KHÔNG ĐẠT`: gói JS học sinh có thứ không được có (mã máy chủ, đáp án mẫu, Firebase, MUI) hoặc có khoá riêng tư.
-- `npm run gia-lap` báo thiếu Java: làm lại mục 1.3.
+- `npm run gia-lap` báo thiếu Java: làm lại mục 1.3 (Java).
 - Deploy trên GitHub (tab Actions) đỏ: chụp lỗi gửi thầy Thịnh; dev không có quyền và không cần sửa phía Google Cloud.
 
 ## 5. Dev được và không được

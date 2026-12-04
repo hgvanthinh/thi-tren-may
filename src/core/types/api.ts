@@ -7,7 +7,6 @@ export const HAM = {
   vaoPhong: 'vaoPhong',
   luuBai: 'luuBai',
   nopBai: 'nopBai',
-  dangNhapGvdm: 'dangNhapGvdm',
   moCa: 'moCa',
   moKhoa: 'moKhoa',
   ketThucCa: 'ketThucCa',
@@ -86,14 +85,6 @@ export interface BienNhan {
 }
 
 // ---- Giáo viên (đăng nhập; App Check khi bật) ----
-
-export interface DangNhapGvdmVao {
-  idToken: string;
-}
-export interface DangNhapGvdmRa {
-  token: string;
-  ten: string;
-}
 
 export interface MoCaVao {
   deId: string;
