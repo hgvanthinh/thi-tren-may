@@ -55,7 +55,7 @@ Không bao giờ chạy `gh pr merge`: việc gộp là của thầy Thịnh.
 
 **Xem trang khi đang sửa:**
 - Với bộ giả lập (khuyên dùng, không chạm dữ liệu thật): cửa sổ 1 `npm run gia-lap`, cửa sổ 2 `npm run dev:gia-lap`.
-  Giáo viên `http://localhost:5173/`, học sinh `http://localhost:5173/thi.html`, bảng giả lập `http://127.0.0.1:4000`.
+  Học sinh `http://localhost:5173/`, giáo viên `http://localhost:5173/gv/`, bảng giả lập `http://127.0.0.1:4000`.
 - Với project thật: `npm run dev` (cần `.env.local`).
 
 ## 3. Sửa từng phần thì kiểm gì

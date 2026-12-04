@@ -117,7 +117,7 @@ export function TrangCaThi({ gvId }: { gvId: string }) {
           </TrangThaiTai>
           {moi && (
             <Box sx={{ mt: 3, p: 3, textAlign: 'center', borderRadius: 3, color: '#fff', background: NEN_DAU }}>
-              <Typography sx={{ opacity: 0.9 }}>Mã phòng (đọc cho học sinh, vào trang thi.html)</Typography>
+              <Typography sx={{ opacity: 0.9 }}>Mã phòng · học sinh vào trang {location.host}</Typography>
               <Typography sx={{ fontSize: 56, fontWeight: 800, letterSpacing: 8, fontFamily: 'monospace' }}>{moi.maPhong}</Typography>
               <Button variant="contained" color="inherit" sx={{ color: 'primary.dark' }} href={'#theo-doi/' + moi.caId}>
                 Mở theo dõi phòng thi

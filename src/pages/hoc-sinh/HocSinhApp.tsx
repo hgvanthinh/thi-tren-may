@@ -1,4 +1,4 @@
-// Trang học sinh (thi.html): vào phòng → làm bài → biên nhận. Vào lại sau F5 nhờ phiên giữ trong IndexedDB.
+// Trang học sinh (index.html ở địa chỉ gốc): vào phòng → làm bài → biên nhận. Vào lại sau F5 nhờ phiên giữ trong IndexedDB.
 import { useEffect, useState } from 'react';
 import { ThanhTren } from './BieuTuong';
 import { Toast } from './giao-dien';

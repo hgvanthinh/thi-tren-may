@@ -76,6 +76,9 @@ export function VaoThi({ onVao, onDaNop }: { onVao(kq: KetQuaVao): void; onDaNop
         <button type="button" className="btn p" style={{ width: '100%', marginTop: 14 }} disabled={maPhong.length !== 6 || dangGui} onClick={timPhong}>
           {dangGui ? 'Đang tìm…' : 'Tiếp tục'}
         </button>
+        <p className="sub" style={{ marginTop: 18, textAlign: 'center' }}>
+          Thầy cô? <a href="/gv/">Vào trang giáo viên</a>
+        </p>
       </div>
     );
 

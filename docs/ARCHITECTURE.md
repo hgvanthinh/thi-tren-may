@@ -58,7 +58,7 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
         │ trang + file nghe                         │ trang giáo viên (MUI)
         ▼                                           ▼
   ┌──────────── Cloudflare Pages (CDN) ────────────┐
-  │ thi.html (không Firebase SDK) · index.html     │
+  │ / học sinh (không Firebase SDK) · /gv/ GV      │
   └────────────────────────────────────────────────┘
         │ 3 hàm nóng (fetch thuần):                 │ Firebase SDK + App Check
         │ vaoPhong (kèm đề) · luuBai · nopBai       │ đọc dữ liệu của mình (luật Firestore),
@@ -83,7 +83,7 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
 
 | Phần | Chọn | Lý do |
 |---|---|---|
-| Giao diện | Vite + React + TypeScript, build ra trang tĩnh với hai lối vào: `index.html` (giáo viên), `thi.html` (học sinh). Đặt trên Cloudflare Pages. | Không trang nào cần máy chủ dựng; CDN chịu được đông người; Cloudflare không tính tiền theo lượt như Vercel. |
+| Giao diện | Vite + React + TypeScript, build ra trang tĩnh với hai lối vào: `index.html` ở gốc (học sinh, địa chỉ ngắn nhất để gõ; có nút sang trang giáo viên), `gv/index.html` (giáo viên, địa chỉ `/gv/`). `public/_redirects` chuyển địa chỉ cũ `/thi.html` về gốc. Đặt trên Cloudflare Pages. | Không trang nào cần máy chủ dựng; CDN chịu được đông người; Cloudflare không tính tiền theo lượt như Vercel. |
 | Cơ sở dữ liệu và xử lý | Firebase project riêng "Thi trên máy" (chủ: thầy Thịnh): Firestore + Cloud Functions thế hệ 2 (Node 24), vùng `asia-southeast1`. Luật Firestore cho phần giáo viên đọc/ghi dữ liệu của mình; mọi việc ghi ca/bài làm qua hàm (Admin SDK, giao dịch). File nghe trên R2. | Cùng hệ với GVĐM (một người vận hành quen sẵn), tự co giãn khi ghi nhiều, không phải lo bộ gộp kết nối. Tách project để lỗi hay tải của app này không chạm GVĐM. |
 | Đăng nhập giáo viên | Google bằng Firebase Auth của chính project Thi trên máy (`signInWithPopup`). Không đăng ký riêng. Tên hiển thị lấy từ tài khoản Google; email chỉ nằm trong Firebase Auth, Firestore không chép email/SĐT. | Đơn giản, không phụ thuộc project nào khác; chủ project (thầy Thịnh) quản lý danh sách tài khoản. |
 | Giao diện giáo viên | MUI 7 (cùng bản chính với GVĐM, màu `#667eea → #764ba2`), Firebase JS SDK, App Check (reCAPTCHA v3). | Giáo viên thấy quen như GVĐM; App Check chặn script gọi thẳng hàm. |
@@ -162,7 +162,7 @@ Một đề là danh sách **nhóm câu**: một ngữ liệu (có thể không 
 
 ```
 thi-tren-may/
-  index.html, thi.html lối vào giáo viên / học sinh (Vite, trang tĩnh)
+  index.html, gv/index.html lối vào học sinh (/) / giáo viên (/gv/) (Vite, trang tĩnh)
   firebase.json, .firebaserc, firestore.rules, firestore.indexes.json
   src/
    core/

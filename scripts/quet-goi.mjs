@@ -1,5 +1,5 @@
 // Chốt thứ hai sau dependency-cruiser (ARCHITECTURE 5.4 mục 2, 10.3): quét gói JS sau build.
-// - Gói của trang học sinh (thi.html): không có mã máy chủ, chữ của đề mẫu/đáp án mẫu,
+// - Gói của trang học sinh (index.html ở gốc): không có mã máy chủ, chữ của đề mẫu/đáp án mẫu,
 //   không có Firebase SDK hay MUI (máy phòng máy yếu; học sinh gọi hàm bằng fetch thuần).
 // - Không gói nào (kể cả functions/lib) có khoá riêng tư hay giá trị VITE_APPCHECK_DEBUG_TOKEN.
 // `--chi-ham`: chỉ quét functions/lib/index.js (dùng sau build:ham, khi chưa có dist).
@@ -46,7 +46,8 @@ if (!CHI_HAM) {
     return [...da].map((k) => manifest[k].file);
   };
 
-  const tepHs = chunkCua('thi.html');
+  const tepHs = chunkCua('index.html');
+  if (!tepHs.length) throw new Error('quet-goi: không thấy lối vào học sinh index.html trong manifest');
   soTepHs = tepHs.length;
   for (const tep of tepHs) {
     const ma = readFileSync(join(dist, tep), 'utf8');
