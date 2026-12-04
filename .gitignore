@@ -8,3 +8,6 @@ supabase/.branches/
 supabase/functions/_shared/may-chu.js
 *.log
 .vite/
+
+# Ghi chú riêng của thầy Thịnh, không đưa lên GitHub
+CLAUDE.local.md
