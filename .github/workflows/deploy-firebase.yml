@@ -1,0 +1,80 @@
+# Tự deploy lên Firebase (project thi-tren-may) khi có thay đổi ở nhánh main.
+# - Chỉ deploy phần có đổi: luật/chỉ mục Firestore, hoặc Cloud Functions (kể cả mã dùng chung mà hàm đóng gói vào).
+# - Đăng nhập Google Cloud bằng Workload Identity Federation: không có tệp khoá, không có secret trong GitHub.
+#   Google chỉ tin token của kho hgvanthinh/thi-tren-may ở nhánh main (cài đặt: docs/THIET-LAP-FIREBASE.md, mục 11).
+# - Chạy lại tay: tab Actions → "Deploy Firebase" → Run workflow (deploy cả luật lẫn hàm).
+name: Deploy Firebase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-firebase
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Xem lần này đổi phần nào
+        id: doi
+        run: |
+          TRUOC="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" != "push" ] || [ -z "$TRUOC" ] || ! git cat-file -e "$TRUOC" 2>/dev/null; then
+            echo "luat=1" >> "$GITHUB_OUTPUT"; echo "ham=1" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          DS=$(git diff --name-only "$TRUOC" "${{ github.sha }}")
+          echo "$DS"
+          if echo "$DS" | grep -qE '^(firestore\.rules|firestore\.indexes\.json|firebase\.json)$'; then echo "luat=1" >> "$GITHUB_OUTPUT"; fi
+          if echo "$DS" | grep -qE '^(functions/|src/core/|src/features/(cham-diem|de-thi)/|src/question-types/|src/stimuli/|scripts/dong-goi-ham\.mjs|firebase\.json$)'; then echo "ham=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.doi.outputs.luat || steps.doi.outputs.ham
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Cài gói
+        if: steps.doi.outputs.luat || steps.doi.outputs.ham
+        run: |
+          npm ci
+          npm --prefix functions ci
+
+      - name: Kiểm (lint + test) trước khi deploy
+        if: steps.doi.outputs.luat || steps.doi.outputs.ham
+        run: |
+          npm run lint
+          npm test
+
+      - name: Đăng nhập Google Cloud (không tệp khoá)
+        if: steps.doi.outputs.luat || steps.doi.outputs.ham
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1032141574381/locations/global/workloadIdentityPools/github/providers/thi-tren-may-main
+          service_account: github-deploy@thi-tren-may.iam.gserviceaccount.com
+
+      - name: Deploy luật và chỉ mục Firestore
+        if: steps.doi.outputs.luat
+        run: npx --yes firebase-tools@15 deploy --only firestore --project thi-tren-may --non-interactive
+
+      - name: Deploy Cloud Functions
+        if: steps.doi.outputs.ham
+        run: npx --yes firebase-tools@15 deploy --only functions --project thi-tren-may --non-interactive --force
+
+      - name: Không có gì cần deploy
+        if: ${{ !steps.doi.outputs.luat && !steps.doi.outputs.ham }}
+        run: echo "Lần này không đổi luật hay hàm, bỏ qua deploy (trang web do Cloudflare Pages tự build)."

@@ -1,0 +1,204 @@
+// Hàm của giáo viên. Giáo viên đăng nhập bằng tài khoản GVĐM: dangNhapGvdm kiểm token của project GVĐM rồi cấp
+// token cho project này với CÙNG uid. Mọi hàm khác cần đăng nhập và tự kiểm chủ sở hữu (gvId = uid).
+import { onCall, type CallableOptions } from 'firebase-functions/v2/https';
+import { FieldPath, FieldValue } from 'firebase-admin/firestore';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { BST, type BaiLamDoc, type CaThiDoc, type DapAnDoc, type DeDongBangDoc, type PhongDoc } from '../../src/core/types/firestore';
+import type { DangNhapGvdmRa, MoCaRa } from '../../src/core/types/api';
+import { dongBangDe, LoiDe } from '../../src/features/de-thi';
+import { db, BAT_APP_CHECK, GVDM_PROJECT_ID, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
+import { LoiNghiepVu } from './loi';
+import { AN_HAN_MS, cham, kiemMoCa, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
+
+const GV: CallableOptions = { enforceAppCheck: BAT_APP_CHECK };
+const LA_BAI = /^[A-Za-z0-9]{1,40}_[A-Za-z0-9]{1,40}$/;
+
+// ---------- Đăng nhập ----------
+
+/** App phụ chỉ để kiểm token của project GVĐM (khoá công khai của Google), không có quyền gì bên GVĐM. */
+function appGvdm() {
+  return getApps().find((a) => a.name === 'gvdm') ?? initializeApp({ projectId: GVDM_PROJECT_ID.value() }, 'gvdm');
+}
+
+export const dangNhapGvdm = onCall(GV, (req) =>
+  bocLoi('dangNhapGvdm', async (): Promise<DangNhapGvdmRa> => {
+    const idToken = (req.data as { idToken?: unknown } | null)?.idToken;
+    if (typeof idToken !== 'string' || idToken.length > 5000) throw new LoiNghiepVu('DU_LIEU_SAI');
+    let uid: string;
+    let tenToken: unknown;
+    try {
+      const giai = await getAuth(appGvdm()).verifyIdToken(idToken);
+      uid = giai.uid;
+      tenToken = giai.name;
+    } catch {
+      throw new LoiNghiepVu('CHUA_DANG_NHAP');
+    }
+    if (!/^[A-Za-z0-9]{1,128}$/.test(uid)) throw new LoiNghiepVu('CHUA_DANG_NHAP');
+    // Chỉ giữ tên hiển thị; không lưu email, số điện thoại của giáo viên.
+    const ten = (typeof tenToken === 'string' && tenToken.trim() ? tenToken.trim() : 'Giáo viên').slice(0, 120);
+    await db.collection(BST.giaoVien).doc(uid).set({ ten, capNhatLuc: Date.now() }, { merge: true });
+    return { token: await getAuth().createCustomToken(uid), ten };
+  }),
+);
+
+// ---------- Mở ca ----------
+
+export const moCa = onCall(GV, (req) =>
+  bocLoi('moCa', async (): Promise<MoCaRa> => {
+    const uid = canGiaoVien(req.auth);
+    const v = kiemMoCa(req.data);
+    const gv = db.collection(BST.giaoVien).doc(uid);
+    const [deS, lopS] = await Promise.all([gv.collection(BST.de).doc(v.deId).get(), gv.collection(BST.lop).doc(v.lopId).get()]);
+    if (!deS.exists || !lopS.exists) throw new LoiNghiepVu('KHONG_CO');
+
+    let dong;
+    try {
+      dong = await dongBangDe(deS.get('noiDung'));
+    } catch (e) {
+      if (e instanceof LoiDe) throw new LoiNghiepVu('DE_LOI', { cau: e.message.split(':')[1] });
+      throw e;
+    }
+
+    const bayGio = Date.now();
+    const snapRef = db.collection(BST.deDongBang).doc();
+    const deDong: DeDongBangDoc = {
+      gvId: uid, deId: v.deId, banHs: dong.ban_hs, dsCau: dong.ds_cau, diemToiDa: dong.diem_toi_da, maBam: dong.ma_bam, taoLuc: bayGio,
+    };
+    const dapAn: DapAnDoc = { gvId: uid, banDapAn: dong.ban_dap_an };
+    const lo = db.batch();
+    lo.create(snapRef, deDong);
+    lo.create(db.collection(BST.dapAn).doc(snapRef.id), dapAn);
+    await lo.commit();
+
+    const caRef = db.collection(BST.caThi).doc();
+    const hanNop = bayGio + v.thoiLuongPhut * 60_000;
+    const ca: CaThiDoc = {
+      gvId: uid, deId: v.deId, lopId: v.lopId, snapId: snapRef.id,
+      ten: `${String(deS.get('ten'))} · ${String(lopS.get('ten'))}`.slice(0, 260),
+      maPhong: '', batDau: bayGio, thoiLuongPhut: v.thoiLuongPhut, hanNop,
+      caiDat: { khoaSau: v.khoaSau, soLanNghe: v.soLanNghe, choXemDiem: v.choXemDiem },
+      trangThai: 'mo', soCau: Object.keys(dong.ds_cau).length, diemToiDa: dong.diem_toi_da, chapNhan: {}, taoLuc: bayGio,
+    };
+    // Mã phòng không trùng với ca đang mở: giữ chỗ phong/{mã} trong cùng giao dịch tạo ca.
+    for (let lan = 0; lan < 8; lan++) {
+      const maPhong = maPhongNgauNhien();
+      const phongRef = db.collection(BST.phong).doc(maPhong);
+      const duoc = await db.runTransaction(async (tx) => {
+        const p = await tx.get(phongRef);
+        if (p.exists && (p.data() as PhongDoc).hetHan > Date.now()) return false;
+        const giu: PhongDoc = { caId: caRef.id, gvId: uid, hetHan: hanNop + AN_HAN_MS };
+        tx.set(phongRef, giu);
+        tx.create(caRef, { ...ca, maPhong });
+        return true;
+      });
+      if (duoc) return { caId: caRef.id, maPhong, hanNop };
+    }
+    throw new Error('het_ma_phong');
+  }),
+);
+
+// ---------- Theo dõi: mở khoá, kết thúc ca ----------
+
+export const moKhoa = onCall(GV, (req) =>
+  bocLoi('moKhoa', async () => {
+    const uid = canGiaoVien(req.auth);
+    const v = (req.data ?? {}) as { baiId?: unknown; doiMay?: unknown };
+    if (typeof v.baiId !== 'string' || !LA_BAI.test(v.baiId)) throw new LoiNghiepVu('DU_LIEU_SAI');
+    const ref = db.collection(BST.baiLam).doc(v.baiId);
+    await db.runTransaction(async (tx) => {
+      const bai = (await tx.get(ref)).data() as BaiLamDoc | undefined;
+      if (!bai || bai.gvId !== uid) throw new LoiNghiepVu('KHONG_CO');
+      const x = xuLyMoKhoa(bai, v.doiMay === true);
+      if (x.capNhat) tx.update(ref, x.capNhat);
+      ghiSuKien(tx, ref, bai.caId, bai.gvId, x.suKien, Date.now());
+    });
+    return { ok: true };
+  }),
+);
+
+async function docCaCuaMinh(uid: string, caId: unknown): Promise<CaThiDoc & { id: string }> {
+  if (!laMa(caId)) throw new LoiNghiepVu('DU_LIEU_SAI');
+  const ca = (await db.collection(BST.caThi).doc(caId).get()).data() as CaThiDoc | undefined;
+  if (!ca || ca.gvId !== uid) throw new LoiNghiepVu('KHONG_CO');
+  return { ...ca, id: caId };
+}
+
+/** Chạy `viec` cho từng bài (mỗi bài một giao dịch, tối đa 25 bài cùng lúc). Trả số bài có ghi. */
+async function quaTungBai(caId: string, chiDaNop: boolean, viec: (bai: BaiLamDoc, bayGio: number) => KetQuaXuLy): Promise<number> {
+  let q = db.collection(BST.baiLam).where('caId', '==', caId);
+  if (chiDaNop) q = q.where('trangThai', '==', 'da_nop');
+  const ds = (await q.select().get()).docs;
+  let so = 0;
+  for (let i = 0; i < ds.length; i += 25) {
+    const kq = await Promise.all(
+      ds.slice(i, i + 25).map((d) =>
+        db.runTransaction(async (tx) => {
+          const bai = (await tx.get(d.ref)).data() as BaiLamDoc | undefined;
+          if (!bai) return false;
+          const bayGio = Date.now();
+          const x = viec(bai, bayGio);
+          if (!x.capNhat) return false;
+          tx.update(d.ref, x.capNhat);
+          ghiSuKien(tx, d.ref, bai.caId, bai.gvId, x.suKien, bayGio);
+          return true;
+        }),
+      ),
+    );
+    so += kq.filter(Boolean).length;
+  }
+  return so;
+}
+
+export const ketThucCa = onCall(GV, (req) =>
+  bocLoi('ketThucCa', async () => {
+    const uid = canGiaoVien(req.auth);
+    const { id: caId } = await docCaCuaMinh(uid, (req.data as { caId?: unknown } | null)?.caId);
+    const caRef = db.collection(BST.caThi).doc(caId);
+    const ca = await db.runTransaction(async (tx) => {
+      const c = (await tx.get(caRef)).data() as CaThiDoc;
+      if (c.trangThai === 'ket_thuc') return null;
+      const phongRef = db.collection(BST.phong).doc(c.maPhong);
+      const p = await tx.get(phongRef);
+      const hanNop = Math.min(c.hanNop, Date.now());
+      tx.update(caRef, { trangThai: 'ket_thuc', hanNop });
+      // Bỏ giữ mã phòng: không ai vào được nữa, mã được dùng lại cho ca khác.
+      if (p.exists && (p.data() as PhongDoc).caId === caId) tx.delete(phongRef);
+      return { ...c, hanNop };
+    });
+    if (!ca) return { soBai: 0 };
+    const d: DuLieuCham = { banDapAn: (await layDapAn(ca.snapId)).banDapAn, chapNhan: ca.chapNhan ?? {} };
+    return { soBai: await quaTungBai(caId, false, (bai, bayGio) => xuLyKetThuc(bai, ca.maPhong, d, bayGio, maNgauNhien)) };
+  }),
+);
+
+// ---------- Kết quả: chấp nhận thêm cách viết, chấm lại ----------
+
+async function chamLai(caId: string): Promise<number> {
+  const ca = (await db.collection(BST.caThi).doc(caId).get()).data() as CaThiDoc;
+  const d: DuLieuCham = { banDapAn: (await layDapAn(ca.snapId)).banDapAn, chapNhan: ca.chapNhan ?? {} };
+  return quaTungBai(caId, true, (bai, bayGio) => (bai.trangThai === 'da_nop' ? { capNhat: cham(bai.baiLam, d, bayGio), suKien: [] } : { capNhat: null, suKien: [] }));
+}
+
+export const themDapAn = onCall(GV, (req) =>
+  bocLoi('themDapAn', async () => {
+    const uid = canGiaoVien(req.auth);
+    const v = (req.data ?? {}) as { caId?: unknown; cauId?: unknown; dapAn?: unknown };
+    const ca = await docCaCuaMinh(uid, v.caId);
+    const dapAn = typeof v.dapAn === 'string' ? v.dapAn.trim() : '';
+    const de = await layDeDongBang(ca.snapId);
+    if (typeof v.cauId !== 'string' || !Object.hasOwn(de.dsCau, v.cauId) || dapAn.length < 1 || dapAn.length > 100) {
+      throw new LoiNghiepVu('DU_LIEU_SAI');
+    }
+    await db.collection(BST.caThi).doc(ca.id).update(new FieldPath('chapNhan', v.cauId), FieldValue.arrayUnion(dapAn));
+    return { soBai: await chamLai(ca.id) };
+  }),
+);
+
+export const chamCa = onCall(GV, (req) =>
+  bocLoi('chamCa', async () => {
+    const uid = canGiaoVien(req.auth);
+    const ca = await docCaCuaMinh(uid, (req.data as { caId?: unknown } | null)?.caId);
+    return { soBai: await chamLai(ca.id) };
+  }),
+);

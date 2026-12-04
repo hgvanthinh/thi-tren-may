@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
 // Hai trang tĩnh: index.html (giáo viên) và thi.html (học sinh).
-// Tách hai lối vào để gói JS của học sinh không kéo theo mã phía giáo viên.
+// Tách hai lối vào để gói JS của học sinh không kéo theo mã phía giáo viên (Firebase SDK, MUI).
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -18,8 +18,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}', 'tests/sql/**/*.test.ts', 'tests/bao-mat/**/*.test.ts', 'tests/quy-tac/**/*.test.ts'],
-    testTimeout: 60000,
-    hookTimeout: 120000,
+    include: ['src/**/*.test.{ts,tsx}', 'functions/src/**/*.test.ts', 'tests/quy-tac/**/*.test.ts', 'tests/firebase/**/*.test.ts'],
+    testTimeout: 30000,
   },
 });

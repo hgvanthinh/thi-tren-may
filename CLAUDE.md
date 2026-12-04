@@ -1,0 +1,65 @@
+# CLAUDE.md · Thi trên máy
+
+Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đang **Public**: không ghi gì bí mật vào đây.
+
+## Dự án
+- App thi định kì trên máy tính phòng máy, đi cùng giaoviendoimoi.com (GVĐM). Chủ dự án: thầy Thịnh. Dev: thầy Thuận.
+- Trang tĩnh Vite + React + TypeScript trên Cloudflare Pages; máy chủ là Firebase project riêng `thi-tren-may`
+  (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`). Giáo viên đăng nhập Google bằng tài khoản GVĐM.
+- Trước khi sửa phần lớn, đọc: `.specify/memory/constitution.md` (luật gốc, thắng mọi tài liệu khác),
+  `docs/ARCHITECTURE.md`, `README.md`. Hướng dẫn máy dev: `docs/HUONG-DAN-DEV.md`.
+
+## Cách làm việc với người dùng
+- Trả lời tiếng Việt, ngắn, dễ hiểu. Người dùng có thể mới với Git/Firebase: nói trước lệnh sẽ làm gì, vì sao.
+- Chỗ chưa rõ thì hỏi, không tự đoán. Điều chưa chắc thì nói chưa chắc.
+- Việc lớn (đổi cấu trúc, đổi thư viện chính, đổi luật bảo mật, đổi khuôn dữ liệu): nhắc người dùng báo thầy Thịnh trước.
+
+## Git
+- Không làm trên `main`, không push lên `main`. Dev làm trên nhánh của mình (ví dụ `thuan`), thầy Thịnh trên `thinh`.
+- Đầu phiên: `git switch <nhánh>` rồi `git pull origin main`.
+- Xong một việc: lint + test + build qua → commit → `git push origin <nhánh>` → mở Pull Request vào `main`.
+  GitHub tự chạy kiểm (`.github/workflows/kiem-tra.yml`); đỏ thì sửa, không gộp.
+- Chỉ commit khi người dùng bảo. Không `--force`, không `--no-verify`.
+
+## Deploy: KHÔNG BAO GIỜ deploy tay
+- Firebase tự deploy khi PR được gộp vào `main` (`.github/workflows/deploy-firebase.yml`): đổi `firestore.rules`/
+  `firestore.indexes.json` thì deploy luật; đổi `functions/` hoặc mã dùng chung hàm đóng gói vào thì deploy hàm.
+  Trang web do Cloudflare Pages tự build từ `main`. **Gộp PR = đồng ý deploy**, chỉ thầy Thịnh gộp.
+- Không chạy `firebase deploy`, `npm run deploy:*`, `gcloud …` thay đổi project. Không sửa `.github/workflows/`,
+  `firebase.json`, `.firebaserc` khi chưa có thầy Thịnh duyệt.
+- Muốn thử với Firebase: dùng bộ giả lập trên máy (`npm run gia-lap` + `npm run dev:gia-lap`), project giả
+  `demo-thi-tren-may`, không chạm project thật.
+
+## Bí mật và dữ liệu (kho Public)
+- Không commit: `.env.local` và mọi `.env*` trừ `.env.example`/`.env.gia-lap`, `functions/.secret.local`,
+  tệp khoá tài khoản dịch vụ (JSON), dữ liệu học sinh/giáo viên thật. Dữ liệu thử luôn là tên giả.
+- Biến `VITE_*` ra trình duyệt: chỉ đặt cấu hình công khai. Khoá ký vé `KHOA_KY_VE` ở Secret Manager, không ở đâu khác.
+- Không bao giờ dùng project Firebase của GVĐM cho việc gì ngoài đăng nhập Google.
+
+## Lệnh
+| Lệnh | Khi nào |
+|---|---|
+| `npm install` rồi `npm run cai:ham` | lần đầu, hoặc khi `package.json` đổi |
+| `npm run lint` | trước mỗi commit (eslint + dependency-cruiser) |
+| `npm test` | trước mỗi commit |
+| `npm run build` | trước khi mở PR (tsc + vite + quét gói) |
+| `npm run build:ham` | khi sửa `functions/` hoặc mã hàm dùng chung |
+| `npm run test:gia-lap` | khi sửa `firestore.rules` (cần Java) |
+| `npm run dev` | xem trang với project thật (cần `.env.local`) |
+| `npm run gia-lap` + `npm run dev:gia-lap` | xem trang với bộ giả lập (cần Java) |
+
+## Cấu trúc và luật mã (chi tiết: constitution + ARCHITECTURE)
+- `src/core/` dùng chung; `src/features/<việc>/` mỗi việc một thư mục, nhập từ ngoài chỉ qua `index.ts`;
+  `src/pages/giao-vien/` (MUI) và `src/pages/hoc-sinh/` (CSS thuần) không nhập lẫn nhau; `functions/src/` là Cloud Functions.
+- Trang học sinh: KHÔNG Firebase SDK, KHÔNG MUI (gọi hàm qua `core/services/goiHamHocSinh.ts`). Mã trình duyệt
+  KHÔNG nhập `features/cham-diem`, `features/de-thi`, `server.ts` của dạng câu (đáp án không xuống máy học sinh).
+  `npm run lint` và `scripts/quet-goi.mjs` chặn tự động; đừng sửa luật chặn để cho qua.
+- Dạng câu mới: thêm thư mục trong `src/question-types/` theo `_contract` + một dòng sổ đăng ký; không `switch` theo loại câu.
+- Học sinh không chạm Firestore; mọi ghi ca/bài làm đi qua Cloud Functions. Logic quyết định của hàm viết thành
+  hàm thuần trong `functions/src/xuLy.ts`, có test trong `xuLy.test.ts`.
+- Sửa `firestore.rules`: thêm/sửa test trong `tests/firebase/luat.test.ts`, chạy `npm run test:gia-lap`.
+  Mặc định cấm; không mở quyền đọc `dapAn`, `phong`; không thêm trường học sinh ngoài mã HS, họ tên, mã cá nhân.
+- Firestore không cho mảng lồng trong mảng. Đổi khuôn dữ liệu chỉ thêm trường, không đổi nghĩa trường cũ.
+- Tên biến/hàm tiếng Việt không dấu kiểu camelCase như mã hiện có; chữ trên giao diện tiếng Việt có dấu.
+  Không viết chữ "thầy" trong chú thích mã. Mọi lưu/xoá/chốt có hộp xác nhận, không dùng `confirm()`.
+- Tính năng mới kèm test; sửa lỗi kèm test tái hiện. Viết ít mã nhất đủ đúng việc.

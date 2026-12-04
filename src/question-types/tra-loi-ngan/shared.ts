@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { DangCauShared } from '../_contract/types';
-import { DO_DAI_TRA_LOI_NGAN } from '../../dung-chung/hang-so';
+import { DO_DAI_TRA_LOI_NGAN } from '../../core/constants/hangSo';
 
 export const publicSchema = z.object({ de: z.string().min(1) });
 export const answerSchema = z.object({ viet: z.string().max(DO_DAI_TRA_LOI_NGAN) }).strict();

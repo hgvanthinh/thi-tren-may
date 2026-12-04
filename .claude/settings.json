@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(firebase deploy:*)",
+      "Bash(npx firebase-tools deploy:*)",
+      "Bash(npx --yes firebase-tools@15 deploy:*)",
+      "Bash(npm run deploy:luat:*)",
+      "Bash(npm run deploy:ham:*)",
+      "Bash(firebase functions:secrets:set:*)",
+      "Bash(gcloud:*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "PowerShell(firebase deploy:*)",
+      "PowerShell(npm run deploy:luat:*)",
+      "PowerShell(npm run deploy:ham:*)",
+      "PowerShell(gcloud:*)",
+      "PowerShell(git push origin main:*)",
+      "PowerShell(git push --force:*)",
+      "PowerShell(git push -f:*)"
+    ]
+  }
+}

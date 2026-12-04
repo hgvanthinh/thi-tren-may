@@ -1,11 +1,17 @@
 <!--
 Sync Impact Report
-- Version change: (mẫu trống) → 1.0.0 → 1.1.0 (thêm: không chia vụn, mọi luật có kiểm tự động, thử tải trước giao diện đẹp)
-- Principles: thêm mới I–VII (bản đầu tiên)
-- Added sections: Ràng buộc công nghệ và vận hành; Quy trình làm việc và cổng chất lượng; Governance
-- Removed sections: không
-- Templates: plan/spec/tasks-template đọc constitution lúc chạy, không cần sửa
-- Follow-up TODO: không
+- Version change: 1.1.0 → 2.0.0 (MAJOR)
+- Lý do: thầy Thịnh (chủ dự án) quyết định chuyển máy chủ từ Supabase sang Firebase (project riêng
+  "Thi trên máy", vùng asia-southeast1), đăng nhập giáo viên bằng tài khoản Giáo viên Đổi mới,
+  giao diện giáo viên MUI như GVĐM, thư mục core/ + features/ + pages/ như GVĐM.
+- Principles định nghĩa lại: I (thư mục core/features/pages), II (chấm ngay lúc nộp ở Cloud Functions,
+  bỏ hàng đợi), III (luật Firestore + Cloud Functions thay RLS/RPC), V (đề gửi một lần lúc vào phòng,
+  giáo viên nghe thay đổi bằng onSnapshot), VI (kiểm luật Firestore trên trình giả lập).
+- Ràng buộc công nghệ: Firebase thay Supabase; App Check và MUI chỉ ở trang giáo viên.
+- Quy trình: deploy tự động khi gộp PR vào main (thầy Thịnh gộp); đổi hạ tầng do thầy Thịnh quyết.
+- Template: plan/spec/tasks-template đọc constitution lúc chạy, không cần sửa.
+- Follow-up TODO: specs/001 còn nhắc Supabase, đã ghi chú "bị thay bởi constitution 2.0.0".
+- Lịch sử: 1.0.0 → 1.1.0 thêm không chia vụn, mọi luật có kiểm tự động, thử tải trước giao diện đẹp.
 -->
 
 # Thi trên máy Constitution
@@ -25,34 +31,45 @@ Khi spec/plan/code mâu thuẫn với file này thì file này thắng.
   viết `switch` theo loại câu; chỉ đi qua `registry.client.ts` / `registry.server.ts`.
 - Thêm dạng câu hoặc dạng ngữ liệu (`stimuli/`) mới = thêm một thư mục + một dòng sổ đăng ký,
   không sửa module lõi.
-- Chỉ đưa vào `dung-chung/` khi có từ 2 module cần. Không chia vụn: tính năng nhỏ thì vài tệp là đủ,
+- Thư mục như GVĐM: `core/` (constants, types, utils, services dùng chung), `features/` (mỗi việc một
+  thư mục), `pages/` (giao-vien, hoc-sinh), `functions/src` (Cloud Functions). Chỉ đưa vào `core/` khi
+  có từ 2 nơi cần. Không chia vụn: tính năng nhỏ thì vài tệp là đủ,
   không thêm lớp trung gian khi chưa cần.
+- Logic quyết định của máy chủ viết thành hàm thuần (`functions/src/xuLy.ts`), test được không cần
+  trình giả lập; tệp hàm chỉ đọc/ghi Firestore rồi gọi hàm thuần.
 
 Lý do: thầy Thịnh yêu cầu dễ bảo trì, dễ mở rộng; dạng câu rải nhiều module thì thêm dạng mới dễ sót.
 
 ### II. Đáp án không bao giờ xuống máy học sinh (KHÔNG THƯƠNG LƯỢNG)
 
-- Đề được đóng băng ở máy chủ: `split()` tách bản học sinh và bản đáp án; bản đáp án chỉ nằm
-  trong CSDL và ở hàm máy chủ.
-- Chấm điểm chỉ ở máy chủ (`grade()`), qua hàng đợi.
-- Mã phía học sinh KHÔNG được nhập bất kỳ `server.ts`, `registry.server.ts`, module chấm điểm
-  hay module đóng băng đề. dependency-cruiser chặn; sau build quét gói JS học sinh, thấy dấu hiệu
+- Đề được đóng băng ở máy chủ (hàm `moCa`): `split()` tách bản học sinh và bản đáp án; bản đáp án
+  chỉ nằm trong bộ sưu tập `dapAn` (không luật nào mở, kể cả với giáo viên) và trong Cloud Functions.
+- Chấm điểm chỉ ở máy chủ (`grade()`), ngay trong lần nộp (hàm `nopBai`); chấm lỗi thì bài vẫn nộp,
+  để trống điểm, giáo viên bấm "Chấm lại".
+- Mã chạy trên trình duyệt (cả giáo viên lẫn học sinh) KHÔNG được nhập bất kỳ `server.ts`,
+  `registry.server.ts`, module chấm điểm hay module đóng băng đề; chỉ `functions/src` được nhập. dependency-cruiser chặn; sau build quét gói JS học sinh, thấy dấu hiệu
   mã máy chủ hoặc nội dung đề mẫu thì build hỏng.
 - Mọi phản hồi gửi xuống học sinh không chứa đáp án, mã HS, mã cá nhân 4 số, bài của bạn khác.
 
 Lý do: học sinh mở F12 cũng không có gì để chép; đây là lời hứa bảo mật với thầy Thịnh và nhà trường.
 
-### III. CSDL mặc định cấm hết, mở từng cửa có kiểm
+### III. Firestore mặc định cấm hết, mở từng cửa có kiểm
 
-- Mọi bảng bật RLS. Vai `anon` KHÔNG có quyền nào trên bảng nào.
-- Học sinh không có tài khoản, chỉ đi qua đúng 3 cửa: hàm edge `vao-phong` (cấp vé ký số ngắn
-  hạn) và RPC `luu_bai`, `nop_bai` (kiểm vé ở dòng đầu tiên). Không truy vấn bảng trực tiếp.
-- Giáo viên chỉ thấy và sửa dữ liệu của chính mình (`teacher_id` = người đăng nhập).
-- Khoá `service_role`, khoá ký vé chỉ ở máy chủ; trình duyệt chỉ nhận địa chỉ Supabase và khoá
-  `anon`. Lỗi trả về chỉ là mã lỗi ngắn, không lộ câu SQL hay lỗi gốc.
-- Migration chỉ thêm, không sửa migration đã chạy.
+- `firestore.rules` mặc định cấm; mở từng đường dẫn, kiểm đủ khoá và kiểu từng trường. Không có
+  cửa nào cho người chưa đăng nhập.
+- Học sinh không có tài khoản, KHÔNG chạm Firestore trực tiếp; chỉ đi qua đúng 3 Cloud Functions:
+  `vaoPhong` (cấp vé HMAC ngắn hạn), `luuBai`, `nopBai` (kiểm vé đầu tiên, ghi trong giao dịch).
+- Giáo viên đọc/ghi lớp, học sinh, đề dưới `giaoVien/{uid}` của chính mình; ca thi, bài làm chỉ
+  ĐỌC được khi `gvId` = mình. Mọi việc ghi ca/bài làm (mở ca, mở khoá, kết thúc, chấm) đi qua
+  Cloud Functions có kiểm chủ.
+- Khoá ký vé ở Secret Manager (`KHOA_KY_VE`); không có tệp khoá tài khoản dịch vụ (service account
+  JSON) trong repo hay máy dev. Trình duyệt chỉ nhận cấu hình web công khai. Lỗi trả về chỉ là mã
+  lỗi ngắn, không lộ lỗi gốc.
+- Hàm của giáo viên bật App Check (reCAPTCHA) khi chạy thật; hàm của học sinh không (máy phòng máy).
+- Đổi khuôn dữ liệu chỉ thêm trường, không đổi nghĩa trường đã có.
 
 Lý do: trình duyệt (cả giáo viên lẫn học sinh) bị coi là không đáng tin.
+Không bao giờ dùng chung project Firebase với GVĐM (nhiều tài khoản thật, có thanh toán).
 
 ### IV. Dữ liệu học sinh tối thiểu, không lên mạng công khai
 
@@ -66,10 +83,12 @@ Lý do: Luật 91/2025 và Nghị định 356/2025.
 
 ### V. Chịu tải từ thiết kế
 
-- Trang, đề đã đóng băng, file nghe đi qua CDN; máy chủ chỉ nhận 3 lệnh nóng nhỏ.
-- Mỗi học sinh chỉ ghi vào đúng một dòng `attempts` của mình; KHÔNG có bộ đếm chung trên một dòng;
-  số liệu tổng tính lúc đọc.
-- Không dùng realtime theo dòng; giáo viên hỏi bản tóm tắt định kỳ (10 giây).
+- Trang và file nghe đi qua CDN; máy chủ chỉ nhận 3 lệnh nóng nhỏ. Bản học sinh của đề gửi kèm
+  `vaoPhong` MỘT lần, giữ trong IndexedDB theo mã băm; vào lại mà máy đã có đúng bản thì không gửi lại.
+- Mỗi học sinh chỉ ghi vào đúng một tài liệu `baiLam/{caId}_{hsId}` của mình; KHÔNG có bộ đếm chung
+  trên một tài liệu; số liệu tổng tính lúc đọc (trên máy giáo viên).
+- Giáo viên theo dõi bằng `onSnapshot` trên bài làm của một ca: Firestore chỉ tính lượt đọc cho tài
+  liệu vừa đổi, không phải hỏi lại cả ca mỗi 10 giây.
 - Lưu trên máy học sinh trước (IndexedDB), gửi sau; `rev` chặn gói cũ đè gói mới; nộp bài
   idempotent; mọi phản hồi kèm giờ máy chủ, hạn nộp do máy chủ giữ.
 - Thử tải (kịch bản A) đi trước giao diện đẹp; chưa qua kịch bản A (500 HS) thì không cho trường
@@ -83,8 +102,10 @@ Lý do: thi dồn đầu tiết, nhiều trường cùng giờ; "chạy thử th
 - Bộ kiểm tra chung `_contract` chạy cho MỌI dạng câu: bản học sinh không chứa đáp án, bỏ trống
   0 điểm, chấm hai lần như nhau, điểm không vượt tối đa, xáo cùng hạt giống ra cùng thứ tự,
   gói sai khuôn bị từ chối mà không làm hỏng việc chấm.
-- Kiểm bảo mật (ARCHITECTURE 10.4): RLS mọi bảng, chéo giáo viên A/B, vé học sinh X/Y, vé hết hạn,
-  anon không đọc được gì, phản hồi phía học sinh không lọt đáp án/mã HS/PIN.
+- Kiểm bảo mật (ARCHITECTURE 10.4): luật Firestore trên trình giả lập (`tests/firebase`: chéo giáo
+  viên A/B, chưa đăng nhập không đọc được gì, `dapAn`/`phong` đóng với mọi người), vé học sinh
+  sai/hết hạn/máy khác (`functions/src/*.test.ts`), phản hồi phía học sinh không lọt đáp án/mã HS/PIN,
+  gói JS học sinh không có Firebase SDK/MUI/mã máy chủ (`scripts/quet-goi.mjs`).
 - Mọi luật trong constitution này phải có test hoặc công cụ tự kiểm; luật chưa kiểm được tự động
   thì ghi rõ trong plan là kiểm tay.
 - Tính năng mới đi kèm test; lỗi sửa đi kèm test tái hiện.
@@ -102,13 +123,18 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
 ## Ràng buộc công nghệ và vận hành
 
 - Front-end: trang tĩnh Vite + React + TypeScript, hai lối vào tách riêng (giáo viên, học sinh).
-  Không có máy chủ dựng trang. Sau này đặt trên Cloudflare Pages; đề đã đóng băng và file nghe
-  trên R2/CDN.
-- Máy chủ: Supabase (Postgres + RPC + Edge Functions), truy vấn đi qua bộ gộp kết nối.
+  Không có máy chủ dựng trang. Đặt trên Cloudflare Pages; file nghe trên R2/CDN.
+- Máy chủ: Firebase project riêng "Thi trên máy" (Firestore + Cloud Functions thế hệ 2, Node 24),
+  vùng `asia-southeast1`. Chủ project là thầy Thịnh; dev được cấp quyền theo vai (IAM) bằng tài khoản
+  Google của mình, không nhận tệp khoá.
+- Trang giáo viên: MUI (cùng bản chính với GVĐM, màu GVĐM) + Firebase JS SDK + App Check.
+  Trang học sinh: KHÔNG MUI, KHÔNG Firebase SDK (gọi hàm bằng `fetch`), CSS thuần; dependency-cruiser
+  và `quet-goi` chặn.
 - Máy học sinh: Chrome 109 trở lên (Windows 7 phòng máy). Không dùng tính năng CSS/JS mà Chrome 109
   không có.
-- Đăng nhập giáo viên tách trong một module riêng: giai đoạn đầu dùng Supabase Auth, sau đổi sang
-  Firebase Auth của GVĐM mà không phải sửa module khác.
+- Đăng nhập giáo viên gom trong `features/dang-nhap`: đăng nhập Google bằng tài khoản GVĐM, hàm
+  `dangNhapGvdm` kiểm token GVĐM rồi cấp token cho project Thi trên máy cùng uid. Không đăng ký riêng,
+  không lưu email/SĐT giáo viên.
 - Giao diện tiếng Việt, đơn giản, nút ≥ 44px; mọi lưu/sửa/xoá/chốt có hộp xác nhận (không dùng
   `confirm()` trình duyệt); luôn có trạng thái đang tải, lỗi, trống, mất mạng.
 - Đồng bộ với GVĐM chỉ một chiều (kéo đề, lớp về), không gửi điểm ngược. Không chế độ mạng nội bộ.
@@ -119,9 +145,13 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
   → tasks → analyze → duyệt → implement. Sửa lỗi nhỏ không cần đủ quy trình.
 - Mã do AI viết vẫn phải soát: AI viết → AI thứ hai (Codex) soát chéo → thầy Thuận đọc phần khó →
   test tự động qua mới gộp.
-- Hỏi thầy Thuận trước khi: deploy, `git push`, tạo remote, xoá file, đổi thư viện chính,
-  đổi cấu trúc, đụng dữ liệu thật.
-- Không triển khai trong tuần thi; thay đổi CSDL chỉ thêm, không phá.
+- Hỏi thầy Thịnh (chủ dự án, chủ tài khoản Firebase và Cloudflare) trước khi: đổi hạ tầng,
+  đổi thư viện chính, đổi cấu trúc, đụng dữ liệu thật. Không push thẳng lên `main`; mọi thay đổi
+  vào `main` qua Pull Request, GitHub tự kiểm (lint, test, build) trên mỗi PR.
+- Không ai deploy tay. Gộp PR vào `main` (chỉ thầy Thịnh gộp) là đồng ý deploy: GitHub Actions tự
+  deploy luật Firestore/hàm khi các phần đó đổi (đăng nhập Google Cloud không tệp khoá, chỉ nhánh
+  `main`); Cloudflare Pages tự build trang.
+- Không triển khai trong tuần thi; thay đổi khuôn dữ liệu chỉ thêm, không phá.
 - Không viết chữ "thầy" trong chú thích mã; chữ trên giao diện thì được.
 
 ## Governance
@@ -129,8 +159,7 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
 - Constitution này đứng trên mọi tài liệu khác của dự án. Spec, plan, tasks, code phải tuân theo;
   `/speckit-analyze` báo vi phạm constitution là lỗi CRITICAL, phải sửa trước khi implement.
 - Sửa constitution: ghi lý do, tăng phiên bản theo semver (MAJOR: bỏ/định nghĩa lại nguyên tắc;
-  MINOR: thêm nguyên tắc hoặc mở rộng đáng kể; PATCH: sửa câu chữ), thầy Thuận duyệt; thay đổi
-  đụng bảo mật hoặc dữ liệu học sinh thì báo thầy Thịnh.
+  MINOR: thêm nguyên tắc hoặc mở rộng đáng kể; PATCH: sửa câu chữ), thầy Thịnh duyệt, báo thầy Thuận.
 - Mỗi lần soát mã kiểm lại 7 nguyên tắc; độ phức tạp thêm vào phải có lý do ghi trong plan.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 2.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-04

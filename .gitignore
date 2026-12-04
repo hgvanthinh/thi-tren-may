@@ -3,11 +3,22 @@ dist/
 .env
 .env.local
 .env.*.local
-supabase/.temp/
-supabase/.branches/
-supabase/functions/_shared/may-chu.js
 *.log
 .vite/
+*.tsbuildinfo
 
+# Firebase: gói hàm sinh ra, bộ nhớ đệm CLI, khoá bí mật giả lập
+functions/lib/
+functions/.secret.local
+.firebase/
+firebase-debug*.log
+firestore-debug.log
+ui-debug.log
+
+# Ghi chú riêng của thầy Thịnh, không đưa lên GitHub
+CLAUDE.local.md
 # Thoả thuận riêng, không lên repo công khai
 docs/nhat-ky-hop-tac.md
+# Khoá tài khoản dịch vụ (service account) không bao giờ vào repo
+*serviceAccount*.json
+*-firebase-adminsdk-*.json

@@ -1,5 +1,5 @@
 import type { DangCauClient } from '../_contract/types';
-import { DO_DAI_TRA_LOI_NGAN } from '../../dung-chung/hang-so';
+import { DO_DAI_TRA_LOI_NGAN } from '../../core/constants/hangSo';
 import { shared, type Pub, type Ans } from './shared';
 
 export const client: DangCauClient<Pub, Ans> = {

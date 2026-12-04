@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import { tomTat, trangThaiGhe, demTheoLop, type DongTomTat } from '.';
+import type { BaiLamDoc } from '../../core/types/firestore';
+
+const d = (x: Partial<DongTomTat>): DongTomTat => ({
+  hocSinhId: 'x', hoTen: 'Tên Giả', baiId: null, trangThai: 'chua_vao', soCau: 0, roiManHinh: 0, saiMa: 0,
+  matKetNoi: false, choMayGui: false, bienNhan: null, diem: null, diemToiDa: null, daCham: false, ...x,
+});
+
+describe('trạng thái ghế trên sơ đồ phòng', () => {
+  it.each([
+    [d({}), 'wait', 'Chưa vào'],
+    [d({ trangThai: 'dang_lam', soCau: 3 }), 'doing', 'Đang làm 3/7'],
+    [d({ trangThai: 'dang_lam', matKetNoi: true }), 'off', 'Mất kết nối'],
+    [d({ trangThai: 'khoa', roiManHinh: 3 }), 'pend', 'Khoá: rời màn hình 3 lần'],
+    [d({ trangThai: 'khoa', saiMa: 5 }), 'pend', 'Khoá: sai mã 5 lần'],
+    [d({ trangThai: 'da_nop' }), 'done', 'Đã nộp'],
+    [d({ trangThai: 'da_nop', choMayGui: true }), 'sync', 'Chờ máy gửi bài'],
+  ])('%#', (dong, lop, nhan) => expect(trangThaiGhe(dong, 7)).toMatchObject({ lop, nhan }));
+  it('đếm theo trạng thái lúc đọc', () => {
+    const dem = demTheoLop([d({}), d({ trangThai: 'da_nop', roiManHinh: 1 }), d({ trangThai: 'dang_lam' })], 7);
+    expect(dem).toMatchObject({ wait: 1, done: 1, doing: 1, roi: 1 });
+  });
+});
+
+describe('ghép danh sách lớp với bài làm', () => {
+  const bai = (x: Partial<BaiLamDoc> & { id: string; hsId: string }) =>
+    ({ trangThai: 'dang_lam', baiLam: {}, roiManHinh: 0, saiMa: 0, lanCuoi: 1_000_000, chotBoiGv: false, bienNhan: null, diem: null, diemToiDa: null, chamLuc: null, ...x }) as BaiLamDoc & { id: string };
+  it('học sinh chưa vào vẫn có dòng; mất kết nối sau 60 giây; điểm chỉ hiện khi đã chấm', () => {
+    const ds = tomTat(
+      [{ id: 'h2', hoTen: 'Trần B' }, { id: 'h1', hoTen: 'Lò A' }, { id: 'h3', hoTen: 'Ma C' }],
+      [
+        bai({ id: 'c_h1', hsId: 'h1', baiLam: { q1: { type: 'x', v: 1, a: 1 } }, lanCuoi: 1_000_000 }),
+        bai({ id: 'c_h2', hsId: 'h2', trangThai: 'da_nop', diem: 7, diemToiDa: 10, chamLuc: 5 }),
+      ],
+      1_000_000 + 61_000,
+    );
+    expect(ds.map((x) => x.hoTen)).toEqual(['Lò A', 'Ma C', 'Trần B']);
+    expect(ds[0]).toMatchObject({ baiId: 'c_h1', soCau: 1, matKetNoi: true });
+    expect(ds[1]).toMatchObject({ baiId: null, trangThai: 'chua_vao' });
+    expect(ds[2]).toMatchObject({ daCham: true, diem: 7, diemToiDa: 10 });
+  });
+});
