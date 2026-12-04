@@ -27,7 +27,7 @@ App thi định kì trên máy tính đi cùng giaoviendoimoi.com. Trang tĩnh V
 | `npm run lint` | eslint + dependency-cruiser |
 | `npm run build` | tsc + vite + quét gói (đây là lệnh Cloudflare Pages chạy) |
 | `npm run build:ham` | kiểm kiểu + đóng gói Cloud Functions vào `functions/lib` + quét khoá |
-| `npm run dev` | giáo viên `http://localhost:5173/`, học sinh `http://localhost:5173/thi.html` (cần `.env.local`) |
+| `npm run dev` | học sinh `http://localhost:5173/`, giáo viên `http://localhost:5173/gv/` (cần `.env.local`) |
 | `npm run gia-lap` + `npm run dev:gia-lap` | chạy với bộ giả lập Firebase trên máy (cần Java), không chạm project thật |
 | `npm run test:gia-lap` | kiểm luật Firestore trên giả lập (cần Java) |
 | (không chạy tay) | Firebase tự deploy khi PR gộp vào `main` (`.github/workflows/deploy-firebase.yml`); `npm run deploy:*` chỉ để thầy Thịnh dùng khi khẩn |
