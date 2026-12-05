@@ -17,7 +17,7 @@ gửi định kỳ), nộp; giáo viên theo dõi và xem điểm. Kèm khuôn 3
 
 ### Session 2026-12-03
 
-- Q: Giáo viên đăng nhập tạm bằng cách nào? → A: Một nút "Vào bằng tài khoản demo" (không mật khẩu); đăng nhập Google làm sau, rồi chuyển sang đăng nhập GVĐM.
+- Q: Giáo viên đăng nhập tạm bằng cách nào? → A: Một nút "Vào bằng tài khoản demo" (không mật khẩu); đăng nhập Google làm sau, rồi chuyển sang đăng nhập GVĐM. *(Đã đổi 04/12/2026: bỏ tài khoản demo và bỏ đăng nhập GVĐM; giáo viên đăng nhập Google bằng Firebase Auth của chính project `thi-tren-may`, xem FR-010.)*
 - Q: Máy học sinh hỏng giữa giờ, chuyển sang máy khác thì sao? → A: Giáo viên mở khoá tên đó, học sinh vào trên máy mới và làm tiếp từ bài đã gửi lên máy chủ.
 - Q: Có làm cộng giờ trong vòng này không? → A: Không, để tính năng sau.
 - Q: Bảng điểm theo thang nào? → A: Quy về thang 10, kèm điểm thô để đối chiếu.
@@ -78,7 +78,7 @@ mở ca; kiểm mã phòng hiện ra, đề đã đóng băng (sửa đề gốc
 **Acceptance Scenarios**:
 
 1. **Given** giáo viên chưa đăng nhập, **When** mở trang giáo viên, **Then** chỉ thấy màn đăng nhập với nút
-   "Vào bằng tài khoản demo"; bấm là vào được.
+   đăng nhập Google; đăng nhập xong là vào được.
 2. **Given** giáo viên đã đăng nhập, **When** bấm "Tạo đề mẫu", **Then** có một đề mới gồm trắc nghiệm,
    đúng/sai 4 ý, trả lời ngắn và một đoạn đọc hiểu.
 3. **Given** giáo viên dán danh sách "Mã HS ⇥ Họ tên" cho lớp mới, **When** lưu (qua hộp xác nhận),
@@ -169,9 +169,9 @@ test phải hỏng.
 
 **Giáo viên**
 
-- **FR-010**: Giáo viên MUST đăng nhập trước khi dùng. Vòng này dùng một nút "Vào bằng tài khoản demo"
-  (mỗi trình duyệt là một giáo viên thử riêng, không có mật khẩu dùng chung; chỉ bật ở môi trường thử).
-  Cách đăng nhập nằm gọn trong một module để sau thêm Google rồi thay bằng đăng nhập GVĐM.
+- **FR-010**: Giáo viên MUST đăng nhập trước khi dùng, bằng tài khoản Google qua Firebase Auth của chính
+  project `thi-tren-may` (không dùng project GVĐM, không có tài khoản demo). Không đăng ký riêng.
+  Cách đăng nhập nằm gọn trong một module (`features/dang-nhap`).
 - **FR-011**: Giáo viên MUST tạo được đề mẫu bằng một nút (dữ liệu giả có sẵn).
 - **FR-012**: Giáo viên MUST tạo lớp và nhập học sinh bằng cách dán danh sách (Mã HS, Họ tên); app sinh
   mã cá nhân 4 số; chỉ lưu 4 trường (mã HS, họ tên, lớp, mã cá nhân).
@@ -221,7 +221,7 @@ test phải hỏng.
 
 ### Key Entities *(include if feature involves data)*
 
-- **Giáo viên**: người dùng đăng nhập; định danh theo tài khoản đăng nhập (sau là uid GVĐM); tên, trường.
+- **Giáo viên**: người dùng đăng nhập; định danh theo uid Firebase Auth của project `thi-tren-may`; tên, trường.
 - **Lớp**: của một giáo viên, trong một năm học; tên lớp.
 - **Học sinh**: thuộc một lớp; mã HS (chữ), họ tên, mã cá nhân 4 số. Không gì thêm.
 - **Đề**: của một giáo viên; danh sách nhóm câu (ngữ liệu + câu thuộc dạng bất kỳ, mỗi câu ghi dạng và
@@ -253,8 +253,8 @@ test phải hỏng.
 - Chưa có project Supabase của thầy Thịnh; vòng thi chạy trên project dev riêng (`thi-tren-may-dev`,
   Singapore) do thầy Thuận tự tạo, rồi chuyển sang sau. Phần không cần máy chủ (chấm, khuôn dạng câu,
   luật chặn, kiểm CSDL trên Postgres chạy trong máy) chạy được trước.
-- Tài khoản demo chỉ dùng cho môi trường thử; phải tắt trước khi có trường dùng thật (khi đó dùng
-  Google/GVĐM).
+- Không có tài khoản demo: cả môi trường thử lẫn thật đều đăng nhập Google. Thử trên máy thì dùng
+  bộ giả lập (project giả `demo-thi-tren-may`).
 - Cộng giờ (cả ca hoặc từng em) để tính năng sau; hạn nộp vẫn do máy chủ giữ để thêm sau dễ.
 - Chưa kéo đề từ GVĐM, chưa nhập Excel CSDL ngành, chưa xuất Excel, chưa in đề giấy dự phòng: thuộc
   tính năng sau. Đề trong vòng này là đề mẫu tạo sẵn; lớp là danh sách dán vào.

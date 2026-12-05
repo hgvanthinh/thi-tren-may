@@ -10,6 +10,13 @@ export const MAU = {
 } as const;
 
 export const NEN_DAU = `linear-gradient(135deg, ${MAU.chinh} 0%, ${MAU.dam} 100%)`;
+/** Nền tím của trang chủ GVĐM: dùng cho trang đăng nhập (chưa vào). */
+export const NEN_TRANG_CHU = 'linear-gradient(135deg, #667eea 0%, #764ba2 40%, #f093fb 100%)';
+/** Nền tối sau khung trắng, như các trang công cụ của GVĐM (Chấm bài trên giấy). */
+export const NEN_TOI = 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)';
+/** Nút chính trên thẻ lớp ("Bắt đầu"), cùng màu nút "Quét" của GVĐM. */
+export const NEN_NUT_XANH = 'linear-gradient(135deg, #1976d2 0%, #42a5f5 100%)';
+export const CAO_DAU = 64;
 
 export const chuDe = createTheme({
   palette: {

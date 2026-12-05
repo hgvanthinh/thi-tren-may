@@ -1,13 +1,13 @@
-// Trang Lớp và học sinh: tạo lớp bằng cách dán danh sách (Mã HS ⇥ Họ tên), app sinh mã cá nhân 4 số.
+// Trang Lớp học, theo trang Lớp học của Chấm bài trên giấy (GVĐM): mỗi lớp một thẻ, nút chính "Bắt đầu" mở ca thi cho lớp đó.
+// Tạo lớp bằng cách dán danh sách (Mã HS ⇥ Họ tên), app sinh mã cá nhân 4 số.
 import { useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import Grid from '@mui/material/Grid';
-import List from '@mui/material/List';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemText from '@mui/material/ListItemText';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -17,127 +17,121 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import PlayArrow from '@mui/icons-material/PlayArrow';
+import Badge from '@mui/icons-material/BadgeOutlined';
 import { cauLoi } from '../../../core/utils/loi';
 import { docDanhSach, dsHocSinh, dsLop, taoLop, LOP_TOI_DA, type HocSinh, type KetQuaDoc, type Lop } from '../../../features/lop-hoc';
-import { HopXacNhan, Khoi, LOI_GV, TrangThaiTai, baoNhanh } from '../chung';
+import { DauTrang, HopXacNhan, LOI_GV, LUOI_THE, The, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
+import { MAU, NEN_DAU, NEN_NUT_XANH } from '../chuDe';
+import { HopBatDau } from '../ca-thi';
 
 const LOP_GIA = ['STT\tMã HS\tHọ và tên', '1\tHSGIA001\tNguyễn Văn An', '2\tHSGIA002\tTrần Thị Bình', '3\tHSGIA003\tLò Văn Chung', '4\tHSGIA004\tGiàng Thị Dung', '5\tHSGIA005\tMa Văn Em'].join('\n');
 
 export function TrangLop({ gvId }: { gvId: string }) {
   const [ds, setDs] = useState<Lop[]>();
   const [loi, setLoi] = useState('');
-  const [ten, setTen] = useState('8A');
-  const [namHoc, setNamHoc] = useState('2026-2027');
-  const [chu, setChu] = useState('');
-  const [xacNhan, setXacNhan] = useState<KetQuaDoc>();
-  const [dangLuu, setDangLuu] = useState(false);
-  const [xem, setXem] = useState<{ lop: Lop; hs?: HocSinh[]; loi?: string }>();
+  const [taoMoi, setTaoMoi] = useState(false);
+  const [xemMa, setXemMa] = useState<Lop>();
+  const [batDau, setBatDau] = useState<Lop>();
 
   const tai = useCallback(() => dsLop(gvId).then(setDs, (e) => setLoi(cauLoi(e, LOI_GV))), [gvId]);
   useEffect(() => {
     tai();
   }, [tai]);
 
-  const doc = docDanhSach(chu);
-  const quaNhieu = doc.hocSinh.length > LOP_TOI_DA;
-  const moXem = async (lop: Lop) => {
-    setXem({ lop });
-    try {
-      setXem({ lop, hs: await dsHocSinh(gvId, lop.id) });
-    } catch (e) {
-      setXem({ lop, loi: cauLoi(e, LOI_GV) });
-    }
-  };
+  const nutTao = (chu: string) => (
+    <Button variant="contained" onClick={() => setTaoMoi(true)} sx={{ background: NEN_DAU }}>{chu}</Button>
+  );
 
   return (
-    <Grid container spacing={2}>
-      <Grid size={{ xs: 12, lg: 6 }}>
-        <Khoi to tieuDe="Lớp và học sinh" phu="Chỉ lưu Mã HS, Họ tên, Lớp và mã cá nhân 4 số. Dùng tên giả khi thử.">
-          <Stack spacing={2}>
-            <Stack direction="row" spacing={2}>
-              <TextField label="Tên lớp" value={ten} onChange={(e) => setTen(e.target.value)} slotProps={{ htmlInput: { maxLength: 50 } }} />
-              <TextField
-                label="Năm học"
-                value={namHoc}
-                onChange={(e) => setNamHoc(e.target.value)}
-                placeholder="2026-2027"
-                error={!/^\d{4}-\d{4}$/.test(namHoc)}
+    <>
+      <DauTrang
+        tieuDe="Lớp học"
+        phu={<>Bấm <b>Bắt đầu</b> trên thẻ lớp để mở ca thi. Chỉ lưu Mã HS, Họ tên và mã cá nhân 4 số; dùng tên giả khi thử.</>}
+        nut={nutTao('Tạo lớp mới')}
+      />
+      <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
+        {ds?.length === 0 ? (
+          <TrongRong bieuTuong="🏫" tieuDe="Chưa có lớp nào" moTa="Tạo lớp bằng cách dán danh sách từ Excel (Mã HS, Họ tên)." nut={nutTao('Tạo lớp đầu tiên')} />
+        ) : (
+          <Box sx={LUOI_THE}>
+            {ds?.map((l) => (
+              <The
+                key={l.id}
+                ten={l.ten}
+                bieuTuong="🏫"
+                nhan={`${l.soHs} học sinh`}
+                nenAnh="linear-gradient(135deg, #bbdefb 0%, #90caf9 100%)"
+                moTa={`Năm học ${l.namHoc}`}
+                nutChinh={{ chu: 'Bắt đầu', icon: <PlayArrow />, mau: NEN_NUT_XANH, onClick: () => setBatDau(l) }}
+                nutPhu={
+                  <Button size="small" startIcon={<Badge />} onClick={() => setXemMa(l)} sx={{ color: '#2e7d32', fontSize: '0.8rem' }}>
+                    Mã cá nhân
+                  </Button>
+                }
               />
-            </Stack>
-            <TextField
-              label="Danh sách (dán từ Excel: Mã HS, Họ tên)"
-              value={chu}
-              onChange={(e) => setChu(e.target.value)}
-              placeholder={'HS001\tNguyễn Văn An'}
-              multiline
-              minRows={6}
-              maxRows={16}
-            />
-            <Stack direction="row" spacing={1}>
-              <Button variant="outlined" onClick={() => setChu(LOP_GIA)}>Điền lớp giả 5 em</Button>
-              <Button
-                variant="contained"
-                disabled={!doc.hocSinh.length || doc.loi.length > 0 || quaNhieu || !/^\d{4}-\d{4}$/.test(namHoc) || !ten.trim()}
-                onClick={() => setXacNhan(doc)}
-              >
-                Lưu lớp ({doc.hocSinh.length} em)
-              </Button>
-            </Stack>
-            {quaNhieu && <Alert severity="warning">Một lớp tối đa {LOP_TOI_DA} học sinh.</Alert>}
-            {doc.loi.map((l) => (
-              <Alert key={l.dong} severity="error">Dòng {l.dong}: {l.lyDo}</Alert>
             ))}
+          </Box>
+        )}
+      </TrangThaiTai>
+      {taoMoi && <HopTaoLop gvId={gvId} onDong={() => setTaoMoi(false)} onXong={tai} />}
+      {xemMa && <HopMaCaNhan gvId={gvId} lop={xemMa} onDong={() => setXemMa(undefined)} />}
+      {batDau && <HopBatDau gvId={gvId} lop={batDau} onDong={() => setBatDau(undefined)} />}
+    </>
+  );
+}
+
+function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onXong(): void }) {
+  const [ten, setTen] = useState('8A');
+  const [namHoc, setNamHoc] = useState('2026-2027');
+  const [chu, setChu] = useState('');
+  const [xacNhan, setXacNhan] = useState<KetQuaDoc>();
+  const [dangLuu, setDangLuu] = useState(false);
+
+  const doc = docDanhSach(chu);
+  const quaNhieu = doc.hocSinh.length > LOP_TOI_DA;
+  const namHocDung = /^\d{4}-\d{4}$/.test(namHoc);
+
+  return (
+    <Dialog open onClose={onDong} maxWidth="sm" fullWidth>
+      <DialogTitle sx={{ fontWeight: 700, color: MAU.chinh }}>Tạo lớp mới</DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <Stack direction="row" spacing={2}>
+            <TextField label="Tên lớp" value={ten} autoFocus onChange={(e) => setTen(e.target.value)} slotProps={{ htmlInput: { maxLength: 50 } }} />
+            <TextField label="Năm học" value={namHoc} onChange={(e) => setNamHoc(e.target.value)} placeholder="2026-2027" error={!namHocDung} />
           </Stack>
-        </Khoi>
-      </Grid>
-      <Grid size={{ xs: 12, lg: 6 }}>
-        <Khoi tieuDe="Lớp của tôi">
-          <TrangThaiTai dangTai={!ds && !loi} loi={loi} trong={ds?.length === 0 && 'Chưa có lớp nào.'}>
-            <List disablePadding>
-              {ds?.map((l) => (
-                <ListItemButton key={l.id} selected={xem?.lop.id === l.id} onClick={() => moXem(l)} sx={{ borderRadius: 2 }}>
-                  <ListItemText primary={<b>{l.ten}</b>} secondary={`Năm học ${l.namHoc}`} />
-                  <Chip size="small" label={`${l.soHs} em`} sx={{ mr: 1 }} />
-                  <Typography variant="body2" color="primary">Xem mã</Typography>
-                </ListItemButton>
-              ))}
-            </List>
-          </TrangThaiTai>
-          {xem && (
-            <Box sx={{ mt: 2 }}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                <Typography variant="h3" component="h3">Lớp {xem.lop.ten}: mã cá nhân để phát cho học sinh</Typography>
-                {xem.hs && <Button size="small" onClick={() => print()}>In</Button>}
-              </Stack>
-              <TrangThaiTai dangTai={!xem.hs && !xem.loi} loi={xem.loi}>
-                <TableContainer sx={{ maxHeight: 480 }}>
-                  <Table size="small" stickyHeader>
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Mã HS</TableCell>
-                        <TableCell>Họ và tên</TableCell>
-                        <TableCell align="right">Mã cá nhân</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {xem.hs?.map((h) => (
-                        <TableRow key={h.id}>
-                          <TableCell>{h.maHs}</TableCell>
-                          <TableCell>{h.hoTen}</TableCell>
-                          <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 700 }}>{h.maCaNhan}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </TrangThaiTai>
-            </Box>
-          )}
-        </Khoi>
-      </Grid>
+          <TextField
+            label="Danh sách (dán từ Excel: Mã HS, Họ tên)"
+            value={chu}
+            onChange={(e) => setChu(e.target.value)}
+            placeholder={'HS001\tNguyễn Văn An'}
+            multiline
+            minRows={6}
+            maxRows={14}
+            helperText={`${doc.hocSinh.length} học sinh · tối đa ${LOP_TOI_DA}`}
+          />
+          {quaNhieu && <Alert severity="warning">Một lớp tối đa {LOP_TOI_DA} học sinh.</Alert>}
+          {doc.loi.map((l) => (
+            <Alert key={l.dong} severity="error">Dòng {l.dong}: {l.lyDo}</Alert>
+          ))}
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={() => setChu(LOP_GIA)} sx={{ mr: 'auto' }}>Điền lớp giả 5 em</Button>
+        <Button onClick={onDong}>Huỷ</Button>
+        <Button
+          variant="contained"
+          disabled={!doc.hocSinh.length || doc.loi.length > 0 || quaNhieu || !namHocDung || !ten.trim()}
+          onClick={() => setXacNhan(doc)}
+          sx={{ background: NEN_DAU }}
+        >
+          Lưu lớp ({doc.hocSinh.length} em)
+        </Button>
+      </DialogActions>
       {xacNhan && (
         <HopXacNhan
-          tieuDe={`Lưu lớp ${ten} với ${xacNhan.hocSinh.length} học sinh?`}
+          tieuDe={`Lưu lớp ${ten.trim()} với ${xacNhan.hocSinh.length} học sinh?`}
           nutDongY="Lưu lớp"
           dangLam={dangLuu}
           onHuy={() => setXacNhan(undefined)}
@@ -146,18 +140,61 @@ export function TrangLop({ gvId }: { gvId: string }) {
             try {
               await taoLop(gvId, ten.trim(), namHoc, xacNhan);
               baoNhanh('Đã lưu lớp');
-              setChu('');
-              tai();
+              onXong();
+              onDong();
             } catch (e) {
               baoNhanh(cauLoi(e, LOI_GV));
+              setDangLuu(false);
+              setXacNhan(undefined);
             }
-            setDangLuu(false);
-            setXacNhan(undefined);
           }}
         >
-          <Typography>App sẽ sinh mã cá nhân 4 số cho từng em. Xem và phát mã ở danh sách lớp.</Typography>
+          <Typography>App sẽ sinh mã cá nhân 4 số cho từng em. Xem và in mã ở nút "Mã cá nhân" trên thẻ lớp.</Typography>
         </HopXacNhan>
       )}
-    </Grid>
+    </Dialog>
+  );
+}
+
+/** Bảng mã cá nhân để phát cho học sinh; nút In chỉ in hộp này (xem IN_HOP_THOAI ở khung trang). */
+function HopMaCaNhan({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDong(): void }) {
+  const [hs, setHs] = useState<HocSinh[]>();
+  const [loi, setLoi] = useState('');
+  useEffect(() => {
+    dsHocSinh(gvId, lop.id).then(setHs, (e) => setLoi(cauLoi(e, LOI_GV)));
+  }, [gvId, lop.id]);
+
+  return (
+    <Dialog open onClose={onDong} maxWidth="sm" fullWidth>
+      <DialogTitle sx={{ fontWeight: 700, color: MAU.chinh }}>Lớp {lop.ten}: mã cá nhân để phát cho học sinh</DialogTitle>
+      <DialogContent dividers>
+        <TrangThaiTai dangTai={!hs && !loi} loi={loi}>
+          <TableContainer sx={{ maxHeight: 480 }}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Mã HS</TableCell>
+                  <TableCell>Họ và tên</TableCell>
+                  <TableCell align="right">Mã cá nhân</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {hs?.map((h) => (
+                  <TableRow key={h.id}>
+                    <TableCell>{h.maHs}</TableCell>
+                    <TableCell>{h.hoTen}</TableCell>
+                    <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 700 }}>{h.maCaNhan}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </TrangThaiTai>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onDong}>Đóng</Button>
+        <Button variant="contained" disabled={!hs} onClick={() => print()} sx={{ background: NEN_DAU }}>In</Button>
+      </DialogActions>
+    </Dialog>
   );
 }
