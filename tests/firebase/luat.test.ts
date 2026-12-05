@@ -56,12 +56,23 @@ describe.skipIf(!CO_GIA_LAP)('luật Firestore', () => {
     await assertFails(setDoc(doc(db, 'giaoVien', GV, 'lop', 'l1', 'hocSinh', 'h2'), { maHs: 'HS2', hoTen: 'Tên', maCaNhan: '12a4' }));
   });
 
-  it('lớp sai giờ tạo hoặc sai năm học → bị chặn; không xoá được', async () => {
+  it('lớp sai giờ tạo hoặc sai năm học → bị chặn', async () => {
     const db = dbCua(GV);
     await assertFails(setDoc(doc(db, 'giaoVien', GV, 'lop', 'l2'), { ten: '8A', namHoc: '2026-2027', soHs: 1, taoLuc: new Date(0) }));
     await assertFails(setDoc(doc(db, 'giaoVien', GV, 'lop', 'l3'), { ten: '8A', namHoc: '2026', soHs: 1, taoLuc: serverTimestamp() }));
+  });
+
+  it('chỉ chủ lớp xoá được lớp và học sinh; đề vẫn không xoá được', async () => {
+    const db = dbCua(GV);
     await assertSucceeds(setDoc(doc(db, 'giaoVien', GV, 'lop', 'l4'), { ten: '8A', namHoc: '2026-2027', soHs: 1, taoLuc: serverTimestamp() }));
-    await assertFails(deleteDoc(doc(db, 'giaoVien', GV, 'lop', 'l4')));
+    await assertSucceeds(setDoc(doc(db, 'giaoVien', GV, 'lop', 'l4', 'hocSinh', 'h1'), { maHs: 'HS1', hoTen: 'Tên Giả', maCaNhan: '0123' }));
+    await assertSucceeds(setDoc(doc(db, 'giaoVien', GV, 'de', 'd1'), { ten: 'Đề', nguon: 'mau', noiDung: {}, taoLuc: serverTimestamp() }));
+    const khac = dbCua(KHAC);
+    await assertFails(deleteDoc(doc(khac, 'giaoVien', GV, 'lop', 'l4', 'hocSinh', 'h1')));
+    await assertFails(deleteDoc(doc(khac, 'giaoVien', GV, 'lop', 'l4')));
+    await assertSucceeds(deleteDoc(doc(db, 'giaoVien', GV, 'lop', 'l4', 'hocSinh', 'h1')));
+    await assertSucceeds(deleteDoc(doc(db, 'giaoVien', GV, 'lop', 'l4')));
+    await assertFails(deleteDoc(doc(db, 'giaoVien', GV, 'de', 'd1')));
   });
 
   it('giáo viên khác không đọc/ghi được dữ liệu của mình', async () => {

@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { dangCauServer } from '../registry.server';
 import { dangCauClient } from '../registry.client';
+import { dangCauNhap } from '../registry.import';
 import type { BatKyViDu } from './types';
 
 const viDuTheoThuMuc = import.meta.glob<{ viDu: BatKyViDu }>('../*/viDu.ts', { eager: true });
@@ -17,6 +18,14 @@ function chuoiTrong(x: unknown): string[] {
 it('7. sổ client và sổ server có cùng danh sách dạng câu và phiên bản', () => {
   const tom = (r: Record<string, { id: string; version: number }>) => Object.values(r).map((d) => `${d.id}@${d.version}`).sort();
   expect(tom(dangCauClient)).toEqual(tom(dangCauServer));
+});
+
+it('8. sổ import chỉ chứa dạng câu có ở sổ server, cùng phiên bản, điểm mặc định dương', () => {
+  const server = Object.values(dangCauServer).map((d) => `${d.id}@${d.version}`);
+  for (const d of dangCauNhap) {
+    expect(server).toContain(`${d.id}@${d.version}`);
+    expect(d.diem).toBeGreaterThan(0);
+  }
 });
 
 describe.each(Object.values(dangCauServer).map((d) => [d.id, d] as const))('dạng câu %s', (id, d) => {

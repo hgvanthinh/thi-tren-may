@@ -23,6 +23,8 @@ import { TrangLop } from './lop';
 import { DanhSachCa } from './ca-thi';
 import { TrangTheoDoi } from './theo-doi';
 import { TrangKetQua } from './ket-qua';
+import { HopNhanGvdm } from './nhan-gvdm';
+import { useGoiTuGvdm } from '../../features/nhan-gvdm';
 
 /** Mục thanh bên: [hash, biểu tượng, tên]. Lớp học đứng đầu: giáo viên bấm "Bắt đầu" trên thẻ lớp để mở ca thi. */
 const MUC = [
@@ -74,6 +76,10 @@ export function GiaoVienApp() {
 function NoiDung() {
   const gv = useGiaoVien();
   const [trang, thamSo] = useHash();
+  // Gói GVĐM gửi sang (nút "Thi trên máy" bên GVĐM): nghe ngay từ đầu, kể cả khi chưa đăng nhập.
+  const nhan = useGoiTuGvdm();
+  // Đổi key của khung nội dung = tải lại trang đang mở sau khi lưu thứ nhận từ GVĐM.
+  const [lanTai, setLanTai] = useState(0);
 
   if (!daCauHinh) return <ChuaCauHinh />;
   if (gv === undefined)
@@ -82,7 +88,7 @@ function NoiDung() {
         <CircularProgress sx={{ color: '#fff' }} />
       </Box>
     );
-  if (!gv) return <DangNhap />;
+  if (!gv) return <DangNhap coGoiGvdm={!!nhan.goi} />;
 
   const sang = MUC_CUA[trang] ?? trang;
 
@@ -94,12 +100,25 @@ function NoiDung() {
       </DauTrang>
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, maxWidth: 1600, mx: 'auto', minHeight: `calc(100vh - ${CAO_DAU}px)` }}>
         <ThanhBen sang={sang} />
-        <Box component="main" sx={{ flex: 1, minWidth: 0, bgcolor: 'rgba(255,255,255,0.98)', p: { xs: 2, md: 4 } }}>
+        <Box key={lanTai} component="main" sx={{ flex: 1, minWidth: 0, bgcolor: 'rgba(255,255,255,0.98)', p: { xs: 2, md: 4 } }}>
+          {nhan.loi && <Alert severity="error" onClose={nhan.xong} sx={{ mb: 2 }}>{nhan.loi}</Alert>}
           {trang === 'de' && <TrangDe gvId={gv.id} />}
           {(trang === 'lop' || trang === 'ca-thi') && <TrangLop gvId={gv.id} />}
           {trang === 'theo-doi' && (thamSo ? <TrangTheoDoi gvId={gv.id} caId={thamSo} /> : <DanhSachCa gvId={gv.id} />)}
           {trang === 'ket-qua' && (thamSo ? <TrangKetQua gvId={gv.id} caId={thamSo} /> : <DanhSachCa gvId={gv.id} />)}
         </Box>
+        {nhan.goi && (
+          <HopNhanGvdm
+            gvId={gv.id}
+            goi={nhan.goi}
+            onDong={nhan.xong}
+            onDaLuu={(t) => {
+              nhan.xong();
+              location.hash = t;
+              setLanTai((x) => x + 1);
+            }}
+          />
+        )}
       </Box>
     </Box>
   );
@@ -296,7 +315,7 @@ function CacBuoc() {
   );
 }
 
-function DangNhap() {
+function DangNhap({ coGoiGvdm }: { coGoiGvdm?: boolean }) {
   const [dangVao, setDangVao] = useState(false);
   const [loi, setLoi] = useState('');
   return (
@@ -363,6 +382,11 @@ function DangNhap() {
                 {dangVao ? 'Đang đăng nhập…' : 'Đăng nhập với Google'}
               </Button>
               {loi && <Alert severity="error" sx={{ mt: 2, textAlign: 'left' }}>{loi}</Alert>}
+              {coGoiGvdm && (
+                <Alert severity="info" sx={{ mt: 2, textAlign: 'left' }}>
+                  Đã nhận dữ liệu từ Giáo viên Đổi mới. Đăng nhập để xem trước và lưu.
+                </Alert>
+              )}
               <Box sx={{ mt: 3.5, textAlign: 'left' }}>
                 <GhiChuHocSinh />
               </Box>

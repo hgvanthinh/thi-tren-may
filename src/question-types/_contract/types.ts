@@ -58,3 +58,30 @@ export type BatKyDangCauServer = DangCauServer<any, any, any, any>;
 export type BatKyDangCauClient = DangCauClient<any, any>;
 export type BatKyViDu = ViDuDangCau<any, any>;
 /* eslint-enable @typescript-eslint/no-explicit-any */
+
+/**
+ * Một câu GVĐM gửi sang (gói postMessage, xem features/nhan-gvdm). Chữ đã được làm sạch (bỏ thẻ HTML, cắt khoảng trắng).
+ * Khuôn gốc ở kho GVĐM: src/core/utils/thiTrenMay.ts.
+ */
+export interface CauGvdm {
+  type: string;
+  question: string;
+  answers?: { text: string; isCorrect: boolean }[];
+  statements?: { text: string; isTrue: boolean }[];
+  correctAnswer?: string;
+  alternativeAnswers?: string[];
+}
+
+/** `src` = câu nguồn (phải qua sourceSchema), `lyDo` = đúng dạng này nhưng không chuyển được, null = không phải dạng này. */
+export type KetQuaNhap = { src: object } | { lyDo: string } | null;
+
+/** Phần import của một dạng câu (ARCHITECTURE 5.1). Chạy ở trang giáo viên nên không nhập server.ts. */
+export interface DangCauNhap {
+  id: string;
+  version: number;
+  /** Tên dạng câu hiện cho giáo viên khi xem trước câu nhận về. */
+  ten: string;
+  /** Điểm mặc định của một câu khi nhận từ nguồn ngoài (đề quy về thang 10 khi chấm). */
+  diem: number;
+  tuGvdm(c: CauGvdm): KetQuaNhap;
+}
