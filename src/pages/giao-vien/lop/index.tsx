@@ -19,8 +19,9 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import Badge from '@mui/icons-material/BadgeOutlined';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import { cauLoi } from '../../../core/utils/loi';
-import { docDanhSach, dsHocSinh, dsLop, taoLop, LOP_TOI_DA, type HocSinh, type KetQuaDoc, type Lop } from '../../../features/lop-hoc';
+import { docDanhSach, dsHocSinh, dsLop, taoLop, xoaLop, LOP_TOI_DA, type HocSinh, type KetQuaDoc, type Lop } from '../../../features/lop-hoc';
 import { DauTrang, HopXacNhan, LOI_GV, LUOI_THE, The, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
 import { MAU, NEN_DAU, NEN_NUT_XANH } from '../chuDe';
 import { HopBatDau } from '../ca-thi';
@@ -33,6 +34,8 @@ export function TrangLop({ gvId }: { gvId: string }) {
   const [taoMoi, setTaoMoi] = useState(false);
   const [xemMa, setXemMa] = useState<Lop>();
   const [batDau, setBatDau] = useState<Lop>();
+  const [xoa, setXoa] = useState<Lop>();
+  const [dangXoa, setDangXoa] = useState(false);
 
   const tai = useCallback(() => dsLop(gvId).then(setDs, (e) => setLoi(cauLoi(e, LOI_GV))), [gvId]);
   useEffect(() => {
@@ -65,9 +68,14 @@ export function TrangLop({ gvId }: { gvId: string }) {
                 moTa={`Năm học ${l.namHoc}`}
                 nutChinh={{ chu: 'Bắt đầu', icon: <PlayArrow />, mau: NEN_NUT_XANH, onClick: () => setBatDau(l) }}
                 nutPhu={
-                  <Button size="small" startIcon={<Badge />} onClick={() => setXemMa(l)} sx={{ color: '#2e7d32', fontSize: '0.8rem' }}>
-                    Mã cá nhân
-                  </Button>
+                  <>
+                    <Button size="small" startIcon={<Badge />} onClick={() => setXemMa(l)} sx={{ color: '#2e7d32', fontSize: '0.8rem' }}>
+                      Mã cá nhân
+                    </Button>
+                    <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={() => setXoa(l)} sx={{ fontSize: '0.8rem', ml: 'auto' }}>
+                      Xoá
+                    </Button>
+                  </>
                 }
               />
             ))}
@@ -77,6 +85,31 @@ export function TrangLop({ gvId }: { gvId: string }) {
       {taoMoi && <HopTaoLop gvId={gvId} onDong={() => setTaoMoi(false)} onXong={tai} />}
       {xemMa && <HopMaCaNhan gvId={gvId} lop={xemMa} onDong={() => setXemMa(undefined)} />}
       {batDau && <HopBatDau gvId={gvId} lop={batDau} onDong={() => setBatDau(undefined)} />}
+      {xoa && (
+        <HopXacNhan
+          tieuDe={`Xoá lớp ${xoa.ten}?`}
+          nutDongY="Xoá lớp"
+          nguyHiem
+          dangLam={dangXoa}
+          onHuy={() => setXoa(undefined)}
+          onDongY={async () => {
+            setDangXoa(true);
+            try {
+              await xoaLop(gvId, xoa.id);
+              baoNhanh(`Đã xoá lớp ${xoa.ten}`);
+              tai();
+            } catch (e) {
+              baoNhanh(cauLoi(e, LOI_GV));
+            }
+            setDangXoa(false);
+            setXoa(undefined);
+          }}
+        >
+          <Typography>
+            Xoá hẳn lớp cùng {xoa.soHs} học sinh và mã cá nhân, không lấy lại được. Lớp đã có ca thi thì không xoá được (để giữ bảng điểm).
+          </Typography>
+        </HopXacNhan>
+      )}
     </>
   );
 }

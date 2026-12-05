@@ -46,8 +46,8 @@ service cloud.firestore {
         allow read: if laChu(uid);
         allow create: if laChu(uid) && lopHopLe() && request.resource.data.taoLuc == request.time;
         allow update: if laChu(uid) && lopHopLe() && giuNguyen(['taoLuc']);
-        // Chưa cho xoá: bài thi đã có giữ tham chiếu đến lớp (sẽ làm xoá có kiểm ở vòng sau).
-        allow delete: if false;
+        // Xoá: luật chỉ kiểm chủ. Trang giáo viên chặn xoá lớp đã có ca thi (Kết quả, Theo dõi của ca đọc học sinh từ lớp).
+        allow delete: if laChu(uid);
 
         // Học sinh: đúng 4 trường dữ liệu (constitution IV) – lớp là chính đường dẫn cha.
         match /hocSinh/{hsId} {
@@ -58,7 +58,7 @@ service cloud.firestore {
             && chuoi(request.resource.data.hoTen, 1, 100)
             && request.resource.data.maCaNhan is string
             && request.resource.data.maCaNhan.matches('^[0-9]{4}$');
-          allow delete: if false;
+          allow delete: if laChu(uid);
         }
       }
 

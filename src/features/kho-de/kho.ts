@@ -1,4 +1,4 @@
-// Đề của giáo viên: giaoVien/{uid}/de. Vòng này chỉ có đề mẫu (dữ liệu giả); kéo đề từ GVĐM ở vòng sau.
+// Đề của giáo viên: giaoVien/{uid}/de. Nguồn: đề mẫu (dữ liệu giả) hoặc bộ câu GVĐM gửi sang (features/nhan-gvdm).
 import { addDoc, collection, getDocs, orderBy, query, serverTimestamp, type Timestamp } from 'firebase/firestore';
 import { db, doiLoi } from '../../core/services/firebase';
 import { BST } from '../../core/types/firestore';
@@ -36,6 +36,15 @@ export async function dsDe(uid: string): Promise<DeCuaToi[]> {
 export async function taoDeMau(uid: string): Promise<void> {
   try {
     await addDoc(cuaToi(uid), { ten: DE_MAU.ten, nguon: 'mau', noiDung: DE_MAU.noi_dung, taoLuc: serverTimestamp() });
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
+/** Lưu đề nhận từ GVĐM; `noiDung` đã chuyển qua phần import của từng dạng câu (nhan-gvdm/chuyenDe). */
+export async function taoDeGvdm(uid: string, ten: string, noiDung: object): Promise<void> {
+  try {
+    await addDoc(cuaToi(uid), { ten, nguon: 'gvdm', noiDung, taoLuc: serverTimestamp() });
   } catch (e) {
     throw doiLoi(e);
   }

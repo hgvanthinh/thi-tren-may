@@ -135,7 +135,7 @@ question-types/
 | `render`, `isAnswered`, `isPartial` | client | Hiển thị, nhận trả lời, báo "chưa làm" hoặc "làm dở" khi nộp. | máy học sinh |
 | `split(content)` | server | Tách đề gốc thành bản học sinh và bản đáp án khi đóng băng đề. | máy chủ |
 | `grade(answer, key, accepted)` | server | Trả về điểm, điểm tối đa, chi tiết từng ý. | máy chủ |
-| `fromGvdm`, `fromWord` | import | Chuyển câu từ nguồn ngoài; báo lỗi rõ khi không chuyển được. | máy chủ |
+| `tuGvdm` (sau: `tuWord`) | import | Chuyển câu từ nguồn ngoài; trả lý do khi không chuyển được. Sổ `registry.import.ts`, không nhập `server.ts`. | trang giáo viên |
 | `excelColumns`, `printView` | export | Cột Excel kết quả, bản in đề giấy. | máy chủ |
 
 **Bộ kiểm tra chung** chạy cho mọi dạng câu, kể cả dạng thêm sau này:
@@ -172,7 +172,8 @@ thi-tren-may/
     services/          firebase.ts (CHỈ trang giáo viên), goiHamHocSinh.ts (fetch thuần cho học sinh)
    features/           mỗi việc một thư mục, index.ts là cửa; không biết dạng câu cụ thể nào
     dang-nhap/         đăng nhập Google (Firebase Auth của project này)
-    kho-de/            đề của giáo viên (vòng sau: kéo đề GVĐM, gọi import.ts của từng dạng)
+    kho-de/            đề của giáo viên
+    nhan-gvdm/         nhận lớp / bộ câu GVĐM gửi sang qua postMessage (kiểm origin + zod), chuyển bằng import.ts của từng dạng
     lop-hoc/           đọc danh sách dán từ Excel ngay trên máy, sinh mã cá nhân, lưu một lần ghi
     ca-thi/            đọc ca/bài làm, onSnapshot; gọi hàm mở ca, mở khoá, kết thúc, chấm
     de-thi/            đóng băng đề; gọi split() của từng dạng (chỉ Cloud Functions nhập)
@@ -224,7 +225,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 **Phiên bản dạng câu:** khi khuôn của một dạng câu đổi, bài đã làm vẫn được chấm bằng đúng phiên bản `v` đã ghi trong đề đóng băng. Muốn vậy, `server.ts` phải giữ được cách chấm của các phiên bản cũ còn trong năm học.
 
 **Giữ và xoá:**
-- Dữ liệu học sinh và bài làm tự xoá sau năm học (mặc định 31/05; dự kiến dùng TTL của Firestore). Giáo viên được nhắc xuất Excel trước khi xoá. Vòng này luật cấm xoá ở mọi chỗ.
+- Dữ liệu học sinh và bài làm tự xoá sau năm học (mặc định 31/05; dự kiến dùng TTL của Firestore). Giáo viên được nhắc xuất Excel trước khi xoá. Vòng này luật cấm xoá ở mọi chỗ, trừ lớp và học sinh: giáo viên xoá được lớp của mình, trang giáo viên chặn xoá lớp đã có ca thi (Kết quả, Theo dõi của ca đọc học sinh từ lớp).
 - Dữ liệu học sinh không bao giờ nằm trong mã nguồn hay trên GitHub.
 
 ## 7. Bốn luồng nóng
@@ -299,7 +300,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 | 14 | Cập nhật app giữa mùa thi | Sửa lỗi lúc đang có ca | Không triển khai trong tuần thi. Trang đang mở giữ nguyên phiên bản. Khuôn dữ liệu chỉ thêm trường, không phá. |
 | 15 | Một người vận hành | Lỗi lúc 7h sáng | Cảnh báo tự động, sổ tay xử lý sự cố, đề giấy dự phòng in sẵn từ app. |
 | 16 | GVĐM lỗi hoặc đổi cấu trúc | Đồng bộ đề hỏng | Ca đang chạy không bị ảnh hưởng vì đề đã đóng băng. Đồng bộ lỗi thì báo, không xoá đề cũ. |
-| 17 | Mất dữ liệu | Xoá nhầm, lỗi máy chủ | Bật PITR của Firestore (7 ngày) và sao lưu theo lịch. Luật cấm xoá. Nhắc xuất Excel ngay sau ca. |
+| 17 | Mất dữ liệu | Xoá nhầm, lỗi máy chủ | Bật PITR của Firestore (7 ngày) và sao lưu theo lịch. Luật cấm xoá (trừ lớp chưa thi). Nhắc xuất Excel ngay sau ca. |
 
 **Khi máy chủ sập hẳn:**
 - **Giữa giờ:** học sinh vẫn làm tiếp, vì đề và file nghe đã nằm trên máy, bài lưu trên máy. Máy chủ có lại thì bài tự gửi. Giáo viên thấy "Chờ máy gửi bài".
@@ -390,7 +391,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 ### 10.4 Kiểm bảo mật tự động (chạy mỗi lần build)
 
 Đây là phần trả lời "app check thế nào":
-1. **Kiểm luật Firestore** (`tests/firebase/luat.test.ts`, trên trình giả lập): chưa đăng nhập không đọc được gì; `dapAn`, `phong` đóng với mọi người kể cả chủ ca; học sinh chỉ đúng 3 trường; không xoá được.
+1. **Kiểm luật Firestore** (`tests/firebase/luat.test.ts`, trên trình giả lập): chưa đăng nhập không đọc được gì; `dapAn`, `phong` đóng với mọi người kể cả chủ ca; học sinh chỉ đúng 3 trường; chỉ chủ lớp xoá được lớp, đề không xoá được.
 2. **Kiểm chéo quyền** (dữ liệu giả, 2 giáo viên, 2 học sinh):
    - giáo viên A đọc/sửa lớp, ca, bài của giáo viên B → phải bị từ chối (luật + hàm kiểm chủ);
    - vé học sinh X dùng cho bài của học sinh Y, vé sai chữ ký, vé máy khác/đời cũ → bị từ chối (`functions/src/ve.test.ts`, `xuLy.test.ts`);
@@ -455,7 +456,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 | Logic thuần | `functions/src/xuLy.ts`: mọi quyết định vào phòng/lưu/nộp/khoá/kết thúc là hàm thuần, test không cần trình giả lập | Máy dev chưa có Java cho trình giả lập; vẫn chứng minh được logic |
 | Kiểm gói lưu bài | Trong hàm: object ≤ 64 KB, ≤ 200 câu, câu có trong đề, đúng dạng, mỗi câu ≤ 2 KB, chỉ giữ `{type, v, a}`; kiểm sâu theo khuôn dạng câu khi chấm | Sai khuôn thì 0 điểm, không hỏng việc chấm |
 | Kết thúc ca | Chốt bài đang làm bằng lần lưu gần nhất (từng bài một giao dịch, 25 bài một lượt); máy gửi gói cuối muộn trong 5 phút vẫn được nhận | Đúng "Chờ máy gửi bài" ở mục 7.4 |
-| Xoá dữ liệu | Luật cấm xoá ở mọi chỗ (vòng này) | Kết quả thi không mất vì một lần bấm xoá |
+| Xoá dữ liệu | Luật cấm xoá ở mọi chỗ (vòng này), trừ lớp chưa có ca thi (có hộp xác nhận) | Kết quả thi không mất vì một lần bấm xoá |
 | Một bài một thẻ | Trang làm bài giữ khoá `navigator.locks` theo mã bài; thẻ thứ hai chờ | Hai thẻ cùng rev sẽ làm mất câu trả lời |
 | Đăng nhập giáo viên | Một app Firebase, đăng nhập Google của chính project (bản 0.6.1; bản 0.6 từng đi qua project GVĐM) | Ít phần chuyển động, không phụ thuộc project khác |
 
