@@ -21,7 +21,7 @@ import { quyThang10 } from '../../../core/utils/diem';
 import { dsHocSinh, type HocSinh } from '../../../features/lop-hoc';
 import { chamCa, ngheBaiLam, ngheCa, themDapAn, type BaiLam, type CaThi } from '../../../features/ca-thi';
 import { tomTat } from '../../../features/theo-doi';
-import { ChuaChonCa, HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
+import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
 
 interface VietKhac {
   cau: string;
@@ -47,7 +47,7 @@ function cauVietKhac(bai: BaiLam[]): VietKhac[] {
 
 const so = (x: number) => x.toLocaleString('vi-VN');
 
-export function TrangKetQua({ gvId, caId }: { gvId: string; caId?: string }) {
+export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
   const [ca, setCa] = useState<CaThi | null>();
   const [bai, setBai] = useState<BaiLam[]>([]);
   const [hs, setHs] = useState<HocSinh[]>();
@@ -57,7 +57,6 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId?: string }) {
   const [dangChapNhan, setDangChapNhan] = useState(false);
 
   useEffect(() => {
-    if (!caId) return;
     const bao = (e: unknown) => setLoi(cauLoi(e, LOI_GV));
     const huyCa = ngheCa(caId, setCa, bao);
     const huyBai = ngheBaiLam(gvId, caId, setBai, bao);
@@ -77,7 +76,6 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId?: string }) {
   const ds = useMemo(() => (hs ? tomTat(hs, bai, 0) : []), [hs, bai]);
   const viet = useMemo(() => cauVietKhac(bai), [bai]);
 
-  if (!caId) return <ChuaChonCa tieuDe="Kết quả và điểm" />;
   if (ca === null) return <Alert severity="warning">Không tìm thấy ca này.</Alert>;
   if (!ca || !hs) return loi ? <Alert severity="error">{loi}</Alert> : <LinearProgress />;
 
@@ -106,7 +104,13 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId?: string }) {
               {loi && <Typography component="span" color="error"> · {loi}</Typography>}
             </>
           }
-          nut={<Button variant="outlined" onClick={chamLai} disabled={dangCham}>{dangCham ? 'Đang chấm…' : 'Chấm lại cả ca'}</Button>}
+          nut={
+            <>
+              <Button variant="outlined" href="#ket-qua">← Các ca thi</Button>
+              {ca.trangThai === 'mo' && <Button variant="outlined" href={'#theo-doi/' + caId}>Theo dõi phòng thi</Button>}
+              <Button variant="outlined" onClick={chamLai} disabled={dangCham}>{dangCham ? 'Đang chấm…' : 'Chấm lại cả ca'}</Button>
+            </>
+          }
         >
           <TableContainer>
             <Table size="small">

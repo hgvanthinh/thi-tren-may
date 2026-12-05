@@ -13,7 +13,8 @@ import { dsHocSinh, type HocSinh } from '../../../features/lop-hoc';
 import { ketThucCa, moKhoa, ngheBaiLam, ngheCa, type BaiLam, type CaThi } from '../../../features/ca-thi';
 import { tomTat, trangThaiGhe, demTheoLop, type DongTomTat, type HienThiGhe } from '../../../features/theo-doi';
 import { AN_HAN_NOP_PHUT } from '../../../core/constants/hangSo';
-import { ChuaChonCa, HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
+import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
+import { NEN_DAU } from '../chuDe';
 
 type Viec = { loai: 'mo'; dong: DongTomTat; doiMay: boolean } | { loai: 'ket_thuc' };
 
@@ -26,7 +27,7 @@ const MAU_GHE: Record<HienThiGhe['lop'], { nen: string; vien: string }> = {
   pend: { nen: '#fef2f2', vien: '#ef4444' },
 };
 
-export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId?: string }) {
+export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
   const [ca, setCa] = useState<CaThi | null>();
   const [bai, setBai] = useState<BaiLam[]>([]);
   const [hs, setHs] = useState<HocSinh[]>();
@@ -36,7 +37,6 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId?: string }) {
   const [bayGio, setBayGio] = useState(() => Date.now());
 
   useEffect(() => {
-    if (!caId) return;
     const bao = (e: unknown) => setLoi(cauLoi(e, LOI_GV));
     const huyCa = ngheCa(caId, setCa, bao);
     const huyBai = ngheBaiLam(gvId, caId, setBai, bao);
@@ -59,7 +59,6 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId?: string }) {
 
   const ds = useMemo(() => (hs ? tomTat(hs, bai, bayGio) : []), [hs, bai, bayGio]);
 
-  if (!caId) return <ChuaChonCa tieuDe="Theo dõi phòng thi" />;
   if (ca === null) return <Alert severity="warning">Không tìm thấy ca này.</Alert>;
   if (!ca || !hs) return loi ? <Alert severity="error">{loi}</Alert> : <LinearProgress />;
 
@@ -101,11 +100,19 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId?: string }) {
         }
         nut={
           <>
+            <Button variant="outlined" href="#ket-qua">← Các ca thi</Button>
             <Button variant="outlined" href={'#ket-qua/' + caId}>Xem điểm</Button>
             {ca.trangThai === 'mo' && <Button variant="contained" color="error" onClick={() => setViec({ loai: 'ket_thuc' })}>Kết thúc ca</Button>}
           </>
         }
       >
+        {/* Mã phòng to để chiếu lên màn hình lớp: bấm "Bắt đầu" là vào thẳng đây. */}
+        {ca.trangThai === 'mo' && (
+          <Box sx={{ mb: 3, p: { xs: 2, md: 3 }, textAlign: 'center', borderRadius: 3, color: '#fff', background: NEN_DAU }}>
+            <Typography sx={{ opacity: 0.9 }}>Học sinh mở trang <b>{location.host}</b> rồi nhập mã phòng</Typography>
+            <Typography sx={{ fontSize: { xs: 44, md: 64 }, fontWeight: 800, letterSpacing: 8, fontFamily: 'monospace', lineHeight: 1.2 }}>{ca.maPhong}</Typography>
+          </Box>
+        )}
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 1.5, mb: 3 }}>
           {the.map(([so, nhan, mau]) => (
             <Paper key={nhan} variant="outlined" sx={{ p: 1.5, borderLeft: 4, borderLeftColor: mau }}>

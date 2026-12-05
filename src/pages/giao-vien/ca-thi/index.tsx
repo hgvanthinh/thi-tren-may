@@ -1,162 +1,254 @@
-// Trang Mở ca thi: chọn đề + lớp + cài đặt → hàm moCa đóng băng đề ở máy chủ, trả mã phòng.
+// Ca thi phía giáo viên, theo cách vận hành của Chấm bài trên giấy (GVĐM):
+// - HopBatDau: bấm "Bắt đầu" trên thẻ lớp → chọn đề + cài đặt → hàm moCa đóng băng đề ở máy chủ → vào thẳng màn theo dõi.
+// - DanhSachCa: các ca gần đây, mỗi dòng có nút Theo dõi / Xem điểm.
 import { useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormLabel from '@mui/material/FormLabel';
-import Grid from '@mui/material/Grid';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
-import MenuItem from '@mui/material/MenuItem';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
+import Assessment from '@mui/icons-material/Assessment';
+import DesktopWindowsOutlined from '@mui/icons-material/DesktopWindowsOutlined';
 import { cauLoi } from '../../../core/utils/loi';
 import { dsDe, type DeCuaToi } from '../../../features/kho-de';
-import { dsLop, type Lop } from '../../../features/lop-hoc';
+import type { Lop } from '../../../features/lop-hoc';
 import { dsCa, moCa, type CaThi } from '../../../features/ca-thi';
-import type { MoCaRa } from '../../../core/types/api';
-import { HopXacNhan, Khoi, LOI_GV, TrangThaiTai } from '../chung';
-import { NEN_DAU } from '../chuDe';
+import { DauTrang, LOI_GV, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
+import { MAU, NEN_DAU } from '../chuDe';
 
-export function TrangCaThi({ gvId }: { gvId: string }) {
+/** Nhớ trên máy này: đề và cài đặt dùng lần trước (giáo viên hay thi lại cùng kiểu cho nhiều lớp). */
+const NHO_DE = 'ttm_de_gan_nhat';
+const NHO_CAI_DAT = 'ttm_cai_dat_ca';
+const CAI_DAT_DAU = { phut: 45, khoaSau: 3, soLanNghe: 2, choXemDiem: false };
+type CaiDat = typeof CAI_DAT_DAU;
+
+function docCaiDat(): CaiDat {
+  try {
+    const c = { ...CAI_DAT_DAU, ...JSON.parse(localStorage.getItem(NHO_CAI_DAT) ?? '{}') } as CaiDat;
+    return [3, 5, 0].includes(c.khoaSau) && c.phut >= 5 && c.phut <= 240 && c.soLanNghe >= 0 && c.soLanNghe <= 5 ? c : CAI_DAT_DAU;
+  } catch {
+    return CAI_DAT_DAU;
+  }
+}
+
+const cauCua = (d: DeCuaToi) => d.noiDung.nhom.reduce((t, n) => t + n.cau.length, 0);
+
+/** Hộp "Bắt đầu thi" cho một lớp. Hộp này cũng là bước xác nhận: nói rõ đề sẽ bị đóng băng và giờ tính từ lúc bấm. */
+export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDong(): void }) {
   const [de, setDe] = useState<DeCuaToi[]>();
-  const [lop, setLop] = useState<Lop[]>();
-  const [ca, setCa] = useState<CaThi[]>();
   const [loi, setLoi] = useState('');
-  const [chon, setChon] = useState({ de: '', lop: '', phut: 45, khoaSau: 3, soLanNghe: 2, choXemDiem: false });
-  const [hoi, setHoi] = useState(false);
+  const [deId, setDeId] = useState('');
+  const [cd, setCd] = useState(docCaiDat);
   const [dangMo, setDangMo] = useState(false);
   const [loiMo, setLoiMo] = useState('');
-  const [moi, setMoi] = useState<MoCaRa>();
 
-  const tai = useCallback(() => {
-    Promise.all([dsDe(gvId), dsLop(gvId), dsCa(gvId)]).then(
-      ([d, l, c]) => {
+  useEffect(() => {
+    dsDe(gvId).then(
+      (d) => {
         setDe(d);
-        setLop(l);
-        setCa(c);
-        setChon((x) => ({ ...x, de: x.de || d[0]?.id || '', lop: x.lop || l[0]?.id || '' }));
+        const nho = localStorage.getItem(NHO_DE);
+        setDeId(d.length === 1 ? d[0].id : d.some((x) => x.id === nho) ? nho! : '');
       },
       (e) => setLoi(cauLoi(e, LOI_GV)),
     );
   }, [gvId]);
+
+  const phutHopLe = cd.phut >= 5 && cd.phut <= 240;
+
+  const batDau = async () => {
+    setDangMo(true);
+    setLoiMo('');
+    try {
+      const r = await moCa({ deId, lopId: lop.id, thoiLuongPhut: cd.phut, khoaSau: cd.khoaSau, soLanNghe: cd.soLanNghe, choXemDiem: cd.choXemDiem });
+      localStorage.setItem(NHO_DE, deId);
+      localStorage.setItem(NHO_CAI_DAT, JSON.stringify(cd));
+      baoNhanh(`Đã mở ca · mã phòng ${r.maPhong}`);
+      location.hash = '#theo-doi/' + r.caId;
+    } catch (e) {
+      setLoiMo(cauLoi(e, LOI_GV));
+      setDangMo(false);
+    }
+  };
+
+  return (
+    <Dialog open onClose={dangMo ? undefined : onDong} maxWidth="md" fullWidth>
+      <DialogTitle sx={{ fontWeight: 700, color: MAU.chinh }}>
+        Bắt đầu thi · Lớp {lop.ten} ({lop.soHs} em)
+      </DialogTitle>
+      <DialogContent dividers>
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Chọn đề</Typography>
+          <Button size="small" href="#de" onClick={onDong}>Thêm/Sửa đề</Button>
+        </Stack>
+        <TrangThaiTai dangTai={!de && !loi} loi={loi}>
+          {de?.length === 0 ? (
+            <Alert severity="warning" action={<Button size="small" href="#de" onClick={onDong}>Tạo ngay</Button>}>
+              Chưa có đề nào.
+            </Alert>
+          ) : (
+            <RadioGroup value={deId} onChange={(e) => setDeId(e.target.value)}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0,1fr))', md: 'repeat(3, minmax(0,1fr))' }, gap: 1 }}>
+                {de?.map((d) => (
+                  <FormControlLabel
+                    key={d.id}
+                    value={d.id}
+                    control={<Radio size="small" />}
+                    sx={{ mr: 0, minWidth: 0, border: '1px solid', borderColor: deId === d.id ? MAU.chinh : 'divider', borderRadius: 2, pr: 1 }}
+                    label={
+                      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+                        <Typography variant="body2" title={d.ten} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{d.ten}</Typography>
+                        <Chip size="small" label={`${cauCua(d)} câu`} sx={{ fontSize: '0.7rem', height: 18, flexShrink: 0 }} />
+                      </Stack>
+                    }
+                  />
+                ))}
+              </Box>
+            </RadioGroup>
+          )}
+        </TrangThaiTai>
+
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 3, mb: 1.5 }}>Cài đặt ca thi</Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField
+            type="number"
+            label="Thời gian (phút)"
+            value={cd.phut}
+            error={!phutHopLe}
+            helperText={!phutHopLe ? 'Từ 5 đến 240 phút' : ' '}
+            onChange={(e) => setCd({ ...cd, phut: Number(e.target.value) })}
+            slotProps={{ htmlInput: { min: 5, max: 240 } }}
+          />
+          <TextField
+            type="number"
+            label="Số lần được nghe"
+            value={cd.soLanNghe}
+            helperText=" "
+            onChange={(e) => setCd({ ...cd, soLanNghe: Math.max(0, Math.min(5, Number(e.target.value))) })}
+            slotProps={{ htmlInput: { min: 0, max: 5 } }}
+          />
+        </Stack>
+        <FormLabel component="legend" sx={{ mb: 1 }}>Học sinh rời màn hình</FormLabel>
+        <ToggleButtonGroup exclusive size="small" color="primary" value={cd.khoaSau} onChange={(_, v) => v !== null && setCd({ ...cd, khoaSau: v })} sx={{ flexWrap: 'wrap' }}>
+          <ToggleButton value={3}>Khoá sau 3 lần</ToggleButton>
+          <ToggleButton value={5}>Khoá sau 5 lần</ToggleButton>
+          <ToggleButton value={0}>Chỉ cảnh báo</ToggleButton>
+        </ToggleButtonGroup>
+        <Box>
+          <FormControlLabel
+            sx={{ mt: 1 }}
+            control={<Switch checked={cd.choXemDiem} onChange={(e) => setCd({ ...cd, choXemDiem: e.target.checked })} />}
+            label="Cho học sinh xem điểm sau khi nộp"
+          />
+        </Box>
+        <Alert severity="info" sx={{ mt: 2 }}>
+          Bấm <b>Bắt đầu thi</b>: đề được đóng băng (sửa đề gốc sau đó không đổi đề của ca này), giờ làm bài tính từ lúc bấm ({cd.phut} phút).
+          Màn theo dõi sẽ hiện mã phòng để học sinh vào thi.
+        </Alert>
+        {loiMo && <Alert severity="error" sx={{ mt: 2 }}>{loiMo}</Alert>}
+      </DialogContent>
+      <DialogActions sx={{ px: 3, py: 1.5 }}>
+        <Button onClick={onDong} disabled={dangMo}>Huỷ</Button>
+        <Button
+          variant="contained"
+          size="large"
+          disabled={!deId || !phutHopLe || dangMo}
+          onClick={batDau}
+          sx={{ background: NEN_DAU, fontWeight: 700, px: 3 }}
+        >
+          {dangMo ? 'Đang mở ca…' : 'Bắt đầu thi'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+/** Tên ca do máy chủ ghép "Tên đề · Tên lớp": tách để tô hai màu như danh sách kết quả của GVĐM. */
+function tachTen(ten: string): [string, string] {
+  const i = ten.lastIndexOf(' · ');
+  return i < 0 ? [ten, ''] : [ten.slice(0, i), ten.slice(i + 3)];
+}
+
+/** Danh sách ca gần đây (như "Lịch sử kết quả" của GVĐM): bấm dòng để xem điểm. */
+export function DanhSachCa({ gvId }: { gvId: string }) {
+  const [ca, setCa] = useState<CaThi[]>();
+  const [loi, setLoi] = useState('');
+  const tai = useCallback(() => dsCa(gvId).then(setCa, (e) => setLoi(cauLoi(e, LOI_GV))), [gvId]);
   useEffect(() => {
     tai();
   }, [tai]);
 
-  const mo = async () => {
-    setDangMo(true);
-    setLoiMo('');
-    try {
-      setMoi(await moCa({ deId: chon.de, lopId: chon.lop, thoiLuongPhut: chon.phut, khoaSau: chon.khoaSau, soLanNghe: chon.soLanNghe, choXemDiem: chon.choXemDiem }));
-      tai();
-    } catch (e) {
-      setLoiMo(cauLoi(e, LOI_GV));
-    }
-    setDangMo(false);
-    setHoi(false);
-  };
-
-  const phutHopLe = chon.phut >= 5 && chon.phut <= 240;
-
   return (
-    <Grid container spacing={2}>
-      <Grid size={{ xs: 12, lg: 6 }}>
-        <Khoi to tieuDe="Mở ca thi">
-          <TrangThaiTai dangTai={!de && !loi} loi={loi} trong={(de?.length === 0 || lop?.length === 0) && 'Cần có ít nhất một đề và một lớp trước.'}>
-            <Stack spacing={2}>
-              <TextField select label="Đề" value={chon.de} onChange={(e) => setChon({ ...chon, de: e.target.value })}>
-                {de?.map((d) => <MenuItem key={d.id} value={d.id}>{d.ten}</MenuItem>)}
-              </TextField>
-              <TextField select label="Lớp" value={chon.lop} onChange={(e) => setChon({ ...chon, lop: e.target.value })}>
-                {lop?.map((l) => <MenuItem key={l.id} value={l.id}>{l.ten} ({l.soHs} em)</MenuItem>)}
-              </TextField>
-              <Stack direction="row" spacing={2}>
-                <TextField
-                  type="number"
-                  label="Thời gian (phút)"
-                  value={chon.phut}
-                  error={!phutHopLe}
-                  helperText={!phutHopLe ? 'Từ 5 đến 240 phút' : ' '}
-                  onChange={(e) => setChon({ ...chon, phut: Number(e.target.value) })}
-                  slotProps={{ htmlInput: { min: 5, max: 240 } }}
-                />
-                <TextField
-                  type="number"
-                  label="Số lần được nghe"
-                  value={chon.soLanNghe}
-                  helperText=" "
-                  onChange={(e) => setChon({ ...chon, soLanNghe: Math.max(0, Math.min(5, Number(e.target.value))) })}
-                  slotProps={{ htmlInput: { min: 0, max: 5 } }}
-                />
-              </Stack>
-              <Box>
-                <FormLabel component="legend" sx={{ mb: 1 }}>Học sinh rời màn hình</FormLabel>
-                <ToggleButtonGroup exclusive size="small" color="primary" value={chon.khoaSau} onChange={(_, v) => v !== null && setChon({ ...chon, khoaSau: v })}>
-                  <ToggleButton value={3}>Khoá sau 3 lần</ToggleButton>
-                  <ToggleButton value={5}>Khoá sau 5 lần</ToggleButton>
-                  <ToggleButton value={0}>Chỉ cảnh báo</ToggleButton>
-                </ToggleButtonGroup>
-              </Box>
-              <FormControlLabel
-                control={<Switch checked={chon.choXemDiem} onChange={(e) => setChon({ ...chon, choXemDiem: e.target.checked })} />}
-                label="Cho học sinh xem điểm sau khi nộp"
-              />
-              <Button size="large" variant="contained" disabled={!chon.de || !chon.lop || !phutHopLe} onClick={() => setHoi(true)}>
-                Mở ca thi
-              </Button>
-              {loiMo && <Alert severity="error">{loiMo}</Alert>}
-            </Stack>
-          </TrangThaiTai>
-          {moi && (
-            <Box sx={{ mt: 3, p: 3, textAlign: 'center', borderRadius: 3, color: '#fff', background: NEN_DAU }}>
-              <Typography sx={{ opacity: 0.9 }}>Mã phòng · học sinh vào trang {location.host}</Typography>
-              <Typography sx={{ fontSize: 56, fontWeight: 800, letterSpacing: 8, fontFamily: 'monospace' }}>{moi.maPhong}</Typography>
-              <Button variant="contained" color="inherit" sx={{ color: 'primary.dark' }} href={'#theo-doi/' + moi.caId}>
-                Mở theo dõi phòng thi
-              </Button>
-            </Box>
-          )}
-        </Khoi>
-      </Grid>
-      <Grid size={{ xs: 12, lg: 6 }}>
-        <Khoi tieuDe="Các ca gần đây">
-          <TrangThaiTai dangTai={!ca && !loi} trong={ca?.length === 0 && 'Chưa có ca nào.'}>
-            <List disablePadding>
-              {ca?.map((c) => (
-                <ListItem
+    <>
+      <DauTrang tieuDe="Ca thi và kết quả" phu="Ca đang mở có nút Theo dõi phòng thi. Bấm một dòng để xem điểm." />
+      <TrangThaiTai dangTai={!ca && !loi} loi={loi}>
+        {ca?.length === 0 ? (
+          <TrongRong
+            bieuTuong="📊"
+            tieuDe="Chưa có ca thi nào"
+            moTa='Vào Lớp học, bấm "Bắt đầu" trên thẻ lớp để mở ca đầu tiên.'
+            nut={<Button variant="contained" href="#lop" sx={{ background: NEN_DAU }}>Đến Lớp học</Button>}
+          />
+        ) : (
+          <Stack spacing={1.25}>
+            {ca?.map((c) => {
+              const [tenDe, tenLop] = tachTen(c.ten);
+              const mo = c.trangThai === 'mo';
+              return (
+                <Box
                   key={c.id}
-                  divider
-                  secondaryAction={
-                    <Stack direction="row" spacing={1}>
-                      <Button size="small" variant="outlined" href={'#theo-doi/' + c.id}>Theo dõi</Button>
-                      <Button size="small" variant="outlined" href={'#ket-qua/' + c.id}>Điểm</Button>
-                    </Stack>
-                  }
-                  sx={{ pr: 22 }}
+                  onClick={() => (location.hash = '#ket-qua/' + c.id)}
+                  sx={{
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { sm: 'center' },
+                    justifyContent: 'space-between',
+                    gap: 1.5,
+                    p: '0.85rem 1.1rem',
+                    bgcolor: '#fff',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(0,0,0,0.08)',
+                    cursor: 'pointer',
+                    transition: 'background .15s, border-color .15s',
+                    '&:hover': { bgcolor: '#f7f8fc', borderColor: 'rgba(102,126,234,0.35)' },
+                  }}
                 >
-                  <Chip size="small" color={c.trangThai === 'mo' ? 'success' : 'default'} label={c.trangThai === 'mo' ? 'Mở' : 'Xong'} sx={{ mr: 1.5 }} />
-                  <ListItemText primary={<b>{c.ten}</b>} secondary={`Mã phòng ${c.maPhong} · ${new Date(c.batDau).toLocaleString('vi-VN')}`} />
-                </ListItem>
-              ))}
-            </List>
-          </TrangThaiTai>
-        </Khoi>
-      </Grid>
-      {hoi && (
-        <HopXacNhan tieuDe="Mở ca thi?" nutDongY="Mở ca" dangLam={dangMo} onHuy={() => setHoi(false)} onDongY={mo}>
-          <Typography>
-            Đề sẽ được đóng băng: sửa đề gốc sau đó không làm đổi đề của ca này. Giờ bắt đầu tính từ bây giờ ({chon.phut} phút).
-          </Typography>
-        </HopXacNhan>
-      )}
-    </Grid>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 700 }}>
+                      <Box component="span" sx={{ color: '#4caf50' }}>{tenDe}</Box>
+                      {tenLop && <> — <Box component="span" sx={{ color: '#42a5f5' }}>{tenLop}</Box></>}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {new Date(c.batDau).toLocaleString('vi-VN')} · Mã phòng {c.maPhong} · {c.soCau} câu
+                    </Typography>
+                  </Box>
+                  <Stack direction="row" spacing={1} sx={{ flexShrink: 0, alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <Chip size="small" color={mo ? 'success' : 'default'} label={mo ? 'Đang mở' : 'Đã kết thúc'} />
+                    {mo && (
+                      <Button size="small" variant="contained" startIcon={<DesktopWindowsOutlined />} href={'#theo-doi/' + c.id} sx={{ background: NEN_DAU }}>
+                        Theo dõi
+                      </Button>
+                    )}
+                    <Button size="small" variant="outlined" startIcon={<Assessment />} href={'#ket-qua/' + c.id}>Xem điểm</Button>
+                  </Stack>
+                </Box>
+              );
+            })}
+          </Stack>
+        )}
+      </TrangThaiTai>
+    </>
   );
 }

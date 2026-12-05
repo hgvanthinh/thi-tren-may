@@ -17,7 +17,7 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
 ## Git
 - Không làm trên `main`, không push lên `main`. Dev làm trên nhánh của mình (ví dụ `thuan`), thầy Thịnh trên `thinh`.
 - Đầu phiên: `git switch <nhánh>` rồi `git pull origin main`.
-- Xong một việc: lint + test + build qua → commit → `git push origin <nhánh>` → mở Pull Request vào `main`:
+- Xong một việc: lint + test qua → commit → `git push origin <nhánh>` → mở Pull Request vào `main`:
   `gh pr view` xem đã có PR mở chưa; chưa có thì `gh pr create --base main --head <nhánh> --title … --body …`
   (body ghi đã làm gì, đã kiểm gì); đã có thì chỉ push, PR tự cập nhật. Đưa đường dẫn PR cho người dùng.
   GitHub tự chạy kiểm (`.github/workflows/kiem-tra.yml`, xem bằng `gh pr checks`); đỏ thì sửa.
@@ -45,7 +45,7 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
 | `npm install` rồi `npm run cai:ham` | lần đầu, hoặc khi `package.json` đổi |
 | `npm run lint` | trước mỗi commit (eslint + dependency-cruiser) |
 | `npm test` | trước mỗi commit |
-| `npm run build` | trước khi mở PR (tsc + vite + quét gói) |
+| `npm run build` | **KHÔNG chạy trên máy** (cả Claude Code). GitHub tự chạy build + quét gói khi mở PR (`kiem-tra.yml`); đỏ thì sửa |
 | `npm run build:ham` | khi sửa `functions/` hoặc mã hàm dùng chung |
 | `npm run test:gia-lap` | khi sửa `firestore.rules` (cần Java) |
 | `npm run dev` | xem trang với project thật (cần `.env.local`) |

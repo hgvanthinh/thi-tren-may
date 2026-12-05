@@ -24,19 +24,14 @@ export function BieuTuong({ ten }: { ten: keyof typeof NET | string }) {
   );
 }
 
-/** Thanh trên + dải màu nền như bản mẫu. */
+/** Thanh trên như Header của GVĐM (tên app chữ gradient, khẩu hiệu, viền dưới gradient) + dải màu nền. */
 export function ThanhTren({ phu, children }: { phu: string; children?: ReactNode }) {
   return (
     <>
       <div className="band" />
       <header className="top">
-        <div className="logo">
-          <BieuTuong ten="mon" />
-        </div>
-        <div className="brand">
-          <b>Thi trên máy</b>
-          <small>{phu}</small>
-        </div>
+        <b className="ten-app">Phòng Thi Đổi Mới</b>
+        <span className="khau-hieu">{phu}</span>
         <div style={{ marginLeft: 'auto' }} className="row">
           {children}
         </div>

@@ -1,50 +1,38 @@
 // Khung trang giáo viên (MUI, màu GVĐM): kiểm đăng nhập, thanh bên, điều hướng bằng #hash (không thêm thư viện router).
+// Bố cục theo trang Chấm bài trên giấy của GVĐM: đầu trang trắng, nền tối, thanh bên trắng có biểu tượng, khung nội dung trắng.
 import { useEffect, useState, type ReactNode } from 'react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import GlobalStyles from '@mui/material/GlobalStyles';
 import Alert from '@mui/material/Alert';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
 import CircularProgress from '@mui/material/CircularProgress';
-import Drawer from '@mui/material/Drawer';
-import IconButton from '@mui/material/IconButton';
-import List from '@mui/material/List';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
-import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
-import PlayCircleOutline from '@mui/icons-material/PlayCircleOutline';
-import DesktopWindowsOutlined from '@mui/icons-material/DesktopWindowsOutlined';
-import InsertChartOutlined from '@mui/icons-material/InsertChartOutlined';
-import MenuIcon from '@mui/icons-material/Menu';
 import Google from '@mui/icons-material/Google';
+import School from '@mui/icons-material/School';
 import { useGiaoVien, dangNhapGoogle, dangXuat } from '../../features/dang-nhap';
 import { daCauHinh } from '../../core/services/firebase';
 import { cauLoi } from '../../core/utils/loi';
-import { chuDe, NEN_DAU } from './chuDe';
+import { CAO_DAU, MAU, NEN_DAU, NEN_TOI, NEN_TRANG_CHU, chuDe } from './chuDe';
 import { LOI_GV, ThongBao } from './chung';
 import { TrangDe } from './de';
 import { TrangLop } from './lop';
-import { TrangCaThi } from './ca-thi';
+import { DanhSachCa } from './ca-thi';
 import { TrangTheoDoi } from './theo-doi';
 import { TrangKetQua } from './ket-qua';
 
+/** Mục thanh bên: [hash, biểu tượng, tên]. Lớp học đứng đầu: giáo viên bấm "Bắt đầu" trên thẻ lớp để mở ca thi. */
 const MUC = [
-  ['de', <AssignmentOutlined key="de" />, 'Đề kiểm tra'],
-  ['lop', <GroupsOutlined key="lop" />, 'Lớp và học sinh'],
-  ['ca-thi', <PlayCircleOutline key="ca" />, 'Mở ca thi'],
-  ['theo-doi', <DesktopWindowsOutlined key="td" />, 'Theo dõi phòng thi'],
-  ['ket-qua', <InsertChartOutlined key="kq" />, 'Kết quả và điểm'],
+  ['lop', '🏫', 'Lớp học'],
+  ['de', '📋', 'Đề kiểm tra'],
+  ['ket-qua', '📊', 'Ca thi và kết quả'],
 ] as const;
 
-const RONG_BEN = 248;
+/** Hash cũ hoặc trang con → mục sáng trên thanh bên. */
+const MUC_CUA: Record<string, string> = { 'ca-thi': 'lop', 'theo-doi': 'ket-qua' };
 
 function useHash(): [string, string | undefined] {
   const doc = () => location.hash.slice(1).split('/');
@@ -54,13 +42,29 @@ function useHash(): [string, string | undefined] {
     addEventListener('hashchange', doi);
     return () => removeEventListener('hashchange', doi);
   }, []);
-  return [h[0] || 'de', h[1]];
+  return [h[0] || 'lop', h[1]];
 }
+
+/** Khi in: ẩn trang, chỉ in hộp thoại đang mở (bảng mã cá nhân). */
+const IN_HOP_THOAI = (
+  <GlobalStyles
+    styles={{
+      '@media print': {
+        '#app': { display: 'none' },
+        '.MuiBackdrop-root, .MuiDialogActions-root': { display: 'none' },
+        '.MuiDialog-container': { position: 'static', height: 'auto', display: 'block' },
+        '.MuiDialog-paper': { boxShadow: 'none', maxHeight: 'none', margin: 0, maxWidth: 'none', width: '100%' },
+        '.MuiDialogContent-root, .MuiTableContainer-root': { overflow: 'visible', maxHeight: 'none' },
+      },
+    }}
+  />
+);
 
 export function GiaoVienApp() {
   return (
     <ThemeProvider theme={chuDe}>
       <CssBaseline />
+      {IN_HOP_THOAI}
       <NoiDung />
       <ThongBao />
     </ThemeProvider>
@@ -70,85 +74,224 @@ export function GiaoVienApp() {
 function NoiDung() {
   const gv = useGiaoVien();
   const [trang, thamSo] = useHash();
-  const rong = useMediaQuery(chuDe.breakpoints.up('md'));
-  const [moBen, setMoBen] = useState(false);
 
   if (!daCauHinh) return <ChuaCauHinh />;
   if (gv === undefined)
     return (
-      <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
-        <CircularProgress />
+      <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', background: NEN_TRANG_CHU }}>
+        <CircularProgress sx={{ color: '#fff' }} />
       </Box>
     );
   if (!gv) return <DangNhap />;
 
-  const ben = (
-    <Box sx={{ width: RONG_BEN }} role="navigation" aria-label="Mục của giáo viên">
-      <Toolbar />
-      <List sx={{ px: 1 }}>
-        {MUC.map(([k, ic, ten]) => (
-          <ListItemButton
-            key={k}
-            component="a"
-            href={'#' + k}
-            selected={k === trang}
-            aria-current={k === trang ? 'page' : undefined}
-            onClick={() => setMoBen(false)}
-            sx={{ borderRadius: 2, mb: 0.5, '&.Mui-selected': { bgcolor: 'rgba(102,126,234,.12)', color: 'primary.dark' } }}
-          >
-            <ListItemIcon sx={{ minWidth: 40, color: 'inherit' }}>{ic}</ListItemIcon>
-            <ListItemText primary={ten} />
-          </ListItemButton>
-        ))}
-      </List>
-    </Box>
-  );
+  const sang = MUC_CUA[trang] ?? trang;
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <AppBar position="fixed" elevation={0} sx={{ background: NEN_DAU, zIndex: (t) => t.zIndex.drawer + 1 }}>
-        <Toolbar>
-          {!rong && (
-            <IconButton color="inherit" edge="start" aria-label="Mở menu" onClick={() => setMoBen(true)} sx={{ mr: 1 }}>
-              <MenuIcon />
-            </IconButton>
-          )}
-          <Typography variant="h6" component="div" sx={{ fontWeight: 700, flexGrow: 1 }}>
-            Thi trên máy
-            <Typography component="span" sx={{ ml: 1.5, opacity: 0.85, display: { xs: 'none', sm: 'inline' } }}>
-              · Kiểm tra định kì trong phòng máy
-            </Typography>
-          </Typography>
-          <Typography sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>{gv.ten}</Typography>
-          <Button color="inherit" variant="outlined" size="small" onClick={() => dangXuat()}>Đăng xuất</Button>
-        </Toolbar>
-      </AppBar>
-      <Drawer
-        variant={rong ? 'permanent' : 'temporary'}
-        open={rong || moBen}
-        onClose={() => setMoBen(false)}
-        sx={{ width: RONG_BEN, flexShrink: 0, '& .MuiDrawer-paper': { width: RONG_BEN, boxSizing: 'border-box', borderRight: '1px solid', borderColor: 'divider' } }}
-      >
-        {ben}
-      </Drawer>
-      <Box component="main" sx={{ flexGrow: 1, p: { xs: 1.5, md: 3 }, minWidth: 0 }}>
-        <Toolbar />
-        {trang === 'de' && <TrangDe gvId={gv.id} />}
-        {trang === 'lop' && <TrangLop gvId={gv.id} />}
-        {trang === 'ca-thi' && <TrangCaThi gvId={gv.id} />}
-        {trang === 'theo-doi' && <TrangTheoDoi gvId={gv.id} caId={thamSo} />}
-        {trang === 'ket-qua' && <TrangKetQua gvId={gv.id} caId={thamSo} />}
+    <Box sx={{ minHeight: '100vh', background: NEN_TOI, pt: `${CAO_DAU}px` }}>
+      <DauTrang>
+        <Typography sx={{ mr: 2, display: { xs: 'none', md: 'block' }, color: '#5a6c7d', fontWeight: 600 }}>{gv.ten}</Typography>
+        <Button variant="outlined" size="small" onClick={() => dangXuat()}>Đăng xuất</Button>
+      </DauTrang>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, maxWidth: 1600, mx: 'auto', minHeight: `calc(100vh - ${CAO_DAU}px)` }}>
+        <ThanhBen sang={sang} />
+        <Box component="main" sx={{ flex: 1, minWidth: 0, bgcolor: 'rgba(255,255,255,0.98)', p: { xs: 2, md: 4 } }}>
+          {trang === 'de' && <TrangDe gvId={gv.id} />}
+          {(trang === 'lop' || trang === 'ca-thi') && <TrangLop gvId={gv.id} />}
+          {trang === 'theo-doi' && (thamSo ? <TrangTheoDoi gvId={gv.id} caId={thamSo} /> : <DanhSachCa gvId={gv.id} />)}
+          {trang === 'ket-qua' && (thamSo ? <TrangKetQua gvId={gv.id} caId={thamSo} /> : <DanhSachCa gvId={gv.id} />)}
+        </Box>
       </Box>
     </Box>
   );
 }
 
-function KhungGiua({ children }: { children: ReactNode }) {
+/** Thanh bên như FeatureSidebar của GVĐM: tên app, các mục có biểu tượng, mục đang mở tô màu GVĐM. */
+function ThanhBen({ sang }: { sang: string }) {
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: NEN_DAU, p: 2 }}>
-      <Card sx={{ maxWidth: 420, width: '100%', borderRadius: 4 }} variant="elevation" elevation={8}>
-        <CardContent sx={{ p: 4 }}>{children}</CardContent>
-      </Card>
+    <Box
+      component="nav"
+      aria-label="Mục của giáo viên"
+      sx={{
+        width: { md: 280 },
+        flexShrink: 0,
+        bgcolor: 'rgba(255,255,255,0.95)',
+        boxShadow: '2px 0 10px rgba(0,0,0,0.1)',
+        p: { xs: 1.5, md: '2rem 1rem' },
+        position: { md: 'sticky' },
+        top: { md: CAO_DAU },
+        alignSelf: { md: 'flex-start' },
+        maxHeight: { md: `calc(100vh - ${CAO_DAU}px)` },
+        overflowY: { md: 'auto' },
+      }}
+    >
+      <Typography component="h2" sx={{ display: { xs: 'none', md: 'block' }, textAlign: 'center', fontSize: '1.25rem', fontWeight: 700, color: '#1f2937', mb: 1.5 }}>
+        Phòng Thi Đổi Mới
+      </Typography>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column' }, gap: 1, flexWrap: 'wrap', mb: { md: 1.5 } }}>
+        {MUC.map(([k, ic, ten]) => {
+          const dangMo = k === sang;
+          return (
+            <Box
+              key={k}
+              component="a"
+              href={'#' + k}
+              aria-current={dangMo ? 'page' : undefined}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                minHeight: 44,
+                px: 2,
+                py: 1.25,
+                flex: { xs: '1 1 auto', md: 'none' },
+                borderRadius: '8px',
+                textDecoration: 'none',
+                fontSize: '0.95rem',
+                fontWeight: dangMo ? 600 : 500,
+                color: dangMo ? '#fff' : '#374151',
+                background: dangMo ? NEN_DAU : '#f8f9fa',
+                transition: 'all .2s',
+                '&:hover': dangMo ? undefined : { background: '#e9ecef', transform: 'translateX(3px)' },
+              }}
+            >
+              <Box component="span" sx={{ fontSize: '1.2rem' }} aria-hidden>{ic}</Box>
+              <span>{ten}</span>
+            </Box>
+          );
+        })}
+      </Box>
+      <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+        <GhiChuHocSinh />
+      </Box>
+    </Box>
+  );
+}
+
+/** Đầu trang trắng như Header của GVĐM: tên app chữ gradient, khẩu hiệu, viền dưới gradient. */
+function DauTrang({ children }: { children?: ReactNode }) {
+  return (
+    <AppBar
+      position="fixed"
+      elevation={0}
+      sx={{
+        bgcolor: 'rgba(255,255,255,0.98)',
+        color: 'text.primary',
+        boxShadow: '0 2px 10px rgba(0,0,0,0.08)',
+        borderBottom: '3px solid transparent',
+        borderImage: `linear-gradient(90deg, ${MAU.chinh}, ${MAU.dam}, #f093fb) 1`,
+      }}
+    >
+      <Toolbar sx={{ minHeight: { xs: CAO_DAU - 3 }, maxWidth: 1600, width: '100%', mx: 'auto' }}>
+        <Typography
+          component="div"
+          sx={{ fontWeight: 800, fontSize: '1.3rem', background: NEN_DAU, backgroundClip: 'text', WebkitBackgroundClip: 'text', color: 'transparent' }}
+        >
+          Phòng Thi Đổi Mới
+        </Typography>
+        <Typography sx={{ ml: 1.5, pl: 1.5, borderLeft: '2px solid #e0e0e0', fontWeight: 600, color: '#7f8c8d', display: { xs: 'none', sm: 'block' }, flexGrow: 1 }}>
+          Kiểm tra định kì trong phòng máy
+        </Typography>
+        <Box sx={{ flexGrow: { xs: 1, sm: 0 } }} />
+        {children}
+      </Toolbar>
+    </AppBar>
+  );
+}
+
+function GhiChuHocSinh() {
+  return (
+    <Box sx={{ p: '10px 14px', bgcolor: '#f5f5f5', borderRadius: '6px', borderLeft: '3px solid', borderLeftColor: MAU.chinh, fontSize: '0.85rem', color: '#555' }}>
+      🖥️ Học sinh không cần tài khoản: mở trang <b>{location.host}</b> rồi nhập mã phòng.
+    </Box>
+  );
+}
+
+/** Khung trắng như thẻ trên trang chủ GVĐM, vạch gradient ở mép trên. */
+function TheTrang({ children }: { children: ReactNode }) {
+  return (
+    <Box
+      sx={{
+        position: 'relative',
+        overflow: 'hidden',
+        bgcolor: 'rgba(255,255,255,0.98)',
+        borderRadius: '16px',
+        border: '3px solid rgba(255,255,255,0.5)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
+        p: { xs: 2, md: 2.5 },
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 4,
+          background: `linear-gradient(90deg, ${MAU.chinh}, ${MAU.dam}, #f093fb)`,
+        },
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+/** Trang chưa đăng nhập: nền tím như trang chủ GVĐM, tiêu đề trắng, thẻ trắng. */
+function TrangNen({ children }: { children: ReactNode }) {
+  return (
+    <Box sx={{ minHeight: '100vh', background: NEN_TRANG_CHU, pt: `${CAO_DAU}px`, display: 'flex', flexDirection: 'column' }}>
+      <DauTrang>
+        <Button component="a" href="/" variant="outlined" size="small" sx={{ bgcolor: '#fff' }}>
+          Học sinh vào thi
+        </Button>
+      </DauTrang>
+      <Box component="main" sx={{ flex: 1, width: '100%', maxWidth: 1200, mx: 'auto', px: 2.5, py: { xs: 3, md: 5 } }}>
+        {children}
+      </Box>
+      <Box component="footer" sx={{ textAlign: 'center', color: 'rgba(255,255,255,0.85)', borderTop: '1px solid rgba(255,255,255,0.2)', py: 3, px: 2, fontSize: '0.9rem', fontWeight: 500 }}>
+        Phòng Thi Đổi Mới · ứng dụng đi cùng{' '}
+        <Box component="a" href="https://giaoviendoimoi.com" target="_blank" rel="noopener noreferrer" sx={{ color: '#fff', fontWeight: 700 }}>
+          Giáo viên Đổi mới
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+/** Bốn bước dùng app, cũng là bốn mục của trang giáo viên: [biểu tượng, tên, mô tả]. */
+const BUOC = [
+  ['🏫', 'Tạo lớp', 'Dán danh sách từ Excel (Mã HS, Họ tên). App sinh mã cá nhân 4 số để in phát cho học sinh.'],
+  ['📋', 'Chuẩn bị đề', 'Trắc nghiệm, đúng/sai, trả lời ngắn. Xem trước đúng như học sinh sẽ thấy.'],
+  ['🖥️', 'Bắt đầu và theo dõi', 'Bấm Bắt đầu, đọc mã phòng. Sơ đồ phòng máy cho biết em nào đang làm, đã nộp, mất kết nối.'],
+  ['📊', 'Có điểm ngay', 'Bài được chấm khi nộp, điểm thang 10. Câu trả lời ngắn viết khác đáp án thì giáo viên duyệt.'],
+] as const;
+
+/** Các bước dạng dòng thời gian, chữ trắng thẳng trên nền tím (không đóng khung, để khung đăng nhập nổi bật). */
+function CacBuoc() {
+  return (
+    <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+      {BUOC.map(([ic, ten, moTa], i) => (
+        <Box
+          component="li"
+          key={ten}
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            gap: 2,
+            pb: i < BUOC.length - 1 ? 3 : 0,
+            // Đường nối từ vòng số này xuống vòng số sau.
+            '&:not(:last-of-type)::before': { content: '""', position: 'absolute', left: 19, top: 44, bottom: 4, width: 2, borderRadius: 1, bgcolor: 'rgba(255,255,255,0.4)' },
+          }}
+        >
+          <Box aria-hidden sx={{ width: 40, height: 40, flexShrink: 0, borderRadius: '50%', bgcolor: '#fff', color: MAU.dam, display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: '1.1rem', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
+            {i + 1}
+          </Box>
+          <Box sx={{ pt: 0.75 }}>
+            <Typography component="h3" sx={{ color: '#fff', fontWeight: 800, fontSize: '1.15rem', lineHeight: 1.3, textShadow: '0 2px 10px rgba(0,0,0,0.15)' }}>
+              <span aria-hidden>{ic}</span> {ten}
+            </Typography>
+            <Typography sx={{ color: 'rgba(255,255,255,0.92)', fontSize: '0.95rem', lineHeight: 1.55, mt: 0.5 }}>{moTa}</Typography>
+          </Box>
+        </Box>
+      ))}
     </Box>
   );
 }
@@ -157,42 +300,94 @@ function DangNhap() {
   const [dangVao, setDangVao] = useState(false);
   const [loi, setLoi] = useState('');
   return (
-    <KhungGiua>
-      <Typography variant="h1" gutterBottom>Thi trên máy</Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Đăng nhập bằng tài khoản Google. Không cần đăng ký riêng.
-      </Typography>
-      <Button
-        fullWidth
-        size="large"
-        variant="contained"
-        startIcon={dangVao ? <CircularProgress size={18} color="inherit" /> : <Google />}
-        disabled={dangVao}
-        onClick={async () => {
-          setDangVao(true);
-          setLoi('');
-          try {
-            await dangNhapGoogle();
-          } catch (e) {
-            setLoi(cauLoi(e, LOI_GV));
-            setDangVao(false);
-          }
+    <TrangNen>
+      <Box
+        sx={{
+          display: 'grid',
+          columnGap: 7,
+          rowGap: { xs: 3, md: 4 },
+          gridTemplateColumns: { xs: 'minmax(0,1fr)', md: 'minmax(0,1fr) 460px' },
+          gridTemplateAreas: { xs: '"tieu-de" "dang-nhap" "cac-buoc"', md: '"tieu-de dang-nhap" "cac-buoc dang-nhap"' },
         }}
       >
-        {dangVao ? 'Đang đăng nhập…' : 'Đăng nhập với Google'}
-      </Button>
-      {loi && <Alert severity="error" sx={{ mt: 2 }}>{loi}</Alert>}
-    </KhungGiua>
+        <Box sx={{ gridArea: 'tieu-de', alignSelf: 'end', textAlign: { xs: 'center', md: 'left' } }}>
+          <Typography component="h1" sx={{ color: '#fff', fontWeight: 900, fontSize: { xs: '1.9rem', md: '2.6rem' }, lineHeight: 1.2, textShadow: '0 4px 30px rgba(0,0,0,0.3)' }}>
+            Kiểm tra định kì ngay trong phòng máy
+          </Typography>
+          <Typography sx={{ color: 'rgba(255,255,255,0.95)', fontWeight: 600, fontSize: { xs: '1rem', md: '1.15rem' }, mt: 1.5, textShadow: '0 2px 15px rgba(0,0,0,0.2)' }}>
+            Tạo lớp, chọn đề, bấm Bắt đầu: học sinh làm bài trên máy, nộp xong là có điểm.
+          </Typography>
+        </Box>
+        <Box sx={{ gridArea: 'dang-nhap', alignSelf: 'center' }}>
+          <TheTrang>
+            <Box sx={{ p: { xs: 1, md: 2 }, textAlign: 'center' }}>
+              <Box aria-hidden sx={{ width: 76, height: 76, mx: 'auto', mb: 2, borderRadius: '20px', background: NEN_DAU, display: 'grid', placeItems: 'center', fontSize: '2.4rem', boxShadow: '0 8px 20px rgba(102,126,234,0.4)' }}>
+                <School sx={{ fontSize: 44, color: '#fff' }} />
+              </Box>
+              <Typography
+                component="h2"
+                sx={{ display: 'inline-block', fontSize: { xs: '1.8rem', md: '2.1rem' }, fontWeight: 900, lineHeight: 1.2, background: NEN_DAU, backgroundClip: 'text', WebkitBackgroundClip: 'text', color: 'transparent' }}
+              >
+                Đăng nhập
+              </Typography>
+              <Typography color="text.secondary" sx={{ mt: 1, mb: 3.5, fontSize: '1.05rem' }}>
+                Dành cho giáo viên. Dùng tài khoản Google, không cần đăng ký, không mật khẩu riêng.
+              </Typography>
+              <Button
+                fullWidth
+                size="large"
+                variant="contained"
+                startIcon={dangVao ? <CircularProgress size={24} color="inherit" /> : <Google />}
+                disabled={dangVao}
+                sx={{
+                  minHeight: 60,
+                  fontSize: '1.15rem',
+                  fontWeight: 700,
+                  borderRadius: '14px',
+                  background: NEN_DAU,
+                  boxShadow: '0 6px 18px rgba(102,126,234,0.4)',
+                  '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: 26 },
+                  '&:hover': { boxShadow: '0 8px 22px rgba(102,126,234,0.5)' },
+                }}
+                onClick={async () => {
+                  setDangVao(true);
+                  setLoi('');
+                  try {
+                    await dangNhapGoogle();
+                  } catch (e) {
+                    setLoi(cauLoi(e, LOI_GV));
+                    setDangVao(false);
+                  }
+                }}
+              >
+                {dangVao ? 'Đang đăng nhập…' : 'Đăng nhập với Google'}
+              </Button>
+              {loi && <Alert severity="error" sx={{ mt: 2, textAlign: 'left' }}>{loi}</Alert>}
+              <Box sx={{ mt: 3.5, textAlign: 'left' }}>
+                <GhiChuHocSinh />
+              </Box>
+            </Box>
+          </TheTrang>
+        </Box>
+        <Box sx={{ gridArea: 'cac-buoc', alignSelf: 'start' }}>
+          <CacBuoc />
+        </Box>
+      </Box>
+    </TrangNen>
   );
 }
 
 function ChuaCauHinh() {
   return (
-    <KhungGiua>
-      <Typography variant="h1" gutterBottom>Chưa nối máy chủ</Typography>
-      <Typography>
-        Tạo tệp <code>.env.local</code> theo <code>.env.example</code> (cấu hình web của project Firebase Thi trên máy), rồi chạy lại.
-      </Typography>
-    </KhungGiua>
+    <TrangNen>
+      <Box sx={{ maxWidth: 480, mx: 'auto' }}>
+        <TheTrang>
+          <Typography variant="h1" gutterBottom>Chưa nối máy chủ</Typography>
+          <Typography>
+            Tạo tệp <code>.env.local</code> theo <code>.env.example</code> (cấu hình web của project Firebase Thi trên máy), rồi chạy lại.
+          </Typography>
+        </TheTrang>
+      </Box>
+    </TrangNen>
   );
 }

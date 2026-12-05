@@ -38,9 +38,13 @@ export function HocSinhApp() {
     setMan({ m: 'xong', bn, hoTen });
   };
 
+  // Ngoài giờ làm bài: nền tím như trang chủ GVĐM. Đang làm bài: nền nhạt cho dễ đọc, không có đường ra trang khác.
+  const dangLam = man.m === 'lam';
   return (
-    <div className="mode-hs">
-      <ThanhTren phu="Học sinh · làm bài kiểm tra" />
+    <div className={'mode-hs' + (dangLam ? '' : ' nen')}>
+      <ThanhTren phu="Kiểm tra định kì trong phòng máy">
+        {!dangLam && <a className="navbtn" href="/gv/">Trang giáo viên</a>}
+      </ThanhTren>
       <main className="stu">
         {!daCauHinhMayChu && <p className="err">Trang thi chưa nối máy chủ.</p>}
         {man.m === 'tai' && <p className="sub">Đang mở…</p>}
@@ -53,6 +57,7 @@ export function HocSinhApp() {
         )}
         {man.m === 'xong' && <BienNhanBai bn={man.bn} hoTen={man.hoTen} onMoi={() => setMan({ m: 'vao' })} />}
       </main>
+      {!dangLam && <footer className="chan">Phòng Thi Đổi Mới · ứng dụng đi cùng Giáo viên Đổi mới</footer>}
       <Toast />
     </div>
   );
