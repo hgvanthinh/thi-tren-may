@@ -181,6 +181,7 @@ function ThanhBen({ sang }: { sang: string }) {
       </Box>
       <Box sx={{ display: { xs: 'none', md: 'block' } }}>
         <GhiChuHocSinh />
+        <ThongBaoMienPhi />
       </Box>
     </Box>
   );
@@ -221,6 +222,22 @@ function GhiChuHocSinh() {
   return (
     <Box sx={{ p: '10px 14px', bgcolor: '#f5f5f5', borderRadius: '6px', borderLeft: '3px solid', borderLeftColor: MAU.chinh, fontSize: '0.85rem', color: '#555' }}>
       🖥️ Học sinh không cần tài khoản: mở trang <b>{location.host}/hs</b> rồi nhập mã phòng.
+    </Box>
+  );
+}
+
+/** Thông báo nổi bật cuối thanh bên: miễn phí, đang hoàn thiện, người liên hệ. */
+function ThongBaoMienPhi() {
+  return (
+    <Box sx={{ mt: 2, p: 2, borderRadius: '12px', background: NEN_DAU, color: '#fff', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
+      <Typography sx={{ fontSize: '1.15rem', fontWeight: 800, mb: 1 }}>🎁 Hoàn toàn miễn phí</Typography>
+      <Typography sx={{ fontSize: '0.95rem', fontWeight: 500, mb: 1.5 }}>
+        Sản phẩm đang trong quá trình hoàn thiện. Có vấn đề gì, xin liên hệ quản lý trang:
+      </Typography>
+      <Typography sx={{ fontSize: '1.05rem', fontWeight: 700 }}>Thầy Ma Văn Thuận</Typography>
+      <Box component="a" href="tel:0395260242" sx={{ display: 'inline-block', mt: 0.5, fontSize: '1.35rem', fontWeight: 800, color: '#fff', letterSpacing: '0.5px' }}>
+        📞 0395 260 242
+      </Box>
     </Box>
   );
 }
