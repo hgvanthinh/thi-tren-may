@@ -29,7 +29,7 @@ import { DauTrang, HopXacNhan, LOI_GV, LUOI_THE, The, TrangThaiTai, TrongRong, b
 import { MAU, NEN_DAU, NEN_NUT_XANH } from '../chuDe';
 import { HopBatDau } from '../ca-thi';
 
-const LOP_GIA = ['STT\tMã HS\tHọ và tên', '1\tHSGIA001\tNguyễn Văn An', '2\tHSGIA002\tTrần Thị Bình', '3\tHSGIA003\tLò Văn Chung', '4\tHSGIA004\tGiàng Thị Dung', '5\tHSGIA005\tMa Văn Em'].join('\n');
+const LOP_GIA = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lò Văn Chung', 'Giàng Thị Dung', 'Ma Văn Em'].join('\n');
 
 export function TrangLop({ gvId }: { gvId: string }) {
   const [ds, setDs] = useState<Lop[]>();
@@ -52,12 +52,12 @@ export function TrangLop({ gvId }: { gvId: string }) {
     <>
       <DauTrang
         tieuDe="Lớp học"
-        phu={<>Bấm <b>Bắt đầu</b> trên thẻ lớp để mở ca thi. Chỉ lưu Mã HS, Họ tên và mã cá nhân 4 số; dùng tên giả khi thử.</>}
+        phu={<>Bấm <b>Bắt đầu</b> trên thẻ lớp để mở ca thi. Chỉ lưu số báo danh và họ tên; dùng tên giả khi thử.</>}
         nut={nutTao('Tạo lớp mới')}
       />
       <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
         {ds?.length === 0 ? (
-          <TrongRong bieuTuong="🏫" tieuDe="Chưa có lớp nào" moTa="Tạo lớp bằng cách dán danh sách từ Excel (Mã HS, Họ tên)." nut={nutTao('Tạo lớp đầu tiên')} />
+          <TrongRong bieuTuong="🏫" tieuDe="Chưa có lớp nào" moTa="Tạo lớp bằng cách dán danh sách họ tên từ Excel; app tự đánh số báo danh." nut={nutTao('Tạo lớp đầu tiên')} />
         ) : (
           <Box sx={LUOI_THE}>
             {ds?.map((l) => (
@@ -72,7 +72,7 @@ export function TrangLop({ gvId }: { gvId: string }) {
                 nutPhu={
                   <>
                     <Button size="small" startIcon={<Badge />} onClick={() => setXemMa(l)} sx={{ color: '#2e7d32', fontSize: '0.8rem' }}>
-                      Mã cá nhân
+                      Số báo danh
                     </Button>
                     <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={() => setXoa(l)} sx={{ fontSize: '0.8rem', ml: 'auto' }}>
                       Xoá
@@ -133,7 +133,7 @@ function HopXoaLop({ gvId, lop, onDong, onXong }: { gvId: string; lop: Lop; onDo
       }}
     >
       <Typography>
-        Xoá hẳn lớp cùng {lop.soHs} học sinh, mã cá nhân, và mọi ca thi, bài làm, bảng điểm của lớp. Không lấy lại được. Lớp còn ca đang mở thì phải kết thúc ca trước.
+        Xoá hẳn lớp cùng {lop.soHs} học sinh và mọi ca thi, bài làm, bảng điểm của lớp. Không lấy lại được. Lớp còn ca đang mở thì phải kết thúc ca trước.
       </Typography>
       {soCa !== undefined && soCa > 0 && (
         <Alert severity="warning" sx={{ mt: 2 }}>
@@ -168,14 +168,14 @@ function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onX
             <TextField label="Năm học" value={namHoc} onChange={(e) => setNamHoc(e.target.value)} placeholder="2026-2027" error={!namHocDung} />
           </Stack>
           <TextField
-            label="Danh sách (dán từ Excel: Mã HS, Họ tên)"
+            label="Danh sách họ tên (dán từ Excel)"
             value={chu}
             onChange={(e) => setChu(e.target.value)}
-            placeholder={'HS001\tNguyễn Văn An'}
+            placeholder={'Nguyễn Văn An\nTrần Thị Bình\n(hoặc: SBD ⇥ Họ tên)'}
             multiline
             minRows={6}
             maxRows={14}
-            helperText={`${doc.hocSinh.length} học sinh · tối đa ${LOP_TOI_DA}`}
+            helperText={`${doc.hocSinh.length} học sinh · tối đa ${LOP_TOI_DA} · số báo danh tự đánh 01, 02, … theo thứ tự (hoặc dán kèm cột SBD)`}
           />
           {quaNhieu && <Alert severity="warning">Một lớp tối đa {LOP_TOI_DA} học sinh.</Alert>}
           {doc.loi.map((l) => (
@@ -215,14 +215,14 @@ function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onX
             }
           }}
         >
-          <Typography>App sẽ sinh mã cá nhân 4 số cho từng em. Xem và in mã ở nút "Mã cá nhân" trên thẻ lớp.</Typography>
+          <Typography>Mỗi em có một số báo danh riêng trong lớp. Xem và in danh sách ở nút "Số báo danh" trên thẻ lớp.</Typography>
         </HopXacNhan>
       )}
     </Dialog>
   );
 }
 
-/** Bảng mã cá nhân để phát cho học sinh; nút In chỉ in hộp này (xem IN_HOP_THOAI ở khung trang). */
+/** Bảng số báo danh để phát cho học sinh; nút In chỉ in hộp này (xem IN_HOP_THOAI ở khung trang). */
 function HopMaCaNhan({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDong(): void }) {
   const [hs, setHs] = useState<HocSinh[]>();
   const [loi, setLoi] = useState('');
@@ -232,24 +232,22 @@ function HopMaCaNhan({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDong(): 
 
   return (
     <Dialog open onClose={onDong} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ fontWeight: 700, color: MAU.chinh }}>Lớp {lop.ten}: mã cá nhân để phát cho học sinh</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 700, color: MAU.chinh }}>Lớp {lop.ten}: số báo danh để phát cho học sinh</DialogTitle>
       <DialogContent dividers>
         <TrangThaiTai dangTai={!hs && !loi} loi={loi}>
           <TableContainer sx={{ maxHeight: 480 }}>
             <Table size="small" stickyHeader>
               <TableHead>
                 <TableRow>
-                  <TableCell>Mã HS</TableCell>
+                  <TableCell>Số báo danh</TableCell>
                   <TableCell>Họ và tên</TableCell>
-                  <TableCell align="right">Mã cá nhân</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {hs?.map((h) => (
                   <TableRow key={h.id}>
-                    <TableCell>{h.maHs}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700 }}>{h.maHs}</TableCell>
                     <TableCell>{h.hoTen}</TableCell>
-                    <TableCell align="right" sx={{ fontFamily: 'monospace', fontWeight: 700 }}>{h.maCaNhan}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -25,6 +25,7 @@ import DesktopWindowsOutlined from '@mui/icons-material/DesktopWindowsOutlined';
 import StopCircleOutlined from '@mui/icons-material/StopCircleOutlined';
 import { AN_HAN_NOP_PHUT } from '../../../core/constants/hangSo';
 import { cauLoi } from '../../../core/utils/loi';
+import { choPhepHienDiem, deCoNghe } from '../../../core/utils/tinhChatDe';
 import { dsDe, type DeCuaToi } from '../../../features/kho-de';
 import type { Lop } from '../../../features/lop-hoc';
 import { dsCa, ketThucCa, moCa, type CaThi } from '../../../features/ca-thi';
@@ -69,12 +70,15 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
   }, [gvId]);
 
   const phutHopLe = cd.phut >= 5 && cd.phut <= 240;
+  const deChon = de?.find((d) => d.id === deId);
+  const coNghe = !deChon || deCoNghe(deChon.noiDung.nhom);
+  const hienDiemDuoc = !deChon || choPhepHienDiem(deChon.noiDung.nhom.flatMap((n) => n.cau.map((c) => c.type)));
 
   const batDau = async () => {
     setDangMo(true);
     setLoiMo('');
     try {
-      const r = await moCa({ deId, lopId: lop.id, thoiLuongPhut: cd.phut, khoaSau: cd.khoaSau, soLanNghe: cd.soLanNghe, choXemDiem: cd.choXemDiem });
+      const r = await moCa({ deId, lopId: lop.id, thoiLuongPhut: cd.phut, khoaSau: cd.khoaSau, soLanNghe: coNghe ? cd.soLanNghe : 0, choXemDiem: cd.choXemDiem && hienDiemDuoc });
       localStorage.setItem(NHO_DE, deId);
       localStorage.setItem(NHO_CAI_DAT, JSON.stringify(cd));
       baoNhanh(`Đã mở ca · mã phòng ${r.maPhong}`);
@@ -133,14 +137,16 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
             onChange={(e) => setCd({ ...cd, phut: Number(e.target.value) })}
             slotProps={{ htmlInput: { min: 5, max: 240 } }}
           />
-          <TextField
-            type="number"
-            label="Số lần được nghe"
-            value={cd.soLanNghe}
-            helperText=" "
-            onChange={(e) => setCd({ ...cd, soLanNghe: Math.max(0, Math.min(5, Number(e.target.value))) })}
-            slotProps={{ htmlInput: { min: 0, max: 5 } }}
-          />
+          {coNghe && (
+            <TextField
+              type="number"
+              label="Số lần được nghe"
+              value={cd.soLanNghe}
+              helperText=" "
+              onChange={(e) => setCd({ ...cd, soLanNghe: Math.max(0, Math.min(5, Number(e.target.value))) })}
+              slotProps={{ htmlInput: { min: 0, max: 5 } }}
+            />
+          )}
         </Stack>
         <FormLabel component="legend" sx={{ mb: 1 }}>Học sinh rời màn hình</FormLabel>
         <ToggleButtonGroup exclusive size="small" color="primary" value={cd.khoaSau} onChange={(_, v) => v !== null && setCd({ ...cd, khoaSau: v })} sx={{ flexWrap: 'wrap' }}>
@@ -148,12 +154,22 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
           <ToggleButton value={5}>Khoá sau 5 lần</ToggleButton>
           <ToggleButton value={0}>Chỉ cảnh báo</ToggleButton>
         </ToggleButtonGroup>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {cd.khoaSau
+            ? `Mỗi lần rời màn hình (đổi tab, đổi cửa sổ, thoát toàn màn hình) được ghi lại và thầy cô thấy ngay. Rời ${cd.khoaSau} lần thì bài bị khoá: học sinh không làm tiếp được cho đến khi thầy cô mở khoá. Bài đã làm vẫn giữ nguyên.`
+            : 'Mỗi lần rời màn hình được ghi lại và thầy cô thấy số lần; học sinh nhận cảnh báo nhưng bài không bị khoá.'}
+        </Typography>
         <Box>
           <FormControlLabel
             sx={{ mt: 1 }}
-            control={<Switch checked={cd.choXemDiem} onChange={(e) => setCd({ ...cd, choXemDiem: e.target.checked })} />}
+            control={<Switch checked={cd.choXemDiem && hienDiemDuoc} disabled={!hienDiemDuoc} onChange={(e) => setCd({ ...cd, choXemDiem: e.target.checked })} />}
             label="Cho học sinh xem điểm sau khi nộp"
           />
+          {!hienDiemDuoc && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 1 }}>
+              Chỉ dùng được với đề toàn trắc nghiệm và đúng/sai. Đề có câu trả lời ngắn thì điểm có thể đổi sau khi thầy cô thêm cách viết chấp nhận.
+            </Typography>
+          )}
         </Box>
         <Alert severity="info" sx={{ mt: 2 }}>
           Bấm <b>Bắt đầu thi</b>: đề được đóng băng (sửa đề gốc sau đó không đổi đề của ca này), giờ làm bài tính từ lúc bấm ({cd.phut} phút).

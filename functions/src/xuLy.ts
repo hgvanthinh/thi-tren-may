@@ -3,7 +3,7 @@
 // trong giao dịch. Quy tắc giữ đúng bản SQL của vòng 001 (ARCHITECTURE 7.2–7.4, 8).
 import type { BaiLamDoc, CaThiDoc, HocSinhDoc, LoaiSuKien } from '../../src/core/types/firestore';
 import type { DapAnCau, TraLoiCau } from '../../src/core/types/deThi';
-import type { BienNhan, DanhSachPhong, KetQuaLuu, MoCaVao } from '../../src/core/types/api';
+import type { BienNhan, KetQuaLuu, KetQuaSbd, MoCaVao } from '../../src/core/types/api';
 import {
   AN_HAN_NOP_PHUT, CAU_TOI_DA_BYTE, GOI_TOI_DA_BYTE, GOI_TOI_DA_CAU, LUU_MOI_GIAY, SO_LAN_SAI_MA, SU_VIEC_TOI_DA,
 } from '../../src/core/constants/hangSo';
@@ -34,18 +34,13 @@ export function kiemXoaLop(dsCa: Pick<CaThiDoc, 'trangThai' | 'hanNop'>[], bayGi
   if (dsCa.some((c) => c.trangThai === 'mo' && bayGio <= c.hanNop + AN_HAN_MS)) throw loi('CA_DANG_MO');
 }
 
-/** Danh sách tên cho màn chọn tên: chỉ họ tên + cờ "đang thi ở máy khác" (không mã HS, không mã cá nhân). */
-export function dsPhong(ca: CaThiDoc, hocSinh: { id: string; hoTen: string }[], bai: Pick<BaiLamDoc, 'hsId' | 'may' | 'trangThai'>[]): DanhSachPhong {
-  const theoHs = new Map(bai.map((b) => [b.hsId, b]));
+/** Trả cho màn xác nhận: đúng một họ tên (của số báo danh vừa nhập) + cờ "đang thi ở máy khác". Không trả mã HS hay id. */
+export function ketQuaSbd(ca: CaThiDoc, hoTen: string, bai: Pick<BaiLamDoc, 'may' | 'trangThai'> | undefined): KetQuaSbd {
   return {
     tenCa: ca.ten,
     thoiLuongPhut: ca.thoiLuongPhut,
-    hocSinh: hocSinh
-      .map((h) => {
-        const b = theoHs.get(h.id);
-        return { id: h.id, hoTen: h.hoTen, dangThi: !!b?.may && ['dang_lam', 'khoa', 'da_nop'].includes(b.trangThai) };
-      })
-      .sort((a, b) => a.hoTen.localeCompare(b.hoTen, 'vi')),
+    hoTen,
+    dangThi: !!bai?.may && ['dang_lam', 'khoa', 'da_nop'].includes(bai.trangThai),
   };
 }
 
@@ -68,13 +63,14 @@ export interface KetQuaXuLy {
   loi?: LoiNghiepVu;
 }
 
-export function xuLyVao(bai: BaiLamDoc, hs: HocSinhDoc, maCaNhan: string, may: string, bayGio: number): KetQuaXuLy {
+/** `pin` do học sinh nhập, `pinCa` là PIN của ca. */
+export function xuLyVao(bai: BaiLamDoc, pinCa: string, pin: string, may: string, bayGio: number): KetQuaXuLy {
   // Bài đang gắn máy khác: báo ngay, không thử mã (người lạ không khoá được bài đang làm, cũng không dò được mã).
   if (bai.may && bai.may !== may && bai.trangThai !== 'da_nop') {
     return { capNhat: null, suKien: [{ loai: 'may_khac' }], loi: loi('MAY_KHAC') };
   }
   if (bai.trangThai === 'khoa' || bai.saiMa >= SO_LAN_SAI_MA) return { capNhat: null, suKien: [], loi: loi('BI_KHOA') };
-  if (hs.maCaNhan !== maCaNhan) {
+  if (pinCa !== pin) {
     // Bài đã nộp vẫn đếm sai mã (chặn dò mã) nhưng giữ nguyên trạng thái đã nộp.
     const saiMa = bai.saiMa + 1;
     const khoa = saiMa >= SO_LAN_SAI_MA;
@@ -84,7 +80,7 @@ export function xuLyVao(bai: BaiLamDoc, hs: HocSinhDoc, maCaNhan: string, may: s
       loi: khoa ? loi('BI_KHOA') : loi('SAI_MA', { conLai: SO_LAN_SAI_MA - saiMa }),
     };
   }
-  // Biên nhận chỉ trả sau khi đúng mã cá nhân.
+  // Biên nhận chỉ trả sau khi đúng PIN.
   if (bai.trangThai === 'da_nop') return { capNhat: null, suKien: [], loi: loi('DA_NOP', { bienNhan: bai.bienNhan }) };
   return { capNhat: { may, trangThai: 'dang_lam', saiMa: 0, vaoLuc: bai.vaoLuc ?? bayGio, lanCuoi: bayGio }, suKien: [] };
 }

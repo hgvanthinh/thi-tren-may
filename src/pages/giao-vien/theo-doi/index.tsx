@@ -16,6 +16,9 @@ import { AN_HAN_NOP_PHUT } from '../../../core/constants/hangSo';
 import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
 import { NEN_DAU } from '../chuDe';
 
+/** Link ca thi: mở là vào thẳng bước nhập số báo danh (mã phòng nằm trong link). */
+const linkCa = (maPhong: string) => `${location.origin}/hs/#${maPhong}`;
+
 type Viec = { loai: 'mo'; dong: DongTomTat; doiMay: boolean } | { loai: 'ket_thuc' };
 
 const MAU_GHE: Record<HienThiGhe['lop'], { nen: string; vien: string }> = {
@@ -106,11 +109,21 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
           </>
         }
       >
-        {/* Mã phòng to để chiếu lên màn hình lớp: bấm "Bắt đầu" là vào thẳng đây. */}
+        {/* Link, mã phòng và PIN to để chiếu lên màn hình lớp: bấm "Bắt đầu" là vào thẳng đây. */}
         {ca.trangThai === 'mo' && (
           <Box sx={{ mb: 3, p: { xs: 2, md: 3 }, textAlign: 'center', borderRadius: 3, color: '#fff', background: NEN_DAU }}>
-            <Typography sx={{ opacity: 0.9 }}>Học sinh mở trang <b>{location.host}/hs</b> rồi nhập mã phòng</Typography>
-            <Typography sx={{ fontSize: { xs: 44, md: 64 }, fontWeight: 800, letterSpacing: 8, fontFamily: 'monospace', lineHeight: 1.2 }}>{ca.maPhong}</Typography>
+            <Typography sx={{ opacity: 0.9 }}>Học sinh mở link <b>{linkCa(ca.maPhong)}</b></Typography>
+            <Typography sx={{ opacity: 0.9 }}>(hoặc mở {location.host}/hs rồi nhập mã phòng {ca.maPhong}), nhập số báo danh, xác nhận tên rồi nhập PIN</Typography>
+            <Typography sx={{ opacity: 0.9, mt: 1 }}>PIN của ca</Typography>
+            <Typography sx={{ fontSize: { xs: 44, md: 64 }, fontWeight: 800, letterSpacing: 8, fontFamily: 'monospace', lineHeight: 1.2 }}>{ca.pinCa ?? '------'}</Typography>
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => navigator.clipboard.writeText(linkCa(ca.maPhong)).then(() => baoNhanh('Đã chép link ca thi'), () => baoNhanh('Không chép được, hãy chép tay'))}
+              sx={{ mt: 1, color: '#fff', borderColor: 'rgba(255,255,255,.6)' }}
+            >
+              Chép link
+            </Button>
           </Box>
         )}
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 1.5, mb: 3 }}>

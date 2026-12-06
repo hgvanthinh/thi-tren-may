@@ -4,7 +4,7 @@ Kịch bản A (500 học sinh) đã viết, **chưa chạy**. Chỉ chạy trê
 
 ## Chuẩn bị
 1. Giáo viên thử đăng nhập app một lần (để có tài khoản), lấy uid trong Firebase Console > Authentication.
-2. Tạo lớp 499 học sinh tên giả, mã cá nhân chung 2468 (một lần ghi Firestore tối đa 500 thao tác):
+2. Tạo lớp 499 học sinh tên giả, số báo danh TAI0001… (một lần ghi Firestore tối đa 500 thao tác):
    ```powershell
    gcloud auth application-default login
    npm run cai:ham

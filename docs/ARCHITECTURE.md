@@ -243,12 +243,12 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 
 ### 7.2 Vào phòng
 
-1. Học sinh mở trang tĩnh (lấy từ CDN) và nhập mã phòng. Máy chủ trả danh sách tên của ca. Danh sách giữ trong bộ nhớ đệm 30 giây.
-1b. Danh sách tên giữ trong bộ nhớ của phiên bản hàm `vaoPhong` 30 giây (không đọc Firestore mỗi lần).
-2. Học sinh chọn tên và nhập mã cá nhân. Hàm `vaoPhong` chạy một giao dịch trên `baiLam/{caId}_{hsId}`:
-   - tên đã có máy khác giữ → báo "tên đang thi ở máy khác", giáo viên mở khoá;
-   - sai mã → tăng số lần sai (vẫn ghi dù báo lỗi), 5 lần thì khoá;
+1. Học sinh mở link ca thi `/hs/#<mã phòng>` (hoặc `/hs/` rồi nhập mã phòng 6 số) và nhập **số báo danh** (SBD). Máy chủ trả đúng **một họ tên** của SBD đó để học sinh xác nhận; không còn danh sách tên cả lớp. SBD là trường `maHs`, chỉ cần duy nhất trong lớp (link/mã phòng đã xác định lớp), nên hàng trăm trường dùng chung không đụng nhau.
+2. Học sinh bấm "Đúng là em" và nhập **PIN ca** (6 số, chung cả lớp, sinh khi mở ca, hiện ở màn theo dõi của giáo viên). Hàm `vaoPhong` chạy một giao dịch trên `baiLam/{caId}_{hsId}`:
+   - tên đã có máy khác giữ → báo "đang thi ở máy khác", giáo viên mở khoá;
+   - sai PIN → tăng số lần sai của SBD đó (vẫn ghi dù báo lỗi), 5 lần thì khoá;
    - thành công → trả vé HMAC (bài, hạn vé, máy, đời vé), hạn nộp, giờ máy chủ.
+   - PIN chung yếu hơn mã riêng từng em: biết SBD của bạn và PIN ca là vào được tên bạn. Lớp rào còn lại: khoá theo máy, cờ "đang thi ở máy khác", sự kiện đổi máy trên màn theo dõi. Trường `maCaNhan` còn trong dữ liệu nhưng không dùng nữa.
 3. Cùng phản hồi đó trả bản học sinh của đề nếu máy chưa có đúng bản (so mã băm); máy giữ đề trong IndexedDB. File nghe được tải trước ở bước "kiểm tra tai nghe".
 4. Từ đây đến lúc nộp, máy học sinh **không cần máy chủ để làm bài**.
 

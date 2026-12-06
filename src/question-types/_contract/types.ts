@@ -53,7 +53,26 @@ export interface ViDuDangCau<Src, Ans> {
   saiKhuon: unknown[];
 }
 
+/** Props khối soạn một câu: `cau` là phần nguồn của câu (không có id, type, v, diem). */
+export interface SoanProps<S> {
+  cau: S;
+  onChange(cau: S): void;
+}
+
+/** Phần soạn câu của một dạng (trang soạn đề kiểu văn bản). Chỉ trang giáo viên nạp; không nhập server.ts. */
+export interface DangCauSoan<S> {
+  id: string;
+  version: number;
+  ten: string;
+  /** Câu trống mới thêm vào đề. */
+  moi(): S;
+  Soan: ComponentType<SoanProps<S>>;
+  /** Lỗi bằng tiếng Việt nếu câu chưa lưu được (khớp sourceSchema ở server.ts), null nếu ổn. */
+  kiem(cau: S): string | null;
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
+export type BatKyDangCauSoan = DangCauSoan<any>;
 export type BatKyDangCauServer = DangCauServer<any, any, any, any>;
 export type BatKyDangCauClient = DangCauClient<any, any>;
 export type BatKyViDu = ViDuDangCau<any, any>;

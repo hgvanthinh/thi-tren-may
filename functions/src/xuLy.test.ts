@@ -5,7 +5,7 @@ import { DE_MAU } from '../../src/core/constants/deMau';
 import { AN_HAN_NOP_PHUT, SO_LAN_SAI_MA } from '../../src/core/constants/hangSo';
 import { dongBangDe, type DeDongBang } from '../../src/features/de-thi';
 import {
-  AN_HAN_MS, baiMoi, dsPhong, kiemCaMo, kiemGoi, kiemMoCa, kiemXoaLop, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
+  AN_HAN_MS, baiMoi, kiemCaMo, ketQuaSbd, kiemGoi, kiemMoCa, kiemXoaLop, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
 } from './xuLy';
 
 const MAY = '11111111-2222-4333-8444-555555555555';
@@ -30,10 +30,11 @@ beforeAll(async () => {
 });
 
 const ca = (x: Partial<CaThiDoc> = {}): CaThiDoc => ({
-  gvId: 'gvA', deId: 'de1', lopId: 'lop1', snapId: 'snap1', ten: 'Ca thử', maPhong: '123456', batDau: T0, thoiLuongPhut: 45,
+  gvId: 'gvA', deId: 'de1', lopId: 'lop1', snapId: 'snap1', ten: 'Ca thử', maPhong: '123456', pinCa: '482615', batDau: T0, thoiLuongPhut: 45,
   hanNop: HAN, caiDat: { khoaSau: 3, soLanNghe: 2, choXemDiem: false }, trangThai: 'mo', soCau: 7, diemToiDa: 10, chapNhan: {}, taoLuc: T0, ...x,
 });
 const hs = { maHs: 'HSGIA001', hoTen: 'Nguyễn Văn Thử', maCaNhan: '4826' };
+const PIN = '482615';
 const bai = (x: Partial<BaiLamDoc> = {}): BaiLamDoc => ({ ...baiMoi('ca1', 'hs1', ca(), hs, 7), ...x });
 const dangLam = (x: Partial<BaiLamDoc> = {}) => bai({ may: MAY, trangThai: 'dang_lam', vaoLuc: T0, ...x });
 const goi = (rev: number, doi: Record<string, unknown> = {}, suViec: unknown[] = []) => ({ rev, doi, suViec });
@@ -52,44 +53,45 @@ describe('ca và phòng', () => {
     expect(ma(() => kiemXoaLop([ca()], HAN + AN_HAN_MS))).toBe('CA_DANG_MO');
     expect(ma(() => kiemXoaLop([ca()], HAN + AN_HAN_MS + 1))).toBe('khong_loi');
   });
-  it('danh sách tên chỉ có họ tên và cờ đang thi, xếp theo tên', () => {
-    const ds = dsPhong(ca(), [{ id: 'b', hoTen: 'Trần B' }, { id: 'a', hoTen: 'Lò A' }], [{ hsId: 'b', may: MAY, trangThai: 'dang_lam' }]);
-    expect(ds.hocSinh).toEqual([{ id: 'a', hoTen: 'Lò A', dangThi: false }, { id: 'b', hoTen: 'Trần B', dangThi: true }]);
-    expect(JSON.stringify(ds)).not.toMatch(/HSGIA|4826|maCaNhan|maHs/);
+  it('xác nhận số báo danh chỉ trả họ tên và cờ đang thi, không lộ mã HS hay PIN', () => {
+    const r = ketQuaSbd(ca(), 'Trần B', { may: MAY, trangThai: 'dang_lam' });
+    expect(r).toEqual({ tenCa: ca().ten, thoiLuongPhut: ca().thoiLuongPhut, hoTen: 'Trần B', dangThi: true });
+    expect(ketQuaSbd(ca(), 'Lò A', undefined).dangThi).toBe(false);
+    expect(JSON.stringify(r)).not.toMatch(/HSGIA|482615|pinCa|maHs/);
   });
 });
 
 describe('vào phòng', () => {
   it('đúng mã: gắn máy, đang làm, giữ giờ vào đầu tiên', () => {
-    const x = xuLyVao(bai(), hs, '4826', MAY, T0);
+    const x = xuLyVao(bai(), PIN, PIN, MAY, T0);
     expect(x.loi).toBeUndefined();
     expect(x.capNhat).toMatchObject({ may: MAY, trangThai: 'dang_lam', saiMa: 0, vaoLuc: T0 });
-    expect(xuLyVao(dangLam({ vaoLuc: 5 }), hs, '4826', MAY, T0).capNhat?.vaoLuc).toBe(5);
+    expect(xuLyVao(dangLam({ vaoLuc: 5 }), PIN, PIN, MAY, T0).capNhat?.vaoLuc).toBe(5);
   });
   it(`sai mã ${SO_LAN_SAI_MA} lần thì khoá; báo số lần còn lại`, () => {
     let b = bai();
     for (let i = 1; i < SO_LAN_SAI_MA; i++) {
-      const x = xuLyVao(b, hs, '0000', MAY, T0);
+      const x = xuLyVao(b, PIN, '000000', MAY, T0);
       expect(x.loi?.ma).toBe('SAI_MA');
       expect(x.loi?.them.conLai).toBe(SO_LAN_SAI_MA - i);
       b = { ...b, ...x.capNhat };
     }
-    const cuoi = xuLyVao(b, hs, '0000', MAY, T0);
+    const cuoi = xuLyVao(b, PIN, '000000', MAY, T0);
     expect(cuoi.loi?.ma).toBe('BI_KHOA');
     b = { ...b, ...cuoi.capNhat };
     expect(b.trangThai).toBe('khoa');
-    expect(xuLyVao(b, hs, '4826', MAY, T0).loi?.ma).toBe('BI_KHOA');
+    expect(xuLyVao(b, PIN, PIN, MAY, T0).loi?.ma).toBe('BI_KHOA');
   });
   it('tên đang gắn máy khác: báo MAY_KHAC, không thử mã (người lạ không khoá được bài)', () => {
-    const x = xuLyVao(dangLam(), hs, '0000', MAY2, T0);
+    const x = xuLyVao(dangLam(), PIN, '000000', MAY2, T0);
     expect(x.loi?.ma).toBe('MAY_KHAC');
     expect(x.capNhat).toBeNull();
     expect(x.suKien).toEqual([{ loai: 'may_khac' }]);
   });
   it('đã nộp: đúng mã mới trả biên nhận; sai mã vẫn đếm nhưng giữ trạng thái đã nộp', () => {
     const b = dangLam({ trangThai: 'da_nop', bienNhan: 'BN-123456-ABCDEF' });
-    expect(xuLyVao(b, hs, '4826', MAY2, T0).loi).toMatchObject({ ma: 'DA_NOP', them: { bienNhan: 'BN-123456-ABCDEF' } });
-    const sai = xuLyVao({ ...b, saiMa: SO_LAN_SAI_MA - 1 }, hs, '0000', MAY2, T0);
+    expect(xuLyVao(b, PIN, PIN, MAY2, T0).loi).toMatchObject({ ma: 'DA_NOP', them: { bienNhan: 'BN-123456-ABCDEF' } });
+    const sai = xuLyVao({ ...b, saiMa: SO_LAN_SAI_MA - 1 }, PIN, '000000', MAY2, T0);
     expect(sai.capNhat?.trangThai).toBe('da_nop');
     expect(sai.loi).toBeDefined();
     expect(JSON.stringify(sai.loi)).not.toContain('BN-');

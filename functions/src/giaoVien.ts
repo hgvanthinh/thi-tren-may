@@ -5,7 +5,8 @@ import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { BST, type BaiLamDoc, type CaThiDoc, type DapAnDoc, type DeDongBangDoc, type PhongDoc } from '../../src/core/types/firestore';
 import type { MoCaRa, XoaLopRa } from '../../src/core/types/api';
 import { dongBangDe, LoiDe } from '../../src/features/de-thi';
-import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
+import { choPhepHienDiem } from '../../src/core/utils/tinhChatDe';
+import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien, pinCaNgauNhien } from './nen';
 import { LoiNghiepVu } from './loi';
 import { AN_HAN_MS, cham, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
 
@@ -30,6 +31,9 @@ export const moCa = onCall(GV, (req) =>
       throw e;
     }
 
+    // Câu trả lời ngắn có thể đổi điểm sau khi giáo viên thêm cách viết chấp nhận: không cho hiện điểm ngay.
+    if (v.choXemDiem && !choPhepHienDiem(Object.values(dong.ds_cau))) throw new LoiNghiepVu('XEM_DIEM_KHONG_DUNG');
+
     const bayGio = Date.now();
     const snapRef = db.collection(BST.deDongBang).doc();
     const deDong: DeDongBangDoc = {
@@ -46,7 +50,7 @@ export const moCa = onCall(GV, (req) =>
     const ca: CaThiDoc = {
       gvId: uid, deId: v.deId, lopId: v.lopId, snapId: snapRef.id,
       ten: `${String(deS.get('ten'))} · ${String(lopS.get('ten'))}`.slice(0, 260),
-      maPhong: '', batDau: bayGio, thoiLuongPhut: v.thoiLuongPhut, hanNop,
+      maPhong: '', pinCa: pinCaNgauNhien(), batDau: bayGio, thoiLuongPhut: v.thoiLuongPhut, hanNop,
       caiDat: { khoaSau: v.khoaSau, soLanNghe: v.soLanNghe, choXemDiem: v.choXemDiem },
       trangThai: 'mo', soCau: Object.keys(dong.ds_cau).length, diemToiDa: dong.diem_toi_da, chapNhan: {}, taoLuc: bayGio,
     };
@@ -62,7 +66,7 @@ export const moCa = onCall(GV, (req) =>
         tx.create(caRef, { ...ca, maPhong });
         return true;
       });
-      if (duoc) return { caId: caRef.id, maPhong, hanNop };
+      if (duoc) return { caId: caRef.id, maPhong, pinCa: ca.pinCa, hanNop };
     }
     throw new Error('het_ma_phong');
   }),

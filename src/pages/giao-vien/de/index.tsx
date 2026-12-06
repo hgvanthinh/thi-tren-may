@@ -5,10 +5,6 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
@@ -19,7 +15,6 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import ContentCopy from '@mui/icons-material/ContentCopy';
@@ -27,13 +22,14 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import Visibility from '@mui/icons-material/VisibilityOutlined';
 import { cauLoi } from '../../../core/utils/loi';
-import { doiTenDe, dsDe, nhanBanDe, taoDeMau, xoaDe, TEN_DE_TOI_DA, type CauGoc, type DeCuaToi } from '../../../features/kho-de';
+import { dsDe, nhanBanDe, taoDeMau, xoaDe, type CauGoc, type DeCuaToi } from '../../../features/kho-de';
 import { dangCauNhap } from '../../../question-types/registry.import';
 import { DauTrang, HopXacNhan, Khoi, LOI_GV, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
-import { MAU, NEN_DAU } from '../chuDe';
+import { NEN_DAU } from '../chuDe';
+import { SoanDe } from './SoanDe';
 
 const DANG = Object.fromEntries(dangCauNhap.map((d) => [d.id, d]));
-type Viec = { loai: 'sua' | 'nhan_ban' | 'xoa'; de: DeCuaToi };
+type Viec = { loai: 'nhan_ban' | 'xoa'; de: DeCuaToi };
 /** Đỏ như bút chữa bài, để đáp án tách khỏi chữ đề. */
 const MAU_DAP_AN = '#d32f2f';
 const so = (x: number) => String(x).replace('.', ',');
@@ -67,7 +63,7 @@ function NutDong(p: { chu: string; icon: ReactNode; href?: string; nguyHiem?: bo
   );
 }
 
-export function TrangDe({ gvId, deId }: { gvId: string; deId?: string }) {
+export function TrangDe({ gvId, deId, che }: { gvId: string; deId?: string; che?: string }) {
   const [ds, setDs] = useState<DeCuaToi[]>();
   const [loi, setLoi] = useState('');
   const [dangTao, setDangTao] = useState(false);
@@ -79,12 +75,15 @@ export function TrangDe({ gvId, deId }: { gvId: string; deId?: string }) {
     tai();
   }, [tai]);
 
-  if (deId)
+  if (deId === 'moi') return <SoanDe gvId={gvId} />;
+  if (deId) {
+    const de = ds?.find((d) => d.id === deId);
     return (
       <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
-        <XemDe de={ds?.find((d) => d.id === deId)} />
+        {che === 'sua' && de ? <SoanDe key={de.id} gvId={gvId} de={de} /> : <XemDe de={de} />}
       </TrangThaiTai>
     );
+  }
 
   const taoMau = async () => {
     setDangTao(true);
@@ -98,17 +97,20 @@ export function TrangDe({ gvId, deId }: { gvId: string; deId?: string }) {
     setDangTao(false);
   };
   const nutTao = (
-    <Button variant="contained" onClick={taoMau} disabled={dangTao} sx={{ background: NEN_DAU }}>
-      {dangTao ? 'Đang tạo…' : 'Tạo đề mẫu'}
-    </Button>
+    <Stack direction="row" spacing={1}>
+      <Button variant="outlined" onClick={taoMau} disabled={dangTao}>
+        {dangTao ? 'Đang tạo…' : 'Tạo đề mẫu'}
+      </Button>
+      <Button variant="contained" href="#de/moi" sx={{ background: NEN_DAU }}>Tạo đề mới</Button>
+    </Stack>
   );
 
   return (
     <>
-      <DauTrang tieuDe="Đề kiểm tra" phu="Giáo viên tự tạo đề, tải lên bằng Word hoặc lấy từ giaoviendoimoi.com sang" nut={nutTao} />
+      <DauTrang tieuDe="Đề kiểm tra" phu="Soạn đề ngay trong app (bấm Tạo đề mới, hoặc Sửa trên một đề) hoặc lấy từ giaoviendoimoi.com sang" nut={nutTao} />
       <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
         {ds?.length === 0 ? (
-          <TrongRong bieuTuong="📋" tieuDe="Chưa có đề nào" moTa='Bấm "Tạo đề mẫu" để có một đề thử.' nut={nutTao} />
+          <TrongRong bieuTuong="📋" tieuDe="Chưa có đề nào" moTa='Bấm "Tạo đề mới" để soạn đề, hoặc "Tạo đề mẫu" để có một đề thử.' nut={nutTao} />
         ) : (
           <Khoi>
             <TableContainer>
@@ -137,7 +139,7 @@ export function TrangDe({ gvId, deId }: { gvId: string; deId?: string }) {
                         <TableCell>{new Date(d.taoLuc).toLocaleDateString('vi-VN')}</TableCell>
                         <TableCell align="right">
                           <NutDong chu="Xem" icon={<Visibility />} href={`#de/${d.id}`} />
-                          <NutDong chu="Sửa" icon={<EditOutlined />} onClick={() => setViec({ loai: 'sua', de: d })} />
+                          <NutDong chu="Sửa" icon={<EditOutlined />} href={`#de/${d.id}/sua`} />
                           <NutDong chu="Nhân bản" icon={<ContentCopy />} onClick={() => setViec({ loai: 'nhan_ban', de: d })} />
                           <NutDong chu="Xoá" icon={<DeleteOutline />} nguyHiem onClick={() => setViec({ loai: 'xoa', de: d })} />
                         </TableCell>
@@ -150,7 +152,6 @@ export function TrangDe({ gvId, deId }: { gvId: string; deId?: string }) {
           </Khoi>
         )}
       </TrangThaiTai>
-      {viec?.loai === 'sua' && <HopDoiTen gvId={gvId} de={viec.de} onDong={() => setViec(undefined)} onXong={tai} />}
       {(viec?.loai === 'nhan_ban' || viec?.loai === 'xoa') && (
         <HopXacNhan
           tieuDe={viec.loai === 'xoa' ? `Xoá đề “${viec.de.ten}”?` : `Nhân bản đề “${viec.de.ten}”?`}
@@ -187,58 +188,13 @@ export function TrangDe({ gvId, deId }: { gvId: string; deId?: string }) {
   );
 }
 
-/** Đổi tên đề (nút Sửa). Nội dung câu sửa ở Giáo viên Đổi mới rồi gửi lại. */
-function HopDoiTen({ gvId, de, onDong, onXong }: { gvId: string; de: DeCuaToi; onDong(): void; onXong(): void }) {
-  const [ten, setTen] = useState(de.ten);
-  const [dangLuu, setDangLuu] = useState(false);
-  const t = ten.trim();
-  const hopLe = t.length >= 1 && t.length <= TEN_DE_TOI_DA;
-
-  const luu = async () => {
-    setDangLuu(true);
-    try {
-      await doiTenDe(gvId, de.id, t);
-      baoNhanh('Đã đổi tên đề');
-      onXong();
-      onDong();
-    } catch (e) {
-      baoNhanh(cauLoi(e, LOI_GV));
-      setDangLuu(false);
-    }
-  };
-
-  return (
-    <Dialog open onClose={dangLuu ? undefined : onDong} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ fontWeight: 700, color: MAU.chinh }}>Sửa tên đề</DialogTitle>
-      <DialogContent>
-        <TextField
-          autoFocus
-          fullWidth
-          label="Tên đề"
-          value={ten}
-          onChange={(e) => setTen(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && hopLe && t !== de.ten && !dangLuu && luu()}
-          error={!hopLe}
-          helperText={!hopLe ? `Từ 1 đến ${TEN_DE_TOI_DA} ký tự` : 'Đổi tên không ảnh hưởng các ca đã thi bằng đề này.'}
-          sx={{ mt: 1 }}
-        />
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onDong} disabled={dangLuu}>Huỷ</Button>
-        <Button variant="contained" onClick={luu} disabled={!hopLe || t === de.ten || dangLuu} sx={{ background: NEN_DAU }}>
-          {dangLuu ? 'Đang lưu…' : 'Lưu'}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
 /** Cả đề trên trang, trình bày như văn bản Word: chữ đen, phương án xuống dòng; đáp án đỏ cuối dòng (mặc định) hoặc gom ở cuối đề. */
 function XemDe({ de }: { de?: DeCuaToi }) {
   const [hienDapAn, setHienDapAn] = useState(true);
   const quayLai = (
     <Stack direction="row" sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
       <Button href="#de" startIcon={<ArrowBack />}>Danh sách đề</Button>
+      {de && <Button href={`#de/${de.id}/sua`} startIcon={<EditOutlined />}>Sửa đề</Button>}
       {de && (
         <FormControlLabel
           control={<Switch checked={hienDapAn} onChange={(e) => setHienDapAn(e.target.checked)} />}
@@ -279,6 +235,7 @@ function XemDe({ de }: { de?: DeCuaToi }) {
 
         {de.noiDung.nhom.map((n, i) => (
           <Box key={i} sx={{ mt: 2 }}>
+            {n.ngu_lieu?.loai === 'audio' && <Box component="p" sx={{ fontStyle: 'italic' }}>(Bài nghe: {n.ngu_lieu.url})</Box>}
             {n.ngu_lieu?.text && (
               <Box component="p" sx={{ whiteSpace: 'pre-wrap', textAlign: 'justify', textIndent: '2em', mb: 1 }}>{n.ngu_lieu.text}</Box>
             )}

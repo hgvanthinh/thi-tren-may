@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { dangCauServer } from '../registry.server';
 import { dangCauClient } from '../registry.client';
 import { dangCauNhap } from '../registry.import';
+import { dangCauSoan } from '../registry.soan';
 import type { BatKyViDu } from './types';
 
 const viDuTheoThuMuc = import.meta.glob<{ viDu: BatKyViDu }>('../*/viDu.ts', { eager: true });
@@ -89,4 +90,15 @@ describe.each(Object.values(dangCauServer).map((d) => [d.id, d] as const))('dạ
       expect(d.grade(a, key, [], d.version).tiLe).toBe(0);
     }
   });
+});
+
+it('10. sổ soạn câu có cùng danh sách dạng câu; câu trống chưa lưu được; câu ví dụ lưu được và qua sourceSchema', () => {
+  const tom = (r: { id: string; version: number }[]) => r.map((d) => `${d.id}@${d.version}`).sort();
+  expect(tom([...dangCauSoan])).toEqual(tom(Object.values(dangCauServer)));
+  for (const d of dangCauSoan) {
+    expect(d.kiem(d.moi())).not.toBeNull();
+    const src = viDuCua(d.id).src;
+    expect(d.kiem(src)).toBeNull();
+    expect(dangCauServer[d.id].sourceSchema.safeParse(src).success).toBe(true);
+  }
 });

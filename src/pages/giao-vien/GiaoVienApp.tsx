@@ -36,7 +36,7 @@ const MUC = [
 /** Hash cũ hoặc trang con → mục sáng trên thanh bên. */
 const MUC_CUA: Record<string, string> = { 'ca-thi': 'lop', 'theo-doi': 'ket-qua' };
 
-function useHash(): [string, string | undefined] {
+function useHash(): [string, string | undefined, string | undefined] {
   const doc = () => location.hash.slice(1).split('/');
   const [h, setH] = useState(doc);
   useEffect(() => {
@@ -44,7 +44,7 @@ function useHash(): [string, string | undefined] {
     addEventListener('hashchange', doi);
     return () => removeEventListener('hashchange', doi);
   }, []);
-  return [h[0] || 'lop', h[1]];
+  return [h[0] || 'lop', h[1], h[2]];
 }
 
 /** Khi in: ẩn trang, chỉ in hộp thoại đang mở (bảng mã cá nhân). */
@@ -75,7 +75,7 @@ export function GiaoVienApp() {
 
 function NoiDung() {
   const gv = useGiaoVien();
-  const [trang, thamSo] = useHash();
+  const [trang, thamSo, phu] = useHash();
   // Gói GVĐM gửi sang (nút "Thi trên máy" bên GVĐM): nghe ngay từ đầu, kể cả khi chưa đăng nhập.
   const nhan = useGoiTuGvdm();
   // Đổi key của khung nội dung = tải lại trang đang mở sau khi lưu thứ nhận từ GVĐM.
@@ -102,7 +102,7 @@ function NoiDung() {
         <ThanhBen sang={sang} />
         <Box key={lanTai} component="main" sx={{ flex: 1, minWidth: 0, bgcolor: 'rgba(255,255,255,0.98)', p: { xs: 2, md: 4 } }}>
           {nhan.loi && <Alert severity="error" onClose={nhan.xong} sx={{ mb: 2 }}>{nhan.loi}</Alert>}
-          {trang === 'de' && <TrangDe gvId={gv.id} deId={thamSo} />}
+          {trang === 'de' && <TrangDe gvId={gv.id} deId={thamSo} che={phu} />}
           {(trang === 'lop' || trang === 'ca-thi') && <TrangLop gvId={gv.id} />}
           {trang === 'theo-doi' && (thamSo ? <TrangTheoDoi gvId={gv.id} caId={thamSo} /> : <DanhSachCa gvId={gv.id} />)}
           {trang === 'ket-qua' && (thamSo ? <TrangKetQua gvId={gv.id} caId={thamSo} /> : <DanhSachCa gvId={gv.id} />)}

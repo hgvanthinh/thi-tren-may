@@ -17,21 +17,25 @@ export const HAM = {
 
 // ---- Học sinh (không đăng nhập; lưu và nộp cần vé) ----
 
-export interface VaoDsVao {
-  buoc: 'ds';
+/** Bước 1: nhập số báo danh, máy chủ trả đúng một họ tên để học sinh xác nhận. */
+export interface VaoSbdVao {
+  buoc: 'sbd';
   maPhong: string;
+  sbd: string;
 }
-export interface DanhSachPhong {
+export interface KetQuaSbd {
   tenCa: string;
   thoiLuongPhut: number;
-  hocSinh: { id: string; hoTen: string; dangThi: boolean }[];
+  hoTen: string;
+  dangThi: boolean;
 }
 
 export interface VaoPhongVao {
   buoc: 'vao';
   maPhong: string;
-  hocSinh: string;
-  maCaNhan: string;
+  sbd: string;
+  /** PIN ca. */
+  pin: string;
   may: string;
   /** Mã băm đề máy đang giữ: trùng thì máy chủ không gửi lại đề. */
   maBam?: string;
@@ -98,6 +102,7 @@ export interface MoCaVao {
 export interface MoCaRa {
   caId: string;
   maPhong: string;
+  pinCa: string;
   hanNop: number;
 }
 

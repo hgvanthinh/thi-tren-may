@@ -1,14 +1,14 @@
 // Ba lệnh nóng của học sinh (ARCHITECTURE 7.2–7.4). Học sinh không có tài khoản: vào phòng bằng mã phòng +
-// mã cá nhân, nhận vé ký số; lưu/nộp phải kèm vé. Không có App Check ở đây (máy phòng máy có thể chặn reCAPTCHA).
+// số báo danh + PIN ca, nhận vé ký số; lưu/nộp phải kèm vé. Không có App Check ở đây (máy phòng máy có thể chặn reCAPTCHA).
 import { onCall, type CallableOptions } from 'firebase-functions/v2/https';
 import type { Transaction } from 'firebase-admin/firestore';
 import { BST, type BaiLamDoc, type CaThiDoc, type HocSinhDoc, type PhongDoc } from '../../src/core/types/firestore';
-import type { BienNhan, DanhSachPhong, KetQuaLuu, KetQuaVao, LuuBaiVao, NopBaiVao, VaoDsVao, VaoPhongVao } from '../../src/core/types/api';
-import { GIU_DS_PHONG_GIAY, VE_THEM_GIO } from '../../src/core/constants/hangSo';
+import type { BienNhan, KetQuaLuu, KetQuaSbd, KetQuaVao, LuuBaiVao, NopBaiVao, VaoPhongVao, VaoSbdVao } from '../../src/core/types/api';
+import { PIN_CA_DO_DAI, VE_THEM_GIO } from '../../src/core/constants/hangSo';
 import { db, KHOA_KY_VE, bocLoi, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, hatGiongNgauNhien } from './nen';
 import { kiemVe, kyVe } from './ve';
 import { LoiNghiepVu } from './loi';
-import { AN_HAN_MS, baiMoi, dsPhong, kiemCaMo, laMa, xuLyLuu, xuLyNop, xuLyVao } from './xuLy';
+import { AN_HAN_MS, baiMoi, kiemCaMo, ketQuaSbd, laMa, xuLyLuu, xuLyNop, xuLyVao } from './xuLy';
 
 /** Hàm nóng: 1 CPU để một phiên bản nhận nhiều yêu cầu cùng lúc; trần phiên bản cao hơn mặc định. */
 const NONG: CallableOptions = { secrets: [KHOA_KY_VE], cpu: 1, memory: '512MiB', concurrency: 80, maxInstances: 30 };
@@ -18,35 +18,29 @@ const giayBayGio = () => Math.floor(Date.now() / 1000);
 
 // ---------- vaoPhong ----------
 
-const giuDs = new Map<string, { het: number; kq: DanhSachPhong }>();
+const LA_PIN = new RegExp(`^[0-9]{${PIN_CA_DO_DAI}}$`);
+const lopRef = (ca: CaThiDoc) => db.collection(BST.giaoVien).doc(ca.gvId).collection(BST.lop).doc(ca.lopId);
+/** Số báo danh = maHs, duy nhất trong lớp (kiểm khi tạo lớp). */
+const timHs = (ca: CaThiDoc, sbd: string) => lopRef(ca).collection(BST.hocSinh).where('maHs', '==', sbd).limit(1);
 
-async function layDs(maPhong: string): Promise<DanhSachPhong> {
-  const giu = giuDs.get(maPhong);
-  if (giu && giu.het > Date.now()) return giu.kq;
+/** Bước 1: số báo danh → họ tên để học sinh xác nhận. Không có PIN ở bước này, nên chỉ lộ đúng một tên cho người có mã phòng. */
+async function layHoTen(maPhong: string, sbd: string): Promise<KetQuaSbd> {
+  if (!laMa(sbd)) throw new LoiNghiepVu('SBD_KHONG_CO');
   const phong = await db.collection(BST.phong).doc(maPhong).get();
   if (!phong.exists) throw new LoiNghiepVu('PHONG_KHONG_CO');
   const { caId } = phong.data() as PhongDoc;
   const ca = kiemCaMo((await db.collection(BST.caThi).doc(caId).get()).data() as CaThiDoc | undefined, Date.now());
-  // Chỉ lấy họ tên: mã HS và mã cá nhân không bao giờ rời máy chủ ở bước này.
-  const [hs, bai] = await Promise.all([
-    db.collection(BST.giaoVien).doc(ca.gvId).collection(BST.lop).doc(ca.lopId).collection(BST.hocSinh).select('hoTen').get(),
-    db.collection(BST.baiLam).where('caId', '==', caId).select('hsId', 'may', 'trangThai').get(),
-  ]);
-  const kq = dsPhong(
-    ca,
-    hs.docs.map((d) => ({ id: d.id, hoTen: String(d.get('hoTen')) })),
-    bai.docs.map((d) => d.data() as Pick<BaiLamDoc, 'hsId' | 'may' | 'trangThai'>),
-  );
-  if (giuDs.size > 2000) giuDs.clear();
-  giuDs.set(maPhong, { het: Date.now() + GIU_DS_PHONG_GIAY * 1000, kq });
-  return kq;
+  const hs = (await timHs(ca, sbd).get()).docs[0];
+  if (!hs) throw new LoiNghiepVu('SBD_KHONG_CO');
+  const bai = await baiRef(`${caId}_${hs.id}`).get();
+  return ketQuaSbd(ca, String(hs.get('hoTen')), bai.data() as Pick<BaiLamDoc, 'may' | 'trangThai'> | undefined);
 }
 
 async function vao(maPhong: string, v: Partial<VaoPhongVao>): Promise<KetQuaVao> {
-  const maCaNhan = String(v.maCaNhan ?? '');
+  const pin = String(v.pin ?? '');
   const may = String(v.may ?? '');
-  if (!laMa(v.hocSinh) || !/^[0-9a-f-]{36}$/.test(may) || !/^[0-9]{4}$/.test(maCaNhan)) throw new LoiNghiepVu('DU_LIEU_SAI');
-  const hsId = v.hocSinh;
+  if (!laMa(v.sbd) || !/^[0-9a-f-]{36}$/.test(may) || !LA_PIN.test(pin)) throw new LoiNghiepVu('DU_LIEU_SAI');
+  const sbd = v.sbd;
 
   const kq = await db.runTransaction(async (tx) => {
     const bayGio = Date.now();
@@ -55,13 +49,14 @@ async function vao(maPhong: string, v: Partial<VaoPhongVao>): Promise<KetQuaVao>
     const { caId } = phong.data() as PhongDoc;
     // Đọc ca trong giao dịch: "Kết thúc ca" ghi vào tài liệu ca nên hai việc không xen nhau.
     const ca = kiemCaMo((await tx.get(db.collection(BST.caThi).doc(caId))).data() as CaThiDoc | undefined, bayGio);
-    const hsSnap = await tx.get(db.collection(BST.giaoVien).doc(ca.gvId).collection(BST.lop).doc(ca.lopId).collection(BST.hocSinh).doc(hsId));
-    if (!hsSnap.exists) throw new LoiNghiepVu('DU_LIEU_SAI');
+    const hsSnap = (await tx.get(timHs(ca, sbd))).docs[0];
+    if (!hsSnap) throw new LoiNghiepVu('SBD_KHONG_CO');
+    const hsId = hsSnap.id;
     const hs = hsSnap.data() as HocSinhDoc;
     const ref = baiRef(`${caId}_${hsId}`);
     const s = await tx.get(ref);
     const truoc = s.exists ? (s.data() as BaiLamDoc) : baiMoi(caId, hsId, ca, hs, hatGiongNgauNhien());
-    const x = xuLyVao(truoc, hs, maCaNhan, may, bayGio);
+    const x = xuLyVao(truoc, ca.pinCa, pin, may, bayGio);
     const sau = { ...truoc, ...x.capNhat };
     if (!s.exists) tx.create(ref, sau);
     else if (x.capNhat) tx.update(ref, x.capNhat);
@@ -69,7 +64,6 @@ async function vao(maPhong: string, v: Partial<VaoPhongVao>): Promise<KetQuaVao>
     // Lỗi có ghi (đếm sai mã) vẫn phải lưu: trả lỗi ra ngoài giao dịch thay vì ném.
     return x.loi ? { loi: x.loi } : { bai: sau, ca, baiId: ref.id };
   });
-  giuDs.delete(maPhong);
   if ('loi' in kq) throw kq.loi;
 
   const { bai, ca, baiId } = kq;
@@ -87,11 +81,11 @@ async function vao(maPhong: string, v: Partial<VaoPhongVao>): Promise<KetQuaVao>
 
 export const vaoPhong = onCall(NONG, (req) =>
   bocLoi('vaoPhong', async () => {
-    const v = (req.data ?? {}) as Partial<VaoDsVao | VaoPhongVao>;
+    const v = (req.data ?? {}) as Partial<VaoSbdVao | VaoPhongVao>;
     const maPhong = String(v.maPhong ?? '');
     if (!/^[0-9]{6}$/.test(maPhong)) throw new LoiNghiepVu('PHONG_KHONG_CO');
-    if (v.buoc === 'ds') return layDs(maPhong);
-    if (v.buoc === 'vao') return vao(maPhong, v);
+    if (v.buoc === 'sbd') return layHoTen(maPhong, String((v as Partial<VaoSbdVao>).sbd ?? ''));
+    if (v.buoc === 'vao') return vao(maPhong, v as Partial<VaoPhongVao>);
     throw new LoiNghiepVu('DU_LIEU_SAI');
   }),
 );

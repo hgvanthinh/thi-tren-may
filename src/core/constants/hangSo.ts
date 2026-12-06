@@ -13,8 +13,8 @@ export const DO_DAI_TRA_LOI_NGAN = 100;
 
 /** Vùng đặt Cloud Functions và Firestore (Singapore, gần Việt Nam nhất). Firestore chọn rồi không đổi được. */
 export const VUNG_MAY_CHU = 'asia-southeast1';
-/** Danh sách tên của một phòng giữ trong bộ nhớ hàm vaoPhong bấy nhiêu giây. */
-export const GIU_DS_PHONG_GIAY = 30;
+/** Số chữ số của PIN ca (chung cả lớp, sinh khi mở ca). Dài hơn 4 để khó dò khi cả lớp cùng biết một mã. */
+export const PIN_CA_DO_DAI = 6;
 /** Vé học sinh còn hạn đến hạn nộp + ân hạn + bấy nhiêu giờ. */
 export const VE_THEM_GIO = 1;
 /** Giới hạn gói lưu bài (kiểm ở hàm luuBai/nopBai). */
