@@ -102,7 +102,7 @@ function NoiDung() {
         <ThanhBen sang={sang} />
         <Box key={lanTai} component="main" sx={{ flex: 1, minWidth: 0, bgcolor: 'rgba(255,255,255,0.98)', p: { xs: 2, md: 4 } }}>
           {nhan.loi && <Alert severity="error" onClose={nhan.xong} sx={{ mb: 2 }}>{nhan.loi}</Alert>}
-          {trang === 'de' && <TrangDe gvId={gv.id} />}
+          {trang === 'de' && <TrangDe gvId={gv.id} deId={thamSo} />}
           {(trang === 'lop' || trang === 'ca-thi') && <TrangLop gvId={gv.id} />}
           {trang === 'theo-doi' && (thamSo ? <TrangTheoDoi gvId={gv.id} caId={thamSo} /> : <DanhSachCa gvId={gv.id} />)}
           {trang === 'ket-qua' && (thamSo ? <TrangKetQua gvId={gv.id} caId={thamSo} /> : <DanhSachCa gvId={gv.id} />)}
@@ -220,7 +220,7 @@ function DauTrang({ children }: { children?: ReactNode }) {
 function GhiChuHocSinh() {
   return (
     <Box sx={{ p: '10px 14px', bgcolor: '#f5f5f5', borderRadius: '6px', borderLeft: '3px solid', borderLeftColor: MAU.chinh, fontSize: '0.85rem', color: '#555' }}>
-      🖥️ Học sinh không cần tài khoản: mở trang <b>{location.host}</b> rồi nhập mã phòng.
+      🖥️ Học sinh không cần tài khoản: mở trang <b>{location.host}/hs</b> rồi nhập mã phòng.
     </Box>
   );
 }
@@ -258,7 +258,7 @@ function TrangNen({ children }: { children: ReactNode }) {
   return (
     <Box sx={{ minHeight: '100vh', background: NEN_TRANG_CHU, pt: `${CAO_DAU}px`, display: 'flex', flexDirection: 'column' }}>
       <DauTrang>
-        <Button component="a" href="/" variant="outlined" size="small" sx={{ bgcolor: '#fff' }}>
+        <Button component="a" href="/hs/" variant="outlined" size="small" sx={{ bgcolor: '#fff' }}>
           Học sinh vào thi
         </Button>
       </DauTrang>

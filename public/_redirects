@@ -1,3 +1,4 @@
-# Địa chỉ cũ của trang học sinh: chuyển về địa chỉ gốc (trang học sinh giờ ở /).
-/thi.html / 301
-/thi / 301
+# Trang chủ (/) là trang giáo viên; học sinh ở /hs/.
+# Địa chỉ cũ của trang học sinh: chuyển sang /hs/. (/gv/ cũ do public/gv/index.html chuyển về /, giữ ?tu=gvdm và #...)
+/thi.html /hs/ 301
+/thi /hs/ 301

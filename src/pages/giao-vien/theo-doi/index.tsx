@@ -109,7 +109,7 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
         {/* Mã phòng to để chiếu lên màn hình lớp: bấm "Bắt đầu" là vào thẳng đây. */}
         {ca.trangThai === 'mo' && (
           <Box sx={{ mb: 3, p: { xs: 2, md: 3 }, textAlign: 'center', borderRadius: 3, color: '#fff', background: NEN_DAU }}>
-            <Typography sx={{ opacity: 0.9 }}>Học sinh mở trang <b>{location.host}</b> rồi nhập mã phòng</Typography>
+            <Typography sx={{ opacity: 0.9 }}>Học sinh mở trang <b>{location.host}/hs</b> rồi nhập mã phòng</Typography>
             <Typography sx={{ fontSize: { xs: 44, md: 64 }, fontWeight: 800, letterSpacing: 8, fontFamily: 'monospace', lineHeight: 1.2 }}>{ca.maPhong}</Typography>
           </Box>
         )}

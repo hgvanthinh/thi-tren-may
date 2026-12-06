@@ -28,6 +28,19 @@ it('8. sổ import chỉ chứa dạng câu có ở sổ server, cùng phiên b�
   }
 });
 
+it('9. sổ import viết được câu ví dụ thành chữ, có đáp án', () => {
+  const vb = Object.fromEntries(dangCauNhap.map((d) => [d.id, d.vanBan(viDuCua(d.id)?.src)]));
+  expect(vb['trac-nghiem'].dong.map((d) => d.chu)).toEqual(['A. on', 'B. in', 'C. at', 'D. of']);
+  expect(vb['trac-nghiem'].dong.map((d) => d.dapAn)).toEqual(['Đúng', undefined, undefined, undefined]);
+  expect(vb['trac-nghiem'].dapAn).toBe('A');
+  expect(vb['dung-sai'].dong[1]).toEqual({ chu: 'b) She goes to school by bike.', dapAn: 'Đúng' });
+  expect(vb['dung-sai'].dong[0].dapAn).toBe('Sai');
+  expect(vb['dung-sai'].dapAn).toBe('a) Sai; b) Đúng; c) Đúng; d) Sai');
+  expect(vb['tra-loi-ngan'].dong[0].dapAn).toBe('friendly');
+  expect(vb['tra-loi-ngan'].dapAn).toBe('friendly');
+  for (const d of dangCauNhap) expect(d.vanBan({}).dapAn).toBe(''); // câu hỏng khuôn không làm vỡ trang
+});
+
 describe.each(Object.values(dangCauServer).map((d) => [d.id, d] as const))('dạng câu %s', (id, d) => {
   const vd = viDuCua(id);
   it('có tệp viDu.ts', () => expect(vd).toBeDefined());

@@ -5,7 +5,7 @@ import { DE_MAU } from '../../src/core/constants/deMau';
 import { AN_HAN_NOP_PHUT, SO_LAN_SAI_MA } from '../../src/core/constants/hangSo';
 import { dongBangDe, type DeDongBang } from '../../src/features/de-thi';
 import {
-  AN_HAN_MS, baiMoi, dsPhong, kiemCaMo, kiemGoi, kiemMoCa, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
+  AN_HAN_MS, baiMoi, dsPhong, kiemCaMo, kiemGoi, kiemMoCa, kiemXoaLop, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
 } from './xuLy';
 
 const MAY = '11111111-2222-4333-8444-555555555555';
@@ -44,6 +44,13 @@ describe('ca và phòng', () => {
     expect(ma(() => kiemCaMo(ca({ trangThai: 'ket_thuc' }), T0))).toBe('PHONG_KHONG_CO');
     expect(ma(() => kiemCaMo(ca(), HAN + AN_HAN_MS + 1))).toBe('HET_GIO');
     expect(kiemCaMo(ca(), HAN + AN_HAN_MS).maPhong).toBe('123456');
+  });
+  it('xoá lớp: chặn khi còn ca đang nhận học sinh, cho xoá khi ca đã kết thúc hoặc quá hạn + ân hạn', () => {
+    expect(ma(() => kiemXoaLop([], T0))).toBe('khong_loi');
+    expect(ma(() => kiemXoaLop([ca({ trangThai: 'ket_thuc' })], T0))).toBe('khong_loi');
+    expect(ma(() => kiemXoaLop([ca({ trangThai: 'ket_thuc' }), ca()], T0))).toBe('CA_DANG_MO');
+    expect(ma(() => kiemXoaLop([ca()], HAN + AN_HAN_MS))).toBe('CA_DANG_MO');
+    expect(ma(() => kiemXoaLop([ca()], HAN + AN_HAN_MS + 1))).toBe('khong_loi');
   });
   it('danh sách tên chỉ có họ tên và cờ đang thi, xếp theo tên', () => {
     const ds = dsPhong(ca(), [{ id: 'b', hoTen: 'Trần B' }, { id: 'a', hoTen: 'Lò A' }], [{ hsId: 'b', may: MAY, trangThai: 'dang_lam' }]);

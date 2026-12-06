@@ -12,6 +12,7 @@ export const HAM = {
   ketThucCa: 'ketThucCa',
   themDapAn: 'themDapAn',
   chamCa: 'chamCa',
+  xoaLop: 'xoaLop',
 } as const;
 
 // ---- Học sinh (không đăng nhập; lưu và nộp cần vé) ----
@@ -114,4 +115,12 @@ export interface ThemDapAnVao {
 }
 export interface ChamCaVao {
   caId: string;
+}
+
+export interface XoaLopVao {
+  lopId: string;
+}
+export interface XoaLopRa {
+  soCa: number;
+  soBai: number;
 }

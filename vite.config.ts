@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
-// Hai trang tĩnh: index.html ở gốc (học sinh, gõ ngắn nhất) và gv/index.html (giáo viên, địa chỉ /gv/).
+// Hai trang tĩnh: index.html ở gốc (giáo viên, trang chủ) và hs/index.html (học sinh, địa chỉ /hs/).
 // Tách hai lối vào để gói JS của học sinh không kéo theo mã phía giáo viên (Firebase SDK, MUI).
 export default defineConfig({
   plugins: [react()],
@@ -12,8 +12,8 @@ export default defineConfig({
     manifest: true,
     rollupOptions: {
       input: {
-        'hoc-sinh': resolve(import.meta.dirname, 'index.html'),
-        'giao-vien': resolve(import.meta.dirname, 'gv/index.html'),
+        'giao-vien': resolve(import.meta.dirname, 'index.html'),
+        'hoc-sinh': resolve(import.meta.dirname, 'hs/index.html'),
       },
     },
   },

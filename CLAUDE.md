@@ -24,12 +24,23 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
 - Không bao giờ `gh pr merge`: chỉ thầy Thịnh gộp PR.
 - Chỉ commit khi người dùng bảo. Không `--force`, không `--no-verify`.
 
-## Deploy: KHÔNG BAO GIỜ deploy tay
+## Deploy: qua PR; deploy tay chỉ TỪNG HÀM theo tên
 - Firebase tự deploy khi PR được gộp vào `main` (`.github/workflows/deploy-firebase.yml`): đổi `firestore.rules`/
   `firestore.indexes.json` thì deploy luật; đổi `functions/` hoặc mã dùng chung hàm đóng gói vào thì deploy hàm.
   Trang web do Cloudflare Pages tự build từ `main`. **Gộp PR = đồng ý deploy**, chỉ thầy Thịnh gộp.
-- Không chạy `firebase deploy`, `npm run deploy:*`, `gcloud …` thay đổi project. Không sửa `.github/workflows/`,
-  `firebase.json`, `.firebaserc` khi chưa có thầy Thịnh duyệt.
+- Giai đoạn thử nghiệm (chưa có học sinh thật, thầy Thịnh quyết 06/12/2026): thầy Thịnh và thầy Thuận được deploy
+  tay **một hàm đang sửa**: `firebase deploy --only functions:<tenHam> --project thi-tren-may` (Claude Code chạy khi
+  người dùng bảo). Kèm 3 luật: (1) nhắn Zalo trước khi deploy; (2) không deploy khi có lớp đang thi;
+  (3) deploy xong vẫn mở PR và gộp: lần gộp sau GitHub deploy theo `main` (`--force`), hàm không có trong `main` bị xoá.
+  Khi có trường dùng thật: bỏ mục này, quay lại chỉ deploy qua PR.
+- **Claude Code: mỗi lần sửa/thêm hàm** (`functions/src/`, hoặc mã dùng chung mà hàm đóng gói vào), cuối câu trả lời
+  ghi sẵn **đủ dòng lệnh**, mỗi hàm bị ảnh hưởng một dòng, để người dùng tự chạy, ví dụ:
+  `firebase deploy --only functions:xoaLop --project thi-tren-may`
+  (nhiều hàm: `--only functions:moCa,functions:ketThucCa`). Kèm nhắc 3 luật ở trên. Hàm bị bỏ khỏi mã thì nói rõ
+  (deploy theo tên không xoá hàm; xoá do GitHub làm khi gộp PR).
+- Vẫn cấm: deploy cả bộ (`--only functions` không tên hàm, `firebase deploy` trơn, `npm run deploy:*`), deploy luật
+  Firestore tay, `gcloud …` thay đổi project. Không sửa `.github/workflows/`, `firebase.json`, `.firebaserc` khi chưa
+  có thầy Thịnh duyệt.
 - Muốn thử với Firebase: dùng bộ giả lập trên máy (`npm run gia-lap` + `npm run dev:gia-lap`), project giả
   `demo-thi-tren-may`, không chạm project thật.
 

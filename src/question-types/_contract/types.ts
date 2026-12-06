@@ -1,4 +1,4 @@
-// Khuôn chung mọi dạng câu phải theo (ARCHITECTURE 5.1, specs/001/contracts/dang-cau.md).
+// Khuôn chung mọi dạng câu phải theo (ARCHITECTURE 5.1).
 import type { ZodType } from 'zod';
 import type { ComponentType } from 'react';
 
@@ -84,4 +84,9 @@ export interface DangCauNhap {
   /** Điểm mặc định của một câu khi nhận từ nguồn ngoài (đề quy về thang 10 khi chấm). */
   diem: number;
   tuGvdm(c: CauGvdm): KetQuaNhap;
+  /**
+   * Câu nguồn viết thành chữ cho giáo viên xem đề như văn bản: các dòng phương án/ý, mỗi dòng có thể kèm đáp án
+   * để hiện ngay cuối dòng (vd. "Đúng"/"Sai"); `dapAn` là đáp án gọn của cả câu để gom ở cuối đề.
+   */
+  vanBan(src: unknown): { dong: { chu: string; dapAn?: string }[]; dapAn: string };
 }

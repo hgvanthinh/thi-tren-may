@@ -16,4 +16,8 @@ export const nhap: DangCauNhap = {
     const phu = (c.alternativeAnswers ?? []).filter((s) => s && s.length <= DO_DAI_TRA_LOI_NGAN);
     return { src: { de: c.question, dap_an: [...new Set([chinh, ...phu])] } };
   },
+  vanBan(src) {
+    const dapAn = ((src as { dap_an?: string[] }).dap_an ?? []).join(' / ');
+    return { dong: [{ chu: 'Trả lời: ……………………', dapAn: dapAn || undefined }], dapAn };
+  },
 };

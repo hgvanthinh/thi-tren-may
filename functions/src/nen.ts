@@ -32,6 +32,7 @@ const MA_HTTPS: Record<string, ConstructorParameters<typeof HttpsError>[0]> = {
   SAI_MA: 'permission-denied', KHONG_CO: 'not-found', PHONG_KHONG_CO: 'not-found',
   MAY_KHAC: 'already-exists', DA_NOP: 'already-exists', BI_KHOA: 'failed-precondition',
   HET_GIO: 'deadline-exceeded', QUA_HAN: 'deadline-exceeded', CA_DONG: 'failed-precondition',
+  CA_DANG_MO: 'failed-precondition',
 };
 
 /** Bọc thân hàm: lỗi nghiệp vụ → HttpsError mang mã ngắn; lỗi khác → LOI_MAY_CHU (chỉ ghi mã lỗi, không ghi dữ liệu). */

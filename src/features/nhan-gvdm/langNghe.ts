@@ -1,4 +1,4 @@
-// Nhận gói GVĐM gửi sang bằng postMessage. GVĐM mở /gv/?tu=gvdm ở tab mới (nút "Thi trên máy" ở trang Lớp học,
+// Nhận gói GVĐM gửi sang bằng postMessage. GVĐM mở /?tu=gvdm ở tab mới (nút "Thi trên máy" ở trang Lớp học,
 // Kho câu hỏi, Tạo câu hỏi AI), chờ trang này báo "san-sang" rồi mới gửi gói. Hai app khác project Firebase,
 // nên dữ liệu chỉ đi qua trình duyệt của giáo viên: không máy chủ nào ở giữa.
 // Chỉ nhận từ tab đã mở trang này (window.opener) có origin GVĐM; gói phải qua goiGvdmSchema. Lưu là việc của trang (có xác nhận).

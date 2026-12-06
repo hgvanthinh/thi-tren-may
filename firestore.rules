@@ -46,7 +46,7 @@ service cloud.firestore {
         allow read: if laChu(uid);
         allow create: if laChu(uid) && lopHopLe() && request.resource.data.taoLuc == request.time;
         allow update: if laChu(uid) && lopHopLe() && giuNguyen(['taoLuc']);
-        // Xoá: luật chỉ kiểm chủ. Trang giáo viên chặn xoá lớp đã có ca thi (Kết quả, Theo dõi của ca đọc học sinh từ lớp).
+        // Xoá: luật chỉ kiểm chủ. Trang giáo viên xoá lớp qua hàm xoaLop (xoá luôn ca thi, bài làm của lớp).
         allow delete: if laChu(uid);
 
         // Học sinh: đúng 4 trường dữ liệu (constitution IV) – lớp là chính đường dẫn cha.
@@ -73,7 +73,8 @@ service cloud.firestore {
         allow read: if laChu(uid);
         allow create: if laChu(uid) && deHopLe() && request.resource.data.taoLuc == request.time;
         allow update: if laChu(uid) && deHopLe() && giuNguyen(['taoLuc']);
-        allow delete: if false;
+        // Xoá đề không ảnh hưởng ca đã mở: ca dùng bản đề đóng băng riêng (deDongBang, dapAn).
+        allow delete: if laChu(uid);
       }
     }
 

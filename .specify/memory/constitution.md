@@ -1,6 +1,11 @@
 <!--
 Sync Impact Report
-- Version change: 2.0.0 → 2.1.0 (MINOR), 2026-12-04
+- Version change: 2.1.0 → 2.2.0 (MINOR), 2026-12-06
+- Lý do: thầy Thịnh cho phép deploy tay TỪNG HÀM theo tên trong giai đoạn thử nghiệm (thử hàm đang sửa
+  không phải chờ gộp PR). Kèm: nhắn Zalo trước, không deploy khi có lớp đang thi, xong vẫn gộp PR.
+- Phần sửa: Quy trình (mục deploy).
+
+Bản trước: 2.0.0 → 2.1.0 (MINOR), 2026-12-04
 - Lý do: thầy Thịnh quyết định tách hẳn khỏi GVĐM về đăng nhập: giáo viên đăng nhập Google bằng Firebase
   Auth của chính project Thi trên máy (bỏ hàm dangNhapGvdm, bỏ app Firebase thứ hai). Email giáo viên
   được nằm trong Firebase Auth (chủ project là thầy Thịnh); Firestore vẫn không chép email/SĐT.
@@ -155,9 +160,11 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
 - Hỏi thầy Thịnh (chủ dự án, chủ tài khoản Firebase và Cloudflare) trước khi: đổi hạ tầng,
   đổi thư viện chính, đổi cấu trúc, đụng dữ liệu thật. Không push thẳng lên `main`; mọi thay đổi
   vào `main` qua Pull Request, GitHub tự kiểm (lint, test, build) trên mỗi PR.
-- Không ai deploy tay. Gộp PR vào `main` (chỉ thầy Thịnh gộp) là đồng ý deploy: GitHub Actions tự
-  deploy luật Firestore/hàm khi các phần đó đổi (đăng nhập Google Cloud không tệp khoá, chỉ nhánh
-  `main`); Cloudflare Pages tự build trang.
+- Gộp PR vào `main` (chỉ thầy Thịnh gộp) là đồng ý deploy: GitHub Actions tự deploy luật Firestore/hàm
+  khi các phần đó đổi (đăng nhập Google Cloud không tệp khoá, chỉ nhánh `main`); Cloudflare Pages tự build trang.
+- Giai đoạn thử nghiệm (chưa có học sinh thật): được deploy tay một hàm đang sửa
+  (`firebase deploy --only functions:<tenHam>`), nhắn Zalo trước, không deploy khi có lớp đang thi, xong vẫn
+  mở PR và gộp. Không deploy tay cả bộ hàm hay luật Firestore. Có trường dùng thật thì bỏ quyền này.
 - Không triển khai trong tuần thi; thay đổi khuôn dữ liệu chỉ thêm, không phá.
 - Không viết chữ "thầy" trong chú thích mã; chữ trên giao diện thì được.
 
@@ -169,4 +176,4 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
   MINOR: thêm nguyên tắc hoặc mở rộng đáng kể; PATCH: sửa câu chữ), thầy Thịnh duyệt, báo thầy Thuận.
 - Mỗi lần soát mã kiểm lại 7 nguyên tắc; độ phức tạp thêm vào phải có lý do ghi trong plan.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-04
+**Version**: 2.2.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-06

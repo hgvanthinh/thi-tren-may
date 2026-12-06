@@ -55,7 +55,7 @@ Không bao giờ chạy `gh pr merge`: việc gộp là của thầy Thịnh.
 
 **Xem trang khi đang sửa:**
 - Với bộ giả lập (khuyên dùng, không chạm dữ liệu thật): cửa sổ 1 `npm run gia-lap`, cửa sổ 2 `npm run dev:gia-lap`.
-  Học sinh `http://localhost:5173/`, giáo viên `http://localhost:5173/gv/`, bảng giả lập `http://127.0.0.1:4000`.
+  Giáo viên `http://localhost:5173/`, học sinh `http://localhost:5173/hs/`, bảng giả lập `http://127.0.0.1:4000`.
 - Với project thật: `npm run dev` (cần `.env.local`).
 
 ## 3. Sửa từng phần thì kiểm gì
@@ -67,8 +67,13 @@ Không bao giờ chạy `gh pr merge`: việc gộp là của thầy Thịnh.
 | `src/question-types/`, `src/features/cham-diem`, `de-thi`, `src/core/` | `npm test`; hàm cũng dùng mã này | hàm tự deploy lại khi gộp |
 | Trang (`src/pages/`) | `npm run build` (quét gói học sinh) | Cloudflare Pages tự build khi gộp |
 
-**Không bao giờ chạy `firebase deploy` hay `npm run deploy:*`.** Deploy chỉ đi qua GitHub khi thầy Thịnh gộp PR
+**Deploy đi qua GitHub khi thầy Thịnh gộp PR**
 (`.github/workflows/deploy-firebase.yml`). Xem kết quả ở tab **Actions** trên GitHub.
+
+Giai đoạn thử nghiệm (chưa có học sinh thật): được deploy tay **đúng một hàm đang sửa** để thử ngay:
+`firebase deploy --only functions:<tenHam> --project thi-tren-may`. Nhắn Zalo trước; không deploy khi có lớp đang thi;
+xong vẫn mở PR để được gộp (lần gộp sau GitHub xoá hàm nào không có trong `main`). Không deploy cả bộ hàm
+(`--only functions` không tên, `npm run deploy:*`) hay luật Firestore.
 
 ## 4. Khi gặp lỗi
 - `npm run lint` báo `hoc-sinh-khong-firebase-mui`, `front-end-khong-nhap-ma-may-chu`…: mã đang vi phạm luật bảo mật,
@@ -79,5 +84,5 @@ Không bao giờ chạy `gh pr merge`: việc gộp là của thầy Thịnh.
 
 ## 5. Dev được và không được
 - Được: sửa mã, chạy mọi lệnh kiểm, chạy bộ giả lập, mở PR.
-- Không: push lên `main`, deploy tay, sửa `.github/workflows/`, `firebase.json`, `.firebaserc`, constitution khi chưa
+- Không: push lên `main`, deploy tay cả bộ hàm hay luật Firestore, sửa `.github/workflows/`, `firebase.json`, `.firebaserc`, constitution khi chưa
   có thầy Thịnh duyệt; commit `.env.local`, khoá, dữ liệu thật; xin hay dùng quyền trên project GVĐM.
