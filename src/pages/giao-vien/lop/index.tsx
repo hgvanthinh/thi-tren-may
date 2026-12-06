@@ -20,7 +20,10 @@ import Typography from '@mui/material/Typography';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import Badge from '@mui/icons-material/BadgeOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import { cauLoi } from '../../../core/utils/loi';
+import { dsCaCuaLop } from '../../../features/ca-thi';
+import { taiBangDiemLop } from '../../../features/xuat-excel';
 import { docDanhSach, dsHocSinh, dsLop, taoLop, xoaLop, LOP_TOI_DA, type HocSinh, type KetQuaDoc, type Lop } from '../../../features/lop-hoc';
 import { DauTrang, HopXacNhan, LOI_GV, LUOI_THE, The, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
 import { MAU, NEN_DAU, NEN_NUT_XANH } from '../chuDe';
@@ -35,7 +38,6 @@ export function TrangLop({ gvId }: { gvId: string }) {
   const [xemMa, setXemMa] = useState<Lop>();
   const [batDau, setBatDau] = useState<Lop>();
   const [xoa, setXoa] = useState<Lop>();
-  const [dangXoa, setDangXoa] = useState(false);
 
   const tai = useCallback(() => dsLop(gvId).then(setDs, (e) => setLoi(cauLoi(e, LOI_GV))), [gvId]);
   useEffect(() => {
@@ -85,32 +87,63 @@ export function TrangLop({ gvId }: { gvId: string }) {
       {taoMoi && <HopTaoLop gvId={gvId} onDong={() => setTaoMoi(false)} onXong={tai} />}
       {xemMa && <HopMaCaNhan gvId={gvId} lop={xemMa} onDong={() => setXemMa(undefined)} />}
       {batDau && <HopBatDau gvId={gvId} lop={batDau} onDong={() => setBatDau(undefined)} />}
-      {xoa && (
-        <HopXacNhan
-          tieuDe={`Xoá lớp ${xoa.ten}?`}
-          nutDongY="Xoá lớp"
-          nguyHiem
-          dangLam={dangXoa}
-          onHuy={() => setXoa(undefined)}
-          onDongY={async () => {
-            setDangXoa(true);
-            try {
-              await xoaLop(gvId, xoa.id);
-              baoNhanh(`Đã xoá lớp ${xoa.ten}`);
-              tai();
-            } catch (e) {
-              baoNhanh(cauLoi(e, LOI_GV));
-            }
-            setDangXoa(false);
-            setXoa(undefined);
-          }}
-        >
-          <Typography>
-            Xoá hẳn lớp cùng {xoa.soHs} học sinh và mã cá nhân, không lấy lại được. Lớp đã có ca thi thì không xoá được (để giữ bảng điểm).
-          </Typography>
-        </HopXacNhan>
-      )}
+      {xoa && <HopXoaLop gvId={gvId} lop={xoa} onDong={() => setXoa(undefined)} onXong={tai} />}
     </>
+  );
+}
+
+/** Xác nhận xoá lớp; lớp đã có ca thi thì mời tải bảng điểm (.zip, mỗi ca một tệp Excel) trước khi xoá. */
+function HopXoaLop({ gvId, lop, onDong, onXong }: { gvId: string; lop: Lop; onDong(): void; onXong(): void }) {
+  const [soCa, setSoCa] = useState<number>();
+  const [dangTai, setDangTai] = useState(false);
+  const [dangXoa, setDangXoa] = useState(false);
+
+  useEffect(() => {
+    dsCaCuaLop(gvId, lop.id).then((ds) => setSoCa(ds.length), (e) => baoNhanh(cauLoi(e, LOI_GV)));
+  }, [gvId, lop.id]);
+
+  const taiZip = async () => {
+    setDangTai(true);
+    try {
+      await taiBangDiemLop(gvId, lop);
+    } catch (e) {
+      baoNhanh(cauLoi(e, LOI_GV));
+    }
+    setDangTai(false);
+  };
+
+  return (
+    <HopXacNhan
+      tieuDe={`Xoá lớp ${lop.ten}?`}
+      nutDongY="Xoá lớp"
+      nguyHiem
+      dangLam={dangXoa || dangTai}
+      onHuy={onDong}
+      onDongY={async () => {
+        setDangXoa(true);
+        try {
+          const kq = await xoaLop(lop.id);
+          baoNhanh(kq.soCa ? `Đã xoá lớp ${lop.ten} cùng ${kq.soCa} ca thi, ${kq.soBai} bài làm` : `Đã xoá lớp ${lop.ten}`);
+          onXong();
+        } catch (e) {
+          baoNhanh(cauLoi(e, LOI_GV));
+        }
+        setDangXoa(false);
+        onDong();
+      }}
+    >
+      <Typography>
+        Xoá hẳn lớp cùng {lop.soHs} học sinh, mã cá nhân, và mọi ca thi, bài làm, bảng điểm của lớp. Không lấy lại được. Lớp còn ca đang mở thì phải kết thúc ca trước.
+      </Typography>
+      {soCa !== undefined && soCa > 0 && (
+        <Alert severity="warning" sx={{ mt: 2 }}>
+          Lớp có <b>{soCa} ca thi</b>. Tải bảng điểm về máy trước khi xoá.
+          <Button size="small" variant="outlined" startIcon={<FileDownloadOutlined />} onClick={taiZip} disabled={dangTai || dangXoa} sx={{ mt: 1, display: 'flex' }}>
+            {dangTai ? 'Đang tạo tệp…' : 'Tải bảng điểm (.zip)'}
+          </Button>
+        </Alert>
+      )}
+    </HopXacNhan>
   );
 }
 

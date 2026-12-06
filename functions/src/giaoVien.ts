@@ -3,11 +3,11 @@
 import { onCall, type CallableOptions } from 'firebase-functions/v2/https';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { BST, type BaiLamDoc, type CaThiDoc, type DapAnDoc, type DeDongBangDoc, type PhongDoc } from '../../src/core/types/firestore';
-import type { MoCaRa } from '../../src/core/types/api';
+import type { MoCaRa, XoaLopRa } from '../../src/core/types/api';
 import { dongBangDe, LoiDe } from '../../src/features/de-thi';
 import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
 import { LoiNghiepVu } from './loi';
-import { AN_HAN_MS, cham, kiemMoCa, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
+import { AN_HAN_MS, cham, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
 
 const GV: CallableOptions = { enforceAppCheck: BAT_APP_CHECK };
 const LA_BAI = /^[A-Za-z0-9]{1,40}_[A-Za-z0-9]{1,40}$/;
@@ -170,5 +170,44 @@ export const chamCa = onCall(GV, (req) =>
     const uid = canGiaoVien(req.auth);
     const ca = await docCaCuaMinh(uid, (req.data as { caId?: unknown } | null)?.caId);
     return { soBai: await chamLai(ca.id) };
+  }),
+);
+
+// ---------- Lớp: xoá lớp cùng mọi ca thi của lớp ----------
+
+/**
+ * Xoá theo thứ tự con trước, lớp sau cùng: lỗi giữa chừng thì lớp vẫn còn, giáo viên bấm xoá lại là xoá tiếp.
+ * Mỗi ca: bài làm (kèm sự kiện) → đề đóng băng, bản đáp án, giữ chỗ mã phòng → ca. Cuối cùng: học sinh → lớp.
+ */
+export const xoaLop = onCall({ ...GV, timeoutSeconds: 300 }, (req) =>
+  bocLoi('xoaLop', async (): Promise<XoaLopRa> => {
+    const uid = canGiaoVien(req.auth);
+    const lopId = (req.data as { lopId?: unknown } | null)?.lopId;
+    if (!laMa(lopId)) throw new LoiNghiepVu('DU_LIEU_SAI');
+    const lopRef = db.collection(BST.giaoVien).doc(uid).collection(BST.lop).doc(lopId);
+    if (!(await lopRef.get()).exists) throw new LoiNghiepVu('KHONG_CO');
+    const dsCa = (await db.collection(BST.caThi).where('gvId', '==', uid).where('lopId', '==', lopId).get()).docs;
+    kiemXoaLop(dsCa.map((d) => d.data() as CaThiDoc), Date.now());
+
+    const bw = db.bulkWriter();
+    let soBai = 0;
+    for (const c of dsCa) {
+      const ca = c.data() as CaThiDoc;
+      const dsBai = (await db.collection(BST.baiLam).where('caId', '==', c.id).select().get()).docs;
+      await Promise.all(dsBai.map((b) => db.recursiveDelete(b.ref, bw)));
+      soBai += dsBai.length;
+      const phongRef = ca.maPhong ? db.collection(BST.phong).doc(ca.maPhong) : null;
+      if (phongRef) {
+        await db.runTransaction(async (tx) => {
+          const p = await tx.get(phongRef);
+          if (p.exists && (p.data() as PhongDoc).caId === c.id) tx.delete(phongRef);
+        });
+      }
+      await Promise.all([bw.delete(db.collection(BST.deDongBang).doc(ca.snapId)), bw.delete(db.collection(BST.dapAn).doc(ca.snapId)), bw.flush()]);
+      await Promise.all([bw.delete(c.ref), bw.flush()]);
+    }
+    await db.recursiveDelete(lopRef, bw);
+    await bw.close();
+    return { soCa: dsCa.length, soBai };
   }),
 );

@@ -1,6 +1,6 @@
 // Ca thi phía giáo viên, theo cách vận hành của Chấm bài trên giấy (GVĐM):
 // - HopBatDau: bấm "Bắt đầu" trên thẻ lớp → chọn đề + cài đặt → hàm moCa đóng băng đề ở máy chủ → vào thẳng màn theo dõi.
-// - DanhSachCa: các ca gần đây, mỗi dòng có nút Theo dõi / Xem điểm.
+// - DanhSachCa: các ca gần đây, mỗi dòng có nút Theo dõi / Xem điểm; ca đang mở có thêm nút Kết thúc ca.
 import { useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -22,11 +22,13 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import Assessment from '@mui/icons-material/Assessment';
 import DesktopWindowsOutlined from '@mui/icons-material/DesktopWindowsOutlined';
+import StopCircleOutlined from '@mui/icons-material/StopCircleOutlined';
+import { AN_HAN_NOP_PHUT } from '../../../core/constants/hangSo';
 import { cauLoi } from '../../../core/utils/loi';
 import { dsDe, type DeCuaToi } from '../../../features/kho-de';
 import type { Lop } from '../../../features/lop-hoc';
-import { dsCa, moCa, type CaThi } from '../../../features/ca-thi';
-import { DauTrang, LOI_GV, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
+import { dsCa, ketThucCa, moCa, type CaThi } from '../../../features/ca-thi';
+import { DauTrang, HopXacNhan, LOI_GV, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
 import { MAU, NEN_DAU } from '../chuDe';
 
 /** Nhớ trên máy này: đề và cài đặt dùng lần trước (giáo viên hay thi lại cùng kiểu cho nhiều lớp). */
@@ -185,14 +187,16 @@ function tachTen(ten: string): [string, string] {
 export function DanhSachCa({ gvId }: { gvId: string }) {
   const [ca, setCa] = useState<CaThi[]>();
   const [loi, setLoi] = useState('');
-  const tai = useCallback(() => dsCa(gvId).then(setCa, (e) => setLoi(cauLoi(e, LOI_GV))), [gvId]);
+  const [ketThuc, setKetThuc] = useState<CaThi>();
+  const [dangKetThuc, setDangKetThuc] = useState(false);
+  const tai =useCallback(() => dsCa(gvId).then(setCa, (e) => setLoi(cauLoi(e, LOI_GV))), [gvId]);
   useEffect(() => {
     tai();
   }, [tai]);
 
   return (
     <>
-      <DauTrang tieuDe="Ca thi và kết quả" phu="Ca đang mở có nút Theo dõi phòng thi. Bấm một dòng để xem điểm." />
+      <DauTrang tieuDe="Ca thi và kết quả" phu="Ca đang mở có nút Theo dõi phòng thi và Kết thúc ca. Bấm một dòng để xem điểm." />
       <TrangThaiTai dangTai={!ca && !loi} loi={loi}>
         {ca?.length === 0 ? (
           <TrongRong
@@ -242,6 +246,11 @@ export function DanhSachCa({ gvId }: { gvId: string }) {
                       </Button>
                     )}
                     <Button size="small" variant="outlined" startIcon={<Assessment />} href={'#ket-qua/' + c.id}>Xem điểm</Button>
+                    {mo && (
+                      <Button size="small" variant="contained" color="error" startIcon={<StopCircleOutlined />} onClick={() => setKetThuc(c)}>
+                        Kết thúc ca
+                      </Button>
+                    )}
                   </Stack>
                 </Box>
               );
@@ -249,6 +258,30 @@ export function DanhSachCa({ gvId }: { gvId: string }) {
           </Stack>
         )}
       </TrangThaiTai>
+      {ketThuc && (
+        <HopXacNhan
+          tieuDe={`Kết thúc ca ${ketThuc.ten}?`}
+          nutDongY="Kết thúc ca"
+          nguyHiem
+          dangLam={dangKetThuc}
+          onHuy={() => setKetThuc(undefined)}
+          onDongY={async () => {
+            setDangKetThuc(true);
+            try {
+              baoNhanh(`Đã kết thúc ca, chốt ${(await ketThucCa(ketThuc.id)).soBai} bài đang làm`);
+              tai();
+            } catch (e) {
+              baoNhanh(cauLoi(e, LOI_GV));
+            }
+            setDangKetThuc(false);
+            setKetThuc(undefined);
+          }}
+        >
+          <Typography>
+            Bài đang làm được chốt bằng lần lưu gần nhất. Máy chưa gửi được sẽ hiện "Chờ máy gửi bài" và còn {AN_HAN_NOP_PHUT} phút để gửi.
+          </Typography>
+        </HopXacNhan>
+      )}
     </>
   );
 }

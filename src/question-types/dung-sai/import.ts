@@ -12,4 +12,14 @@ export const nhap: DangCauNhap = {
     if (c.statements.some((s) => !s.text)) return { lyDo: 'Có ý đúng/sai không có chữ' };
     return { src: { de: c.question, y: c.statements.map((s) => s.text), dung: c.statements.map((s) => s.isTrue) } };
   },
+  vanBan(src) {
+    const s = src as { y?: string[]; dung?: boolean[] };
+    return {
+      dong: (s.y ?? []).map((t, i) => ({
+        chu: `${'abcd'[i]}) ${t}`,
+        dapAn: s.dung?.[i] === undefined ? undefined : s.dung[i] ? 'Đúng' : 'Sai',
+      })),
+      dapAn: (s.dung ?? []).map((d, i) => `${'abcd'[i]}) ${d ? 'Đúng' : 'Sai'}`).join('; '),
+    };
+  },
 };

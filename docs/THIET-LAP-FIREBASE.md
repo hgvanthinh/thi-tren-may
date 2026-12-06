@@ -90,7 +90,7 @@ Quy trình: `.github/workflows/deploy-firebase.yml` (deploy khi gộp vào `main
 "Kiem tra" xanh trước khi gộp.
 
 ## Kiểm sau khi xong
-- Mở trang giáo viên (`/gv/`) → **Đăng nhập với Google** → vào được, thấy tên.
+- Mở trang giáo viên (địa chỉ gốc `/`) → **Đăng nhập với Google** → vào được, thấy tên.
 - Tạo đề mẫu, dán lớp giả 5 em, mở ca → có mã phòng.
-- Mở địa chỉ gốc của app trên máy khác → nhập mã phòng, chọn tên, nhập mã cá nhân → làm bài, nộp → có biên nhận; trang theo dõi đổi ngay.
+- Mở trang học sinh (`/hs/`) trên máy khác → nhập mã phòng, chọn tên, nhập mã cá nhân → làm bài, nộp → có biên nhận; trang theo dõi đổi ngay.
 - Firebase Console → Functions → Logs: không có lỗi `LOI_MAY_CHU`.

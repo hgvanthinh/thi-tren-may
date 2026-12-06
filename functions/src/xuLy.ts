@@ -29,6 +29,11 @@ export function kiemCaMo(ca: CaThiDoc | undefined, bayGio: number): CaThiDoc {
   return ca;
 }
 
+/** Xoá lớp kéo theo mọi ca của lớp: chặn khi còn ca đang nhận học sinh (đang mở, chưa quá hạn + ân hạn). */
+export function kiemXoaLop(dsCa: Pick<CaThiDoc, 'trangThai' | 'hanNop'>[], bayGio: number): void {
+  if (dsCa.some((c) => c.trangThai === 'mo' && bayGio <= c.hanNop + AN_HAN_MS)) throw loi('CA_DANG_MO');
+}
+
 /** Danh sách tên cho màn chọn tên: chỉ họ tên + cờ "đang thi ở máy khác" (không mã HS, không mã cá nhân). */
 export function dsPhong(ca: CaThiDoc, hocSinh: { id: string; hoTen: string }[], bai: Pick<BaiLamDoc, 'hsId' | 'may' | 'trangThai'>[]): DanhSachPhong {
   const theoHs = new Map(bai.map((b) => [b.hsId, b]));

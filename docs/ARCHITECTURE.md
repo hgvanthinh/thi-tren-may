@@ -58,13 +58,13 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
         │ trang + file nghe                         │ trang giáo viên (MUI)
         ▼                                           ▼
   ┌──────────── Cloudflare Pages (CDN) ────────────┐
-  │ / học sinh (không Firebase SDK) · /gv/ GV      │
+  │ /hs/ học sinh (không Firebase SDK) · / GV      │
   └────────────────────────────────────────────────┘
         │ 3 hàm nóng (fetch thuần):                 │ Firebase SDK + App Check
         │ vaoPhong (kèm đề) · luuBai · nopBai       │ đọc dữ liệu của mình (luật Firestore),
         ▼                                           │ onSnapshot ca + bài làm; ghi qua hàm
   ┌──── Cloud Functions (asia-southeast1) ────┐     ▼
-  │ học sinh: vé HMAC, giao dịch Firestore    │◄── moCa · moKhoa · ketThucCa · chamCa · themDapAn
+  │ học sinh: vé HMAC, giao dịch Firestore    │◄── moCa · moKhoa · ketThucCa · chamCa · themDapAn · xoaLop
   │ giáo viên: kiểm chủ, đóng băng, chấm      │     (đăng nhập Google: Firebase Auth của chính project)
   └──────────────┬────────────────────────────┘
                  ▼
@@ -83,7 +83,7 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
 
 | Phần | Chọn | Lý do |
 |---|---|---|
-| Giao diện | Vite + React + TypeScript, build ra trang tĩnh với hai lối vào: `index.html` ở gốc (học sinh, địa chỉ ngắn nhất để gõ; có nút sang trang giáo viên), `gv/index.html` (giáo viên, địa chỉ `/gv/`). `public/_redirects` chuyển địa chỉ cũ `/thi.html` về gốc. Đặt trên Cloudflare Pages. | Không trang nào cần máy chủ dựng; CDN chịu được đông người; Cloudflare không tính tiền theo lượt như Vercel. |
+| Giao diện | Vite + React + TypeScript, build ra trang tĩnh với hai lối vào: `index.html` ở gốc (giáo viên, trang chủ; có nút sang trang học sinh), `hs/index.html` (học sinh, địa chỉ `/hs/`). `public/_redirects` chuyển địa chỉ cũ `/thi.html` sang `/hs/`; `public/gv/index.html` chuyển địa chỉ cũ `/gv/` về `/` (giữ `?tu=gvdm`). Đặt trên Cloudflare Pages. | Không trang nào cần máy chủ dựng; CDN chịu được đông người; Cloudflare không tính tiền theo lượt như Vercel. |
 | Cơ sở dữ liệu và xử lý | Firebase project riêng "Thi trên máy" (chủ: thầy Thịnh): Firestore + Cloud Functions thế hệ 2 (Node 24), vùng `asia-southeast1`. Luật Firestore cho phần giáo viên đọc/ghi dữ liệu của mình; mọi việc ghi ca/bài làm qua hàm (Admin SDK, giao dịch). File nghe trên R2. | Cùng hệ với GVĐM (một người vận hành quen sẵn), tự co giãn khi ghi nhiều, không phải lo bộ gộp kết nối. Tách project để lỗi hay tải của app này không chạm GVĐM. |
 | Đăng nhập giáo viên | Google bằng Firebase Auth của chính project Thi trên máy (`signInWithPopup`). Không đăng ký riêng. Tên hiển thị lấy từ tài khoản Google; email chỉ nằm trong Firebase Auth, Firestore không chép email/SĐT. | Đơn giản, không phụ thuộc project nào khác; chủ project (thầy Thịnh) quản lý danh sách tài khoản. |
 | Giao diện giáo viên | MUI 7 (cùng bản chính với GVĐM, màu `#667eea → #764ba2`), Firebase JS SDK, App Check (reCAPTCHA v3). | Giáo viên thấy quen như GVĐM; App Check chặn script gọi thẳng hàm. |
@@ -162,7 +162,7 @@ Một đề là danh sách **nhóm câu**: một ngữ liệu (có thể không 
 
 ```
 thi-tren-may/
-  index.html, gv/index.html lối vào học sinh (/) / giáo viên (/gv/) (Vite, trang tĩnh)
+  index.html, hs/index.html lối vào giáo viên (/) / học sinh (/hs/) (Vite, trang tĩnh)
   firebase.json, .firebaserc, firestore.rules, firestore.indexes.json
   src/
    core/
@@ -180,6 +180,7 @@ thi-tren-may/
     cham-diem/         chấm; gọi grade() của từng dạng (chỉ Cloud Functions nhập)
     lam-bai/           phía học sinh: IndexedDB, gửi lại, đồng hồ; gọi client.ts
     theo-doi/          ghép danh sách lớp với bài làm, trạng thái ghế
+    xuat-excel/        bảng điểm ra .xlsx ngay trên máy giáo viên (fflate nén); cả lớp ra .zip, mỗi ca một tệp
     bao-mat/           phía học sinh: mã máy, ghi rời màn hình, chặn sao chép
    pages/
     giao-vien/         MUI: de · lop · ca-thi · theo-doi · ket-qua   (sau thêm tong-quan · ket-noi)
@@ -225,7 +226,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 **Phiên bản dạng câu:** khi khuôn của một dạng câu đổi, bài đã làm vẫn được chấm bằng đúng phiên bản `v` đã ghi trong đề đóng băng. Muốn vậy, `server.ts` phải giữ được cách chấm của các phiên bản cũ còn trong năm học.
 
 **Giữ và xoá:**
-- Dữ liệu học sinh và bài làm tự xoá sau năm học (mặc định 31/05; dự kiến dùng TTL của Firestore). Giáo viên được nhắc xuất Excel trước khi xoá. Vòng này luật cấm xoá ở mọi chỗ, trừ lớp và học sinh: giáo viên xoá được lớp của mình, trang giáo viên chặn xoá lớp đã có ca thi (Kết quả, Theo dõi của ca đọc học sinh từ lớp).
+- Dữ liệu học sinh và bài làm tự xoá sau năm học (mặc định 31/05; dự kiến dùng TTL của Firestore). Giáo viên được nhắc xuất Excel trước khi xoá (hộp xoá lớp có nút tải .zip bảng điểm mọi ca của lớp; trang Kết quả có nút Xuất Excel từng ca). Vòng này luật cấm xoá ở mọi chỗ, trừ lớp, học sinh và đề (giáo viên xoá đề của mình; ca đã mở giữ bản đề đóng băng riêng nên không ảnh hưởng): giáo viên xoá lớp của mình qua hàm `xoaLop`, hàm xoá luôn mọi ca thi của lớp (bài làm, sự kiện, đề đóng băng, đáp án, giữ chỗ mã phòng) rồi mới xoá học sinh và lớp; lớp còn ca đang mở (chưa quá hạn + ân hạn) thì chặn.
 - Dữ liệu học sinh không bao giờ nằm trong mã nguồn hay trên GitHub.
 
 ## 7. Bốn luồng nóng
@@ -300,7 +301,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 | 14 | Cập nhật app giữa mùa thi | Sửa lỗi lúc đang có ca | Không triển khai trong tuần thi. Trang đang mở giữ nguyên phiên bản. Khuôn dữ liệu chỉ thêm trường, không phá. |
 | 15 | Một người vận hành | Lỗi lúc 7h sáng | Cảnh báo tự động, sổ tay xử lý sự cố, đề giấy dự phòng in sẵn từ app. |
 | 16 | GVĐM lỗi hoặc đổi cấu trúc | Đồng bộ đề hỏng | Ca đang chạy không bị ảnh hưởng vì đề đã đóng băng. Đồng bộ lỗi thì báo, không xoá đề cũ. |
-| 17 | Mất dữ liệu | Xoá nhầm, lỗi máy chủ | Bật PITR của Firestore (7 ngày) và sao lưu theo lịch. Luật cấm xoá (trừ lớp chưa thi). Nhắc xuất Excel ngay sau ca. |
+| 17 | Mất dữ liệu | Xoá nhầm, lỗi máy chủ | Bật PITR của Firestore (7 ngày) và sao lưu theo lịch. Luật cấm xoá (trừ lớp, học sinh, đề của mình; xoá lớp kèm ca thi qua hàm `xoaLop`, hộp xoá mời tải bảng điểm trước). Nhắc xuất Excel ngay sau ca. |
 
 **Khi máy chủ sập hẳn:**
 - **Giữa giờ:** học sinh vẫn làm tiếp, vì đề và file nghe đã nằm trên máy, bài lưu trên máy. Máy chủ có lại thì bài tự gửi. Giáo viên thấy "Chờ máy gửi bài".

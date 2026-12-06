@@ -18,6 +18,26 @@ export async function dsCa(uid: string): Promise<CaThi[]> {
   }
 }
 
+/** Mọi ca của một lớp, cũ trước mới sau (xếp trên máy để không cần chỉ mục ghép). */
+export async function dsCaCuaLop(uid: string, lopId: string): Promise<CaThi[]> {
+  try {
+    const s = await getDocs(query(collection(db, BST.caThi), where('gvId', '==', uid), where('lopId', '==', lopId)));
+    return s.docs.map((d) => ({ id: d.id, ...(d.data() as CaThiDoc) })).sort((a, b) => a.taoLuc - b.taoLuc);
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
+/** Đọc một lần mọi bài làm của một ca. */
+export async function dsBaiLam(uid: string, caId: string): Promise<BaiLam[]> {
+  try {
+    const s = await getDocs(query(collection(db, BST.baiLam), where('gvId', '==', uid), where('caId', '==', caId)));
+    return s.docs.map((d) => ({ id: d.id, ...(d.data() as BaiLamDoc) }));
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
 export const moCa = (v: MoCaVao) => goiHam<MoCaVao, MoCaRa>(HAM.moCa, v);
 export const ketThucCa = (caId: string) => goiHam<KetThucCaVao, { soBai: number }>(HAM.ketThucCa, { caId });
 export const moKhoa = (baiId: string, doiMay: boolean) => goiHam<MoKhoaVao, { ok: boolean }>(HAM.moKhoa, { baiId, doiMay });

@@ -15,4 +15,11 @@ export const nhap: DangCauNhap = {
     if (dung.length !== 1) return { lyDo: 'Trắc nghiệm không có đúng một đáp án đúng' };
     return { src: { de: c.question, phuong_an: pa, dung: dung[0] } };
   },
+  vanBan(src) {
+    const s = src as { phuong_an?: string[]; dung?: number };
+    return {
+      dong: (s.phuong_an ?? []).map((p, i) => ({ chu: `${'ABCDEF'[i]}. ${p}`, dapAn: i === s.dung ? 'Đúng' : undefined })),
+      dapAn: 'ABCDEF'[s.dung ?? -1] ?? '',
+    };
+  },
 };

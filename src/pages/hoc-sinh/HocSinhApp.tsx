@@ -1,4 +1,4 @@
-// Trang học sinh (index.html ở địa chỉ gốc): vào phòng → làm bài → biên nhận. Vào lại sau F5 nhờ phiên giữ trong IndexedDB.
+// Trang học sinh (hs/index.html, địa chỉ /hs/): vào phòng → làm bài → biên nhận. Vào lại sau F5 nhờ phiên giữ trong IndexedDB.
 import { useEffect, useState } from 'react';
 import { ThanhTren } from './BieuTuong';
 import { Toast } from './giao-dien';
@@ -43,7 +43,7 @@ export function HocSinhApp() {
   return (
     <div className={'mode-hs' + (dangLam ? '' : ' nen')}>
       <ThanhTren phu="Kiểm tra định kì trong phòng máy">
-        {!dangLam && <a className="navbtn" href="/gv/">Trang giáo viên</a>}
+        {!dangLam && <a className="navbtn" href="/">Trang giáo viên</a>}
       </ThanhTren>
       <main className="stu">
         {!daCauHinhMayChu && <p className="err">Trang thi chưa nối máy chủ.</p>}

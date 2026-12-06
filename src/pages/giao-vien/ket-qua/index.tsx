@@ -1,6 +1,7 @@
 // Trang Kết quả: điểm thang 10 + điểm thô (bài được chấm ngay lúc nộp, ở máy chủ); chấm lại cả ca;
 // chấp nhận thêm cách viết cho câu trả lời ngắn (cả ca được chấm lại).
 import { useEffect, useMemo, useState } from 'react';
+import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -21,6 +22,7 @@ import { quyThang10 } from '../../../core/utils/diem';
 import { dsHocSinh, type HocSinh } from '../../../features/lop-hoc';
 import { chamCa, ngheBaiLam, ngheCa, themDapAn, type BaiLam, type CaThi } from '../../../features/ca-thi';
 import { tomTat } from '../../../features/theo-doi';
+import { taiBangDiemCa } from '../../../features/xuat-excel';
 import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
 
 interface VietKhac {
@@ -109,6 +111,7 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
               <Button variant="outlined" href="#ket-qua">← Các ca thi</Button>
               {ca.trangThai === 'mo' && <Button variant="outlined" href={'#theo-doi/' + caId}>Theo dõi phòng thi</Button>}
               <Button variant="outlined" onClick={chamLai} disabled={dangCham}>{dangCham ? 'Đang chấm…' : 'Chấm lại cả ca'}</Button>
+              <Button variant="contained" startIcon={<FileDownloadOutlined />} onClick={() => taiBangDiemCa(ca, hs, bai)}>Xuất Excel</Button>
             </>
           }
         >

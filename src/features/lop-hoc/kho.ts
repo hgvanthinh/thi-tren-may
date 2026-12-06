@@ -1,7 +1,8 @@
 // Lớp và học sinh của giáo viên: giaoVien/{uid}/lop/{lopId}/hocSinh. Chỉ 4 trường dữ liệu học sinh (constitution IV).
-import { collection, doc, getDocs, limit, orderBy, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
-import { db, doiLoi } from '../../core/services/firebase';
+import { collection, doc, getDocs, orderBy, query, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { db, doiLoi, goiHam } from '../../core/services/firebase';
 import { BST, type HocSinhDoc } from '../../core/types/firestore';
+import { HAM, type XoaLopRa, type XoaLopVao } from '../../core/types/api';
 import { LoiApp } from '../../core/utils/loi';
 import { sinhMaCaNhan, type KetQuaDoc } from './danhSach';
 
@@ -48,21 +49,8 @@ export async function taoLop(uid: string, ten: string, namHoc: string, docDs: Ke
   }
 }
 
-/** Xoá lớp và học sinh trong MỘT lần ghi. Lớp đã có ca thi thì không xoá: trang Kết quả, Theo dõi của ca đọc học sinh từ lớp. */
-export async function xoaLop(uid: string, lopId: string): Promise<void> {
-  try {
-    const ca = await getDocs(query(collection(db, BST.caThi), where('gvId', '==', uid), where('lopId', '==', lopId), limit(1)));
-    if (!ca.empty) throw new LoiApp('LOP_DA_THI');
-    const lopRef = doc(dsLopRef(uid), lopId);
-    const hs = await getDocs(collection(lopRef, BST.hocSinh));
-    const lo = writeBatch(db);
-    hs.docs.forEach((d) => lo.delete(d.ref));
-    lo.delete(lopRef);
-    await lo.commit();
-  } catch (e) {
-    throw doiLoi(e);
-  }
-}
+/** Xoá lớp cùng học sinh và mọi ca thi, bài làm của lớp (hàm máy chủ xoaLop). Lớp còn ca đang mở thì báo CA_DANG_MO. */
+export const xoaLop = (lopId: string) => goiHam<XoaLopVao, XoaLopRa>(HAM.xoaLop, { lopId });
 
 export async function dsHocSinh(uid: string, lopId: string): Promise<HocSinh[]> {
   try {

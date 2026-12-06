@@ -1,4 +1,4 @@
-// Kết nối Firebase phía GIÁO VIÊN (chỉ trang gv/index.html nhập tệp này).
+// Kết nối Firebase phía GIÁO VIÊN (chỉ trang index.html ở gốc nhập tệp này).
 // Một app duy nhất: project Thi trên máy (Auth Google, Firestore, Functions, App Check).
 // Mọi giá trị ở đây là cấu hình công khai (giống mọi web Firebase); không có khoá bí mật nào ra trình duyệt.
 import { initializeApp, type FirebaseApp } from 'firebase/app';
