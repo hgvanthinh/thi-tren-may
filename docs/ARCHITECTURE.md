@@ -135,7 +135,7 @@ question-types/
 | `render`, `isAnswered`, `isPartial` | client | Hiển thị, nhận trả lời, báo "chưa làm" hoặc "làm dở" khi nộp. | máy học sinh |
 | `split(content)` | server | Tách đề gốc thành bản học sinh và bản đáp án khi đóng băng đề. | máy chủ |
 | `grade(answer, key, accepted)` | server | Trả về điểm, điểm tối đa, chi tiết từng ý. | máy chủ |
-| `tuGvdm` (sau: `tuWord`) | import | Chuyển câu từ nguồn ngoài; trả lý do khi không chuyển được. Sổ `registry.import.ts`, không nhập `server.ts`. | trang giáo viên |
+| `tuGvdm`, `tuWord` | import | Chuyển câu từ nguồn ngoài (GVĐM; file Word do `features/nhap-word` tách thành khối câu); trả lý do khi không chuyển được, hoặc cảnh báo khi thiếu đáp án. Sổ `registry.import.ts`, không nhập `server.ts`. | trang giáo viên |
 | `excelColumns`, `printView` | export | Cột Excel kết quả, bản in đề giấy. | máy chủ |
 
 **Bộ kiểm tra chung** chạy cho mọi dạng câu, kể cả dạng thêm sau này:

@@ -26,6 +26,7 @@ import { dsDe, nhanBanDe, taoDeMau, xoaDe, type CauGoc, type DeCuaToi } from '..
 import { dangCauNhap } from '../../../question-types/registry.import';
 import { DauTrang, HopXacNhan, Khoi, LOI_GV, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
 import { NEN_DAU } from '../chuDe';
+import { NhapWord } from './NhapWord';
 import { SoanDe } from './SoanDe';
 
 const DANG = Object.fromEntries(dangCauNhap.map((d) => [d.id, d]));
@@ -76,6 +77,7 @@ export function TrangDe({ gvId, deId, che }: { gvId: string; deId?: string; che?
   }, [tai]);
 
   if (deId === 'moi') return <SoanDe gvId={gvId} />;
+  if (deId === 'word') return <NhapWord gvId={gvId} />;
   if (deId) {
     const de = ds?.find((d) => d.id === deId);
     return (
@@ -101,16 +103,17 @@ export function TrangDe({ gvId, deId, che }: { gvId: string; deId?: string; che?
       <Button variant="outlined" onClick={taoMau} disabled={dangTao}>
         {dangTao ? 'Đang tạo…' : 'Tạo đề mẫu'}
       </Button>
-      <Button variant="contained" href="#de/moi" sx={{ background: NEN_DAU }}>Tạo đề mới</Button>
+      <Button variant="outlined" href="#de/moi">Soạn đề mới</Button>
+      <Button variant="contained" href="#de/word" sx={{ background: NEN_DAU }}>Tạo đề từ file Word</Button>
     </Stack>
   );
 
   return (
     <>
-      <DauTrang tieuDe="Đề kiểm tra" phu="Soạn đề ngay trong app (bấm Tạo đề mới, hoặc Sửa trên một đề) hoặc lấy từ giaoviendoimoi.com sang" nut={nutTao} />
+      <DauTrang tieuDe="Đề kiểm tra" phu="Tạo đề từ file Word, soạn ngay trong app, hoặc lấy từ giaoviendoimoi.com sang" nut={nutTao} />
       <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
         {ds?.length === 0 ? (
-          <TrongRong bieuTuong="📋" tieuDe="Chưa có đề nào" moTa='Bấm "Tạo đề mới" để soạn đề, hoặc "Tạo đề mẫu" để có một đề thử.' nut={nutTao} />
+          <TrongRong bieuTuong="📋" tieuDe="Chưa có đề nào" moTa='Bấm "Tạo đề từ file Word" để đưa đề có sẵn vào, "Soạn đề mới" để soạn từ đầu, hoặc "Tạo đề mẫu" để có một đề thử.' nut={nutTao} />
         ) : (
           <Khoi>
             <TableContainer>

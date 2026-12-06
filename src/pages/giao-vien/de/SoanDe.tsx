@@ -20,7 +20,7 @@ import { NEN_DAU } from '../chuDe';
 
 const so = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',');
 const khoaNhap = (deId?: string) => `ttm_nhap_de:${deId ?? 'moi'}`;
-type Nhap = { ten: string; nhom: NhomGoc[] };
+export type Nhap = { ten: string; nhom: NhomGoc[] };
 
 /** Tách phần nguồn riêng của dạng câu ra khỏi phần chung (id, type, v, diem). */
 function tachCau(c: CauGoc) {
@@ -44,11 +44,11 @@ function docNhap(deId?: string): (Nhap & { luc: number }) | undefined {
 
 const TRONG: Nhap = { ten: '', nhom: [{ ngu_lieu: null, cau: [] }] };
 
-export function SoanDe({ gvId, de }: { gvId: string; de?: DeCuaToi }) {
+export function SoanDe({ gvId, de, khoiDau }: { gvId: string; de?: DeCuaToi; khoiDau?: Nhap & { canhBao: string[] } }) {
   const goc = useMemo<Nhap>(() => (de ? { ten: de.ten, nhom: structuredClone(de.noiDung.nhom) } : TRONG), [de]);
-  const [nhapCu] = useState(() => docNhap(de?.id));
+  const [nhapCu] = useState(() => (khoiDau ? undefined : docNhap(de?.id)));
   const [coNhap, setCoNhap] = useState(!!nhapCu);
-  const [ban, setBan] = useState<Nhap>(nhapCu ?? goc);
+  const [ban, setBan] = useState<Nhap>(khoiDau ? { ten: khoiDau.ten, nhom: khoiDau.nhom } : (nhapCu ?? goc));
   const [daLuu, setDaLuu] = useState(JSON.stringify(goc));
   const [hoiLuu, setHoiLuu] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
@@ -123,6 +123,15 @@ export function SoanDe({ gvId, de }: { gvId: string; de?: DeCuaToi }) {
         </Button>
       </Stack>
 
+      {khoiDau && khoiDau.canhBao.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Em đã đọc file nhưng có chỗ thầy/cô cần xem lại:
+          <Box component="ul" sx={{ m: 0, pl: 3 }}>
+            {khoiDau.canhBao.slice(0, 10).map((l) => <li key={l}>{l}</li>)}
+            {khoiDau.canhBao.length > 10 && <li>… và {khoiDau.canhBao.length - 10} mục nữa</li>}
+          </Box>
+        </Alert>
+      )}
       {coNhap && (
         <Alert severity="info" sx={{ mb: 2 }} action={
           <Button size="small" onClick={() => { setBan(goc); setCoNhap(false); }}>

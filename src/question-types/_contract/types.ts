@@ -92,7 +92,16 @@ export interface CauGvdm {
 }
 
 /** `src` = câu nguồn (phải qua sourceSchema), `lyDo` = đúng dạng này nhưng không chuyển được, null = không phải dạng này. */
-export type KetQuaNhap = { src: object } | { lyDo: string } | null;
+export type KetQuaNhap = { src: object; canhBao?: string } | { lyDo: string } | null;
+
+/** Một câu tách từ file Word: chữ đã bỏ nhãn "Câu 1.", "A." và dấu "*"; `danhDau` = phương án được tô/gạch chân ngay trong đề. */
+export interface KhoiCauWord {
+  so: number;
+  de: string;
+  pa: { nhan: string; chu: string; danhDau: boolean }[];
+  /** Đáp án ghi ở bảng/dòng đáp án cuối đề (chữ thô sau "Câu 3:"), undefined nếu không thấy. */
+  dapAn?: string;
+}
 
 /** Phần import của một dạng câu (ARCHITECTURE 5.1). Chạy ở trang giáo viên nên không nhập server.ts. */
 export interface DangCauNhap {
@@ -103,6 +112,8 @@ export interface DangCauNhap {
   /** Điểm mặc định của một câu khi nhận từ nguồn ngoài (đề quy về thang 10 khi chấm). */
   diem: number;
   tuGvdm(c: CauGvdm): KetQuaNhap;
+  /** Chuyển câu tách từ file Word; null = không phải dạng này. Thiếu đáp án thì vẫn trả câu, kèm `canhBao`. */
+  tuWord(k: KhoiCauWord): KetQuaNhap;
   /**
    * Câu nguồn viết thành chữ cho giáo viên xem đề như văn bản: các dòng phương án/ý, mỗi dòng có thể kèm đáp án
    * để hiện ngay cuối dòng (vd. "Đúng"/"Sai"); `dapAn` là đáp án gọn của cả câu để gom ở cuối đề.
