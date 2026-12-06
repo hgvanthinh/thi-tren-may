@@ -105,7 +105,7 @@ export function TrangDe({ gvId, deId }: { gvId: string; deId?: string }) {
 
   return (
     <>
-      <DauTrang tieuDe="Đề kiểm tra" phu="Kéo đề từ Giáo viên Đổi mới sẽ có ở bản sau. Bản này dùng đề mẫu (dữ liệu giả)." nut={nutTao} />
+      <DauTrang tieuDe="Đề kiểm tra" phu="Giáo viên tự tạo đề, tải lên bằng Word hoặc lấy từ giaoviendoimoi.com sang" nut={nutTao} />
       <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
         {ds?.length === 0 ? (
           <TrongRong bieuTuong="📋" tieuDe="Chưa có đề nào" moTa='Bấm "Tạo đề mẫu" để có một đề thử.' nut={nutTao} />
