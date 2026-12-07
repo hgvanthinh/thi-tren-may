@@ -1,4 +1,4 @@
-// Tạo lớp 500 học sinh tên giả (mã cá nhân chung 2468) cho thử tải, trên project Firebase THỬ.
+// Tạo lớp 500 học sinh tên giả (số báo danh TAI0001…) cho thử tải, trên project Firebase THỬ.
 // Không dùng tệp khoá: đăng nhập bằng `gcloud auth application-default login` (tài khoản có quyền trên project thử).
 // Chạy: node tests/load/tao-lop-thu.mjs <project-id-thu> <uid-giao-vien>
 // Sau đó giáo viên đó vào app, mở ca với lớp "Thử tải" để có mã phòng.
@@ -26,4 +26,4 @@ for (let i = 1; i <= n; i++) {
   lo.set(lop.collection('hocSinh').doc(), { maHs: 'TAI' + String(i).padStart(4, '0'), hoTen: 'Học sinh thử ' + String(i).padStart(3, '0'), maCaNhan: '2468' });
 }
 await lo.commit();
-console.log(`Đã tạo lớp "Thử tải" (${n} em, mã cá nhân 2468) cho giáo viên ${uid} trên ${projectId}.`);
+console.log(`Đã tạo lớp "Thử tải" (${n} em, SBD TAI0001…) cho giáo viên ${uid} trên ${projectId}.`);

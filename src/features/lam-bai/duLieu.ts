@@ -4,10 +4,10 @@ import { goiHamHocSinh } from '../../core/services/goiHamHocSinh';
 import { LoiApp } from '../../core/utils/loi';
 import type { DeHocSinh } from '../../core/types/deThi';
 import type { CaiDatCa } from '../../core/types/firestore';
-import { HAM, type BienNhan, type DanhSachPhong, type KetQuaLuu, type KetQuaVao, type LuuBaiVao, type NopBaiVao } from '../../core/types/api';
+import { HAM, type BienNhan, type KetQuaSbd, type KetQuaLuu, type KetQuaVao, type LuuBaiVao, type NopBaiVao } from '../../core/types/api';
 import type { BaiTrenMay, GoiGui } from './xuLy';
 
-export type { BienNhan, DanhSachPhong, KetQuaVao, KetQuaLuu };
+export type { BienNhan, KetQuaSbd, KetQuaVao, KetQuaLuu };
 
 const TEN_CSDL = 'thi-tren-may';
 const KHO = 'kho';
@@ -73,11 +73,12 @@ export const docPhien = async () => {
 };
 export const xoaPhien = () => xoaMay('phien');
 
-export const layDanhSach = (maPhong: string) => goiHamHocSinh<DanhSachPhong>(HAM.vaoPhong, { buoc: 'ds', maPhong });
+/** Số báo danh → họ tên để học sinh xác nhận. */
+export const layHoTen = (maPhong: string, sbd: string) => goiHamHocSinh<KetQuaSbd>(HAM.vaoPhong, { buoc: 'sbd', maPhong, sbd });
 
-export async function vaoPhong(maPhong: string, hocSinh: string, maCaNhan: string, may: string): Promise<KetQuaVao> {
+export async function vaoPhong(maPhong: string, sbd: string, pin: string, may: string): Promise<KetQuaVao> {
   const phien = await docPhien().catch(() => undefined);
-  return goiHamHocSinh<KetQuaVao>(HAM.vaoPhong, { buoc: 'vao', maPhong, hocSinh, maCaNhan, may, maBam: phien?.maBam });
+  return goiHamHocSinh<KetQuaVao>(HAM.vaoPhong, { buoc: 'vao', maPhong, sbd, pin, may, maBam: phien?.maBam });
 }
 
 export const guiLuu = (ve: string, g: GoiGui) => goiHamHocSinh<KetQuaLuu>(HAM.luuBai, { ve, rev: g.rev, doi: g.doi, suViec: g.suViec } satisfies LuuBaiVao);

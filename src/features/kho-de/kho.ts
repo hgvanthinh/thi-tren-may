@@ -5,11 +5,28 @@ import { BST } from '../../core/types/firestore';
 import { DE_MAU } from '../../core/constants/deMau';
 import { tenBanSao } from './tenDe';
 
+/** Một câu trong đề gốc: phần chung (id, type, v, diem) cộng phần nguồn riêng của từng dạng câu (de, phuong_an, ...). */
 export interface CauGoc {
   id: string;
   type: string;
+  v?: number;
   diem: number;
   de: string;
+  [truong: string]: unknown;
+}
+/** Ngữ liệu của một phần: đoạn đọc (text) hoặc bài nghe (url, ban_ghi). */
+export interface NguLieuGoc {
+  loai: string;
+  text?: string;
+  url?: string;
+  ban_ghi?: string;
+}
+export interface NhomGoc {
+  ngu_lieu: NguLieuGoc | null;
+  cau: CauGoc[];
+}
+export interface NoiDungDe {
+  nhom: NhomGoc[];
 }
 /** Nguồn đề, khớp luật Firestore (`nguon in ['mau', 'gvdm', 'word']`). */
 export type NguonDe = 'mau' | 'gvdm' | 'word';
@@ -19,7 +36,7 @@ export interface DeCuaToi {
   ten: string;
   nguon: NguonDe;
   taoLuc: number;
-  noiDung: { nhom: { ngu_lieu: { loai: string; text?: string } | null; cau: CauGoc[] }[] };
+  noiDung: NoiDungDe;
 }
 
 const cuaToi = (uid: string) => collection(db, BST.giaoVien, uid, BST.de);
@@ -77,6 +94,24 @@ export async function nhanBanDe(uid: string, de: DeCuaToi, dsTen: string[]): Pro
 export async function xoaDe(uid: string, deId: string): Promise<void> {
   try {
     await deleteDoc(doc(cuaToi(uid), deId));
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
+/** Tạo đề mới từ trang soạn đề. Nguồn 'word' (luật Firestore chỉ cho mau/gvdm/word): đề tự soạn kiểu văn bản. Trả mã đề. */
+export async function taoDeSoan(uid: string, ten: string, noiDung: NoiDungDe): Promise<string> {
+  try {
+    return (await addDoc(cuaToi(uid), { ten, nguon: 'word', noiDung, taoLuc: serverTimestamp() })).id;
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
+/** Lưu tên và nội dung đề đang soạn. Ca đã mở không đổi: ca dùng bản đề đóng băng riêng. */
+export async function luuDe(uid: string, deId: string, ten: string, noiDung: NoiDungDe): Promise<void> {
+  try {
+    await updateDoc(doc(cuaToi(uid), deId), { ten, noiDung });
   } catch (e) {
     throw doiLoi(e);
   }

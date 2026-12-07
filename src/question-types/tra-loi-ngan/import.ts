@@ -1,5 +1,6 @@
 // Chuyển câu từ nguồn ngoài sang câu nguồn trả lời ngắn (khuôn ở server.ts: de, dap_an ≥ 1).
 import type { DangCauNhap } from '../_contract/types';
+
 import { DO_DAI_TRA_LOI_NGAN } from '../../core/constants/hangSo';
 
 export const nhap: DangCauNhap = {
@@ -15,6 +16,15 @@ export const nhap: DangCauNhap = {
     // Đáp án phụ quá dài thì học sinh không gõ vừa ô: bỏ, giữ đáp án chính.
     const phu = (c.alternativeAnswers ?? []).filter((s) => s && s.length <= DO_DAI_TRA_LOI_NGAN);
     return { src: { de: c.question, dap_an: [...new Set([chinh, ...phu])] } };
+  },
+  tuWord(k) {
+    if (k.pa.length) return null;
+    const da = [...new Set((k.dapAn ?? '').split(/\s*(?:\/|;|\||hoặc)\s*/iu).map((s) => s.trim().replace(/[.,]+$/, '')).filter(Boolean))];
+    const dai = da.some((d) => d.length > DO_DAI_TRA_LOI_NGAN);
+    return {
+      src: { de: k.de, dap_an: da.length ? da : [''] },
+      canhBao: !da.length ? 'chưa tìm thấy đáp án' : dai ? `có đáp án dài quá ${DO_DAI_TRA_LOI_NGAN} ký tự` : undefined,
+    };
   },
   vanBan(src) {
     const dapAn = ((src as { dap_an?: string[] }).dap_an ?? []).join(' / ');

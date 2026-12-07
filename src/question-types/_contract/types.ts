@@ -53,7 +53,26 @@ export interface ViDuDangCau<Src, Ans> {
   saiKhuon: unknown[];
 }
 
+/** Props khối soạn một câu: `cau` là phần nguồn của câu (không có id, type, v, diem). */
+export interface SoanProps<S> {
+  cau: S;
+  onChange(cau: S): void;
+}
+
+/** Phần soạn câu của một dạng (trang soạn đề kiểu văn bản). Chỉ trang giáo viên nạp; không nhập server.ts. */
+export interface DangCauSoan<S> {
+  id: string;
+  version: number;
+  ten: string;
+  /** Câu trống mới thêm vào đề. */
+  moi(): S;
+  Soan: ComponentType<SoanProps<S>>;
+  /** Lỗi bằng tiếng Việt nếu câu chưa lưu được (khớp sourceSchema ở server.ts), null nếu ổn. */
+  kiem(cau: S): string | null;
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
+export type BatKyDangCauSoan = DangCauSoan<any>;
 export type BatKyDangCauServer = DangCauServer<any, any, any, any>;
 export type BatKyDangCauClient = DangCauClient<any, any>;
 export type BatKyViDu = ViDuDangCau<any, any>;
@@ -73,7 +92,16 @@ export interface CauGvdm {
 }
 
 /** `src` = câu nguồn (phải qua sourceSchema), `lyDo` = đúng dạng này nhưng không chuyển được, null = không phải dạng này. */
-export type KetQuaNhap = { src: object } | { lyDo: string } | null;
+export type KetQuaNhap = { src: object; canhBao?: string } | { lyDo: string } | null;
+
+/** Một câu tách từ file Word: chữ đã bỏ nhãn "Câu 1.", "A." và dấu "*"; `danhDau` = phương án được tô/gạch chân ngay trong đề. */
+export interface KhoiCauWord {
+  so: number;
+  de: string;
+  pa: { nhan: string; chu: string; danhDau: boolean }[];
+  /** Đáp án ghi ở bảng/dòng đáp án cuối đề (chữ thô sau "Câu 3:"), undefined nếu không thấy. */
+  dapAn?: string;
+}
 
 /** Phần import của một dạng câu (ARCHITECTURE 5.1). Chạy ở trang giáo viên nên không nhập server.ts. */
 export interface DangCauNhap {
@@ -84,6 +112,8 @@ export interface DangCauNhap {
   /** Điểm mặc định của một câu khi nhận từ nguồn ngoài (đề quy về thang 10 khi chấm). */
   diem: number;
   tuGvdm(c: CauGvdm): KetQuaNhap;
+  /** Chuyển câu tách từ file Word; null = không phải dạng này. Thiếu đáp án thì vẫn trả câu, kèm `canhBao`. */
+  tuWord(k: KhoiCauWord): KetQuaNhap;
   /**
    * Câu nguồn viết thành chữ cho giáo viên xem đề như văn bản: các dòng phương án/ý, mỗi dòng có thể kèm đáp án
    * để hiện ngay cuối dòng (vd. "Đúng"/"Sai"); `dapAn` là đáp án gọn của cả câu để gom ở cuối đề.

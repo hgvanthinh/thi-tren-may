@@ -7,7 +7,7 @@ import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { randomBytes, randomInt } from 'node:crypto';
 import { BST, type DapAnDoc, type DeDongBangDoc, type SuKienDoc } from '../../src/core/types/firestore';
-import { VUNG_MAY_CHU } from '../../src/core/constants/hangSo';
+import { PIN_CA_DO_DAI, VUNG_MAY_CHU } from '../../src/core/constants/hangSo';
 import { LoiNghiepVu } from './loi';
 import type { SuKienMoi } from './xuLy';
 
@@ -29,7 +29,7 @@ export const BAT_APP_CHECK = process.env.BAT_APP_CHECK === 'true';
 const MA_HTTPS: Record<string, ConstructorParameters<typeof HttpsError>[0]> = {
   DU_LIEU_SAI: 'invalid-argument', GOI_SAI: 'invalid-argument', DE_LOI: 'invalid-argument',
   CHUA_DANG_NHAP: 'unauthenticated', VE_SAI: 'unauthenticated', VE_HET_HAN: 'unauthenticated',
-  SAI_MA: 'permission-denied', KHONG_CO: 'not-found', PHONG_KHONG_CO: 'not-found',
+  SAI_MA: 'permission-denied', SBD_KHONG_CO: 'not-found', XEM_DIEM_KHONG_DUNG: 'invalid-argument', KHONG_CO: 'not-found', PHONG_KHONG_CO: 'not-found',
   MAY_KHAC: 'already-exists', DA_NOP: 'already-exists', BI_KHOA: 'failed-precondition',
   HET_GIO: 'deadline-exceeded', QUA_HAN: 'deadline-exceeded', CA_DONG: 'failed-precondition',
   CA_DANG_MO: 'failed-precondition',
@@ -89,4 +89,5 @@ export async function layDapAn(snapId: string): Promise<DapAnDoc> {
 /** 6 ký tự hex in hoa cho mã biên nhận. */
 export const maNgauNhien = () => randomBytes(3).toString('hex').toUpperCase();
 export const maPhongNgauNhien = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
+export const pinCaNgauNhien = () => String(randomInt(0, 10 ** PIN_CA_DO_DAI)).padStart(PIN_CA_DO_DAI, '0');
 export const hatGiongNgauNhien = () => randomInt(0, 2_147_483_647);

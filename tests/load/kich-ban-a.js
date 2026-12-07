@@ -9,7 +9,7 @@ const PROJECT = __ENV.PROJECT_ID;
 const VUNG = __ENV.VUNG || 'asia-southeast1';
 const BASE = __ENV.BASE_URL || `https://${VUNG}-${PROJECT}.cloudfunctions.net`;
 const MA_PHONG = __ENV.MA_PHONG;
-const MA_CA_NHAN = __ENV.MA_CA_NHAN || '2468';
+const PIN_CA = __ENV.PIN_CA; // PIN hiện ở màn theo dõi của ca
 const SO_HS = Number(__ENV.SO_HS || 500);
 const PHUT_LAM = Number(__ENV.PHUT_LAM || 45);
 const GIAY_VAO = Number(__ENV.GIAY_VAO || 120);
@@ -46,19 +46,14 @@ function goi(ham, duLieu, lenh, lanThu = 4) {
   return r;
 }
 
-export function setup() {
-  const r = goi('vaoPhong', { buoc: 'ds', maPhong: MA_PHONG }, 'ds');
-  check(r, { 'có danh sách tên': (x) => x.status === 200 });
-  return { hs: r.json('result.hocSinh').map((h) => h.id) };
-}
-
-export default function (data) {
-  const hocSinh = data.hs[(__VU - 1) % data.hs.length];
+export default function () {
+  // Lớp thử do tao-lop-thu.mjs tạo: số báo danh TAI0001, TAI0002, …
+  const sbd = 'TAI' + String(((__VU - 1) % 499) + 1).padStart(4, '0');
   sleep(Math.random() * GIAY_VAO);
 
-  // 1. Vào phòng (danh sách tên từ bộ nhớ đệm + vào thi; đề trả về cùng lúc vào)
-  goi('vaoPhong', { buoc: 'ds', maPhong: MA_PHONG }, 'vao');
-  const vao = goi('vaoPhong', { buoc: 'vao', maPhong: MA_PHONG, hocSinh, maCaNhan: MA_CA_NHAN, may: may() }, 'vao');
+  // 1. Vào phòng: nhập số báo danh (xác nhận tên) rồi nhập PIN ca (đề trả về cùng lúc vào)
+  goi('vaoPhong', { buoc: 'sbd', maPhong: MA_PHONG, sbd }, 'vao');
+  const vao = goi('vaoPhong', { buoc: 'vao', maPhong: MA_PHONG, sbd, pin: PIN_CA, may: may() }, 'vao');
   if (!check(vao, { 'vào được phòng': (x) => x.status === 200 && !!x.json('result.ve') })) return;
   const ve = vao.json('result.ve');
   let rev = vao.json('result.rev');

@@ -27,7 +27,8 @@ export interface CaiDatCa {
   choXemDiem: boolean;
 }
 
-/** Học sinh: đúng 4 trường dữ liệu (constitution IV): mã HS, họ tên, lớp (là bộ cha), mã cá nhân. */
+/** Học sinh: đúng 4 trường dữ liệu (constitution IV): mã HS (dùng làm số báo danh, duy nhất trong lớp), họ tên, lớp (là bộ cha), mã cá nhân.
+ *  maCaNhan không còn dùng để vào thi (từ khi có PIN ca); giữ để không đổi khuôn dữ liệu và luật Firestore. */
 export interface HocSinhDoc {
   maHs: string;
   hoTen: string;
@@ -42,6 +43,8 @@ export interface CaThiDoc {
   snapId: string;
   ten: string;
   maPhong: string;
+  /** PIN chung của ca (cả lớp dùng một mã). Học sinh không đọc được tài liệu ca; chỉ hàm vaoPhong so khớp. */
+  pinCa: string;
   batDau: number;
   thoiLuongPhut: number;
   hanNop: number;
