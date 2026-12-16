@@ -23,10 +23,10 @@ export const soan: DangCauSoan<Src> = {
     if (da.some((d) => d.length > DO_DAI_TRA_LOI_NGAN)) return `đáp án dài quá ${DO_DAI_TRA_LOI_NGAN} ký tự`;
     return null;
   },
-  Soan({ cau, onChange }) {
+  Soan({ cau, onChange, dau }) {
     return (
       <div>
-        <TruongChu value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Nội dung câu hỏi (chỗ trống viết ___)" nhan="Nội dung câu hỏi" />
+        <TruongChu dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Nội dung câu hỏi (chỗ trống viết ___)" nhan="Nội dung câu hỏi" />
         {cau.dap_an.map((d, i) => (
           <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'baseline', paddingLeft: 24 }}>
             <b style={{ color: '#2e7d32', whiteSpace: 'nowrap' }}>{i === 0 ? 'Đáp án:' : 'hoặc:'}</b>
@@ -35,7 +35,7 @@ export const soan: DangCauSoan<Src> = {
           </div>
         ))}
         {cau.dap_an.length < TOI_DA && (
-          <div style={{ paddingLeft: 24, marginTop: 4 }}>
+          <div className="thao-tac" style={{ paddingLeft: 24, marginTop: 4 }}>
             <NutNho chu="+ Thêm đáp án khác" nhan="Thêm đáp án chấp nhận khác" onClick={() => onChange({ ...cau, dap_an: [...cau.dap_an, ''] })} />
           </div>
         )}

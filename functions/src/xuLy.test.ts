@@ -1,7 +1,7 @@
 // Kiểm logic quyết định của máy chủ (không cần Firestore). Các tình huống lấy từ bộ test SQL của vòng 001.
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { BaiLamDoc, CaThiDoc } from '../../src/core/types/firestore';
-import { DE_MAU } from '../../src/core/constants/deMau';
+import { DE_THU } from '../../tests/deThu';
 import { AN_HAN_NOP_PHUT, SO_LAN_SAI_MA } from '../../src/core/constants/hangSo';
 import { dongBangDe, type DeDongBang } from '../../src/features/de-thi';
 import {
@@ -25,7 +25,7 @@ const tn = (chon: number) => ({ type: 'trac-nghiem', v: 1, a: { chon } });
 let dong: DeDongBang;
 let d: DuLieuCham;
 beforeAll(async () => {
-  dong = await dongBangDe(DE_MAU.noi_dung);
+  dong = await dongBangDe(DE_THU.noi_dung);
   d = { banDapAn: dong.ban_dap_an, chapNhan: {} };
 });
 

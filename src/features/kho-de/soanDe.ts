@@ -1,6 +1,19 @@
 // Phần thuần của trang soạn đề (không dính giao diện): mã câu mới, đổi chỗ, làm sạch và kiểm đề trước khi lưu.
-import type { CauGoc, NhomGoc, NoiDungDe } from './kho';
+import type { CauGoc, NhomGoc, NoiDungDe, TieuDeDe } from './kho';
 import { TEN_DE_TOI_DA } from './tenDe';
+
+export const TIEU_DE_TRONG: TieuDeDe = { truong: '', kyThi: '', mon: '', thoiGian: '', maDe: '' };
+
+/** Số La Mã cho thứ tự phần (1 → I). */
+export function soLaMa(n: number): string {
+  let kq = '';
+  for (const [v, c] of [[50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']] as const)
+    while (n >= v) {
+      kq += c;
+      n -= v;
+    }
+  return kq;
+}
 
 /** Mã câu mới q<số>, không trùng mã nào đang có trong đề (mã phải khớp ^[a-z0-9_-]{1,20}$ ở máy chủ). */
 export function idCauMoi(nhom: NhomGoc[]): string {

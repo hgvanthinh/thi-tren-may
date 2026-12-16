@@ -57,6 +57,8 @@ export interface ViDuDangCau<Src, Ans> {
 export interface SoanProps<S> {
   cau: S;
   onChange(cau: S): void;
+  /** Nhãn in đậm đứng liền trước nội dung câu hỏi ("Câu 1:"). */
+  dau?: string;
 }
 
 /** Phần soạn câu của một dạng (trang soạn đề kiểu văn bản). Chỉ trang giáo viên nạp; không nhập server.ts. */
@@ -117,6 +119,7 @@ export interface DangCauNhap {
   /**
    * Câu nguồn viết thành chữ cho giáo viên xem đề như văn bản: các dòng phương án/ý, mỗi dòng có thể kèm đáp án
    * để hiện ngay cuối dòng (vd. "Đúng"/"Sai"); `dapAn` là đáp án gọn của cả câu để gom ở cuối đề.
+   * `cot`: cách xếp các dòng thành cột (grid-template-columns); không có thì mỗi dòng một hàng.
    */
-  vanBan(src: unknown): { dong: { chu: string; dapAn?: string }[]; dapAn: string };
+  vanBan(src: unknown): { dong: { chu: string; dapAn?: string }[]; dapAn: string; cot?: string };
 }

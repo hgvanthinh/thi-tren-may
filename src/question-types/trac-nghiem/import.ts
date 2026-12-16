@@ -1,6 +1,7 @@
 // Chuyển câu từ nguồn ngoài sang câu nguồn trắc nghiệm (khuôn ở server.ts: de, phuong_an 2..6, dung).
 import type { DangCauNhap } from '../_contract/types';
 import { docChuCai, docDungSai } from '../_contract/word';
+import { cotPhuongAn } from '../_contract/trinhBay';
 
 export const nhap: DangCauNhap = {
   id: 'trac-nghiem',
@@ -18,7 +19,8 @@ export const nhap: DangCauNhap = {
   },
   tuWord(k) {
     if (k.pa.length < 2 || !/^[A-Fa-f]$/.test(k.pa[0].nhan)) return null;
-    if (k.pa.length === 4 && k.pa.every((p) => /^[a-d]$/.test(p.nhan)) && docDungSai(k.dapAn)) return null; // a-d kèm đáp án Đ/S: câu đúng/sai
+    // a-d kèm đáp án Đ/S, hoặc tô từ 2 ý trở lên (trắc nghiệm chỉ có 1 đáp án): câu đúng/sai
+    if (k.pa.length === 4 && k.pa.every((p) => /^[a-d]$/.test(p.nhan)) && (docDungSai(k.dapAn) || k.pa.filter((p) => p.danhDau).length >= 2)) return null;
     if (k.pa.length > 6) return { lyDo: 'Trắc nghiệm có hơn 6 phương án' };
     const tay = k.pa.flatMap((p, i) => (p.danhDau ? [i] : []));
     const khoa = docChuCai(k.dapAn, k.pa.length);
@@ -32,6 +34,7 @@ export const nhap: DangCauNhap = {
     return {
       dong: (s.phuong_an ?? []).map((p, i) => ({ chu: `${'ABCDEF'[i]}. ${p}`, dapAn: i === s.dung ? 'Đúng' : undefined })),
       dapAn: 'ABCDEF'[s.dung ?? -1] ?? '',
+      cot: cotPhuongAn(s.phuong_an ?? []),
     };
   },
 };

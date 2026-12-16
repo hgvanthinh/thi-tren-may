@@ -11,4 +11,6 @@ interface ImportMetaEnv {
   readonly VITE_APPCHECK_DEBUG_TOKEN?: string;
   /** 1 = dùng trình giả lập Firebase trên máy (npm run gia-lap). */
   readonly VITE_GIA_LAP?: string;
+  /** Địa chỉ Giáo viên Đổi mới cho nút "Lấy đề từ GVĐM" (mặc định https://giaoviendoimoi.com). */
+  readonly VITE_GVDM_URL?: string;
 }

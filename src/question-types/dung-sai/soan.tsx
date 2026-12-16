@@ -19,10 +19,10 @@ export const soan: DangCauSoan<Src> = {
     if (c.y.some((y) => !y.trim())) return 'có ý để trống';
     return null;
   },
-  Soan({ cau, onChange }) {
+  Soan({ cau, onChange, dau }) {
     return (
       <div>
-        <TruongChu value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Đề bài (ví dụ: Read the passage. Is each statement true or false?)" nhan="Đề bài" />
+        <TruongChu dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Đề bài (ví dụ: Read the passage. Is each statement true or false?)" nhan="Đề bài" />
         {cau.y.map((y, i) => (
           <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'baseline', paddingLeft: 24 }}>
             <b>{'abcd'[i]})</b>

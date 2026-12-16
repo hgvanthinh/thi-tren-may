@@ -119,6 +119,27 @@ describe('chuyenDe', () => {
   });
 });
 
+describe('chuyenDe: đề từ Tạo đề thi AI (trường tuỳ chọn)', () => {
+  it('nhận diem, coCongThuc, tuLuan; gói cũ không có vẫn chạy', () => {
+    expect(goiGvdmSchema.safeParse({ phienBan: 1, de: { ten: 'Đề', cau: [{ ...tn([0]), diem: 0.25, coCongThuc: true }], boQua: 0, tuLuan: 2 } }).success).toBe(true);
+    const r = chuyenDe({ ten: 'Đề', cau: [{ ...tn([0]), diem: 0.25, coCongThuc: true }, { ...ds(), diem: 1 }, tln('4')], boQua: 1, tuLuan: 3 });
+    const cau = r.noiDung.nhom[0].cau as { diem: number }[];
+    expect(cau[0].diem).toBe(0.25);
+    expect(cau[1].diem).toBe(1);
+    expect(cau[2].diem).toBeGreaterThan(0);
+    expect(r.tongDiem).toBe(Math.round((1.25 + cau[2].diem) * 100) / 100);
+    expect(r).toMatchObject({ coCongThuc: 1, tuLuan: 3, boQua: [{ lyDo: 'Không đọc được đáp án hoặc dạng chưa có', so: 1 }] });
+  });
+  it('điểm lạ (âm, quá 100, NaN) thì dùng điểm mặc định của dạng', () => {
+    const mac = (chuyenDe({ ten: 'Đề', cau: [tn([0])], boQua: 0 }).noiDung.nhom[0].cau[0] as { diem: number }).diem;
+    for (const diem of [-1, 0, 101, Number.NaN]) {
+      const r = chuyenDe({ ten: 'Đề', cau: [{ ...tn([0]), diem }], boQua: 0 });
+      expect((r.noiDung.nhom[0].cau[0] as { diem: number }).diem).toBe(mac);
+    }
+    expect(chuyenDe({ ten: 'Đề', cau: [tn([0])], boQua: 0 }).tuLuan).toBe(0);
+  });
+});
+
 describe('laNguonGvdm', () => {
   it('chỉ nhận origin GVĐM; localhost chỉ khi chạy dev', () => {
     expect(laNguonGvdm('https://giaoviendoimoi.com', false)).toBe(true);

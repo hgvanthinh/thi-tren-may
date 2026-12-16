@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { DE_MAU } from '../../src/core/constants/deMau';
+import { DE_THU } from '../deThu';
 import { dongBangDe } from '../../src/features/de-thi';
 import { chamBai } from '../../src/features/cham-diem';
 import { HAM } from '../../src/core/types/api';
@@ -31,8 +31,8 @@ it('gói không mang Firebase Admin vào trong (để ngoài, cài ở functions
   expect(ma).not.toMatch(/-----BEGIN (RSA )?PRIVATE KEY/);
 });
 
-it('mã gốc đóng băng và chấm đề mẫu đúng như trước', async () => {
-  const a = await dongBangDe(DE_MAU.noi_dung);
+it('mã gốc đóng băng và chấm đề thử đúng như trước', async () => {
+  const a = await dongBangDe(DE_THU.noi_dung);
   const kq = chamBai({ q6: { type: 'tra-loi-ngan', v: 1, a: { viet: 'FRIENDLY' } } }, a.ban_dap_an, {});
   expect(kq).toMatchObject({ diem: 2, diem_toi_da: 10, diem_10: 2 });
 });

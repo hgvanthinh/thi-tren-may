@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doiCho, idCauMoi, kiemDe, lamSach, tongDiem } from './soanDe';
+import { doiCho, idCauMoi, kiemDe, lamSach, soLaMa, tongDiem } from './soanDe';
 import type { CauGoc, NoiDungDe } from './kho';
 
 const cau = (id: string, x: Partial<CauGoc> = {}): CauGoc => ({ id, type: 'trac-nghiem', v: 1, diem: 1, de: 'x', ...x });
@@ -17,6 +17,9 @@ describe('soạn đề', () => {
   });
   it('làm sạch: cắt khoảng trắng, bỏ lời thoại rỗng', () => {
     expect(lamSach({ loai: 'audio', url: ' https://a.b/c.mp3 ', ban_ghi: '  ' })).toEqual({ loai: 'audio', url: 'https://a.b/c.mp3' });
+  });
+  it('số La Mã của phần', () => {
+    expect([1, 2, 4, 9, 14].map(soLaMa)).toEqual(['I', 'II', 'IV', 'IX', 'XIV']);
   });
   it('tổng điểm', () => {
     expect(tongDiem(nd(cau('q1', { diem: 0.25 }), cau('q2', { diem: 2 })))).toBe(2.25);

@@ -89,3 +89,91 @@ describe('docDocx', () => {
     expect(cau(tachDe(k.dong))[0].dung).toBe(1);
   });
 });
+
+describe('file Word của giaoviendoimoi.com (HTML nhúng altChunk)', () => {
+  const RED = '<span style="color: #dc2626;"><strong>';
+  const nhan = (x: string, dung = false) => (dung ? `${RED}${x}</strong></span>` : `<strong>${x}</strong>`);
+  const HTML = `<html xmlns:m="http://schemas.microsoft.com/office/2004/12/omml"><head><meta charset="utf-8"><style>p { color: #dc2626; }</style></head><body>
+<h2>PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn</h2>
+<p>Thí sinh trả lời từ câu 1 đến câu 2.</p>
+<p><strong>Câu 1.</strong> Nghiệm của phương trình <!--[if gte msEquation 12]><m:oMath><m:r>x</m:r></m:oMath><![endif]--><![if !msEquation]>$x^2 - 4 = 0$<![endif]> là</p>
+<p style="tab-stops:120.5pt 241pt 361.4pt">${nhan('A.')} 4<span style="mso-tab-count:1">&nbsp;</span>${nhan('B.', true)} ±2<span style="mso-tab-count:1">&nbsp;</span>${nhan('C.')} 2<span style="mso-tab-count:1">&nbsp;</span>${nhan('D.')} −2</p>
+<p><strong>Câu 2.</strong> Máy tính thế hệ thứ 3. dùng linh kiện nào?</p>
+<p>${nhan('A.')} Đèn điện tử</p><p>${nhan('B.')} Bóng bán dẫn</p><p>${nhan('C.', true)} Mạch tích hợp</p><p>${nhan('D.')} Vi xử lý</p>
+<h2>PHẦN II. Câu trắc nghiệm đúng sai</h2>
+<p><strong>Câu 3.</strong> Cho đoạn thông tin: Hà Nội là thủ đô.</p>
+<p>${nhan('a)', true)} Hà Nội là thủ đô.</p><p>${nhan('b)')} Hà Nội ở miền Nam.</p><p>${nhan('c)', true)} Hà Nội có sông Hồng.</p><p>${nhan('d)')} Hà Nội không có hồ.</p>
+<h2>PHẦN III. Câu trắc nghiệm trả lời ngắn</h2>
+<p><strong>Câu 4.</strong> Tính 2 + 3.</p>
+<h2>PHẦN IV. Tự luận</h2>
+<p><strong>Câu 5 (1,0 điểm).</strong> Trình bày cách làm.</p>
+<p><img src="cid:img0"></p>
+<h1>ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM</h1>
+<table><tr><th>Câu</th><th>1</th><th>2</th></tr><tr><td>Đáp án</td><td>B</td><td>C</td></tr></table>
+<p>Câu 3: a - Đ, b - S, c - Đ, d - S</p>
+<p>Câu 4: 5</p>
+<p>Câu 5: Nêu đủ các bước.</p>
+</body></html>`;
+  const mht = (html: string) => `MIME-Version: 1.0
+Content-Type: multipart/related;
+    type="text/html";
+    boundary="----=mhtDocumentPart"
+
+------=mhtDocumentPart
+Content-Type: text/html;
+    charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+Content-Location: file:///C:/fake/afchunk.htm
+
+${html.replace(/=/g, '=3D')}
+
+------=mhtDocumentPart--
+`;
+  const tai = (html: string) =>
+    docDocx(
+      zipSync({
+        'word/document.xml': strToU8(`<?xml version="1.0"?><w:document><w:body><w:altChunk r:id="htmlChunk0"/><w:sectPr/></w:body></w:document>`),
+        'word/_rels/document.xml.rels': strToU8(
+          `<?xml version="1.0"?><Relationships><Relationship Id="htmlChunk0" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/aFChunk" Target="/word/afchunk0.mht"/></Relationships>`,
+        ),
+        'word/afchunk0.mht': strToU8(mht(html)),
+      }).buffer as ArrayBuffer,
+    );
+
+  it('đọc chữ trong khối HTML, bỏ head/style, phương án xếp cột tách bằng tab', () => {
+    const { dong } = tai(HTML);
+    const chu = dong.map((d) => d.text);
+    expect(chu[0]).toBe('PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn');
+    expect(chu).toContain('Câu 1. Nghiệm của phương trình $x^2 - 4 = 0$ là');
+    expect(chu).toContain('A. 4\tB. ±2\tC. 2\tD. −2');
+    expect(dong.find((d) => d.text.startsWith('Câu 1.'))?.hinh).toBe(true);
+    expect(dong.filter((d) => d.bang).map((d) => d.text)).toEqual(['Câu\t1\t2', 'Đáp án\tB\tC']);
+  });
+  it('nhãn tô đỏ là đáp án; Tự luận không lên máy', () => {
+    const { dong } = tai(HTML);
+    const r = tachDe(dong);
+    const c = cau(r);
+    expect(c.map((x) => x.type)).toEqual(['trac-nghiem', 'trac-nghiem', 'dung-sai', 'tra-loi-ngan']);
+    expect(c[0]).toMatchObject({ phuong_an: ['4', '±2', '2', '−2'], dung: 1 });
+    expect(c[1]).toMatchObject({ dung: 2, de: 'Máy tính thế hệ thứ 3. dùng linh kiện nào?' });
+    expect(c[2]).toMatchObject({ dung: [true, false, true, false] });
+    expect(c[3]).toMatchObject({ de: 'Tính 2 + 3.', dap_an: ['5'] });
+    expect(r.canhBao.join('\n')).toContain('Câu 5 ở phần Tự luận/Thực hành');
+    expect(r.canhBao.join('\n')).toContain('Câu 1: có hình hoặc công thức');
+  });
+  it('chỉ tô nhãn, không có bảng đáp án vẫn nhận', () => {
+    const { dong } = tai(HTML.replace(/<h1>ĐÁP ÁN[\s\S]*<\/body>/, '</body>'));
+    const c = cau(tachDe(dong));
+    expect(c[0].dung).toBe(1);
+    expect(c[1].dung).toBe(2);
+    expect(c[2].dung).toEqual([true, false, true, false]);
+  });
+  it('gạch chân nhãn (chế độ gạch chân của GVĐM) cũng nhận', () => {
+    const { dong } = tai(HTML.replaceAll(RED, '<u><strong>').replaceAll('</strong></span>', '</strong></u>'));
+    expect(cau(tachDe(dong))[1].dung).toBe(2);
+  });
+  it('tiêu đề đáp án dài vẫn nhận', () => {
+    for (const t of ['ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM', 'Hướng dẫn chấm và biểu điểm', 'BẢNG ĐÁP ÁN', 'Đáp án và thang điểm'])
+      expect(cau(tachDe([dong('Câu 1. Q?'), dong('A. a'), dong('B. b'), dong(t), dong('1. B')]))[0].dung).toBe(1);
+  });
+});

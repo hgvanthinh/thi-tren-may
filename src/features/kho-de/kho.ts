@@ -22,10 +22,21 @@ export interface NguLieuGoc {
   ban_ghi?: string;
 }
 export interface NhomGoc {
+  /** Tên phần trên đề giấy ("PHẦN TRẮC NGHIỆM"); không có thì trang đề tự đặt theo dạng câu. */
+  ten?: string;
   ngu_lieu: NguLieuGoc | null;
   cau: CauGoc[];
 }
+/** Phần tiêu đề in đầu đề như đề giấy. Chỉ để trình bày: đóng băng đề (features/de-thi) bỏ qua. */
+export interface TieuDeDe {
+  truong: string;
+  kyThi: string;
+  mon: string;
+  thoiGian: string;
+  maDe: string;
+}
 export interface NoiDungDe {
+  tieuDe?: TieuDeDe;
   nhom: NhomGoc[];
 }
 /** Nguồn đề, khớp luật Firestore (`nguon in ['mau', 'gvdm', 'word']`). */
