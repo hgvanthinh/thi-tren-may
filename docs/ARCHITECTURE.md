@@ -174,6 +174,9 @@ thi-tren-may/
     dang-nhap/         đăng nhập Google (Firebase Auth của project này)
     kho-de/            đề của giáo viên
     nhan-gvdm/         nhận lớp / bộ câu GVĐM gửi sang qua postMessage (kiểm origin + zod), chuyển bằng import.ts của từng dạng
+                       hai chiều: GVĐM mở tab thi (?tu=gvdm, chờ san-sang) hoặc tab thi mở GVĐM (moGvdm, cửa sổ tên gvdm-tu-thi) rồi
+                       GVĐM gửi ngược về; tên cửa sổ trùng với TEN_TAB_TU_THI bên GVĐM. Trường tuỳ chọn diem/coCongThuc/de.tuLuan không tăng phienBan
+    nhap-word/         đọc .docx (document.xml; file GVĐM: khối HTML altChunk qua docHtml) rồi tachDe tách câu, phương án, đáp án
     lop-hoc/           đọc danh sách dán từ Excel ngay trên máy, sinh mã cá nhân, lưu một lần ghi
     ca-thi/            đọc ca/bài làm, onSnapshot; gọi hàm mở ca, mở khoá, kết thúc, chấm
     de-thi/            đóng băng đề; gọi split() của từng dạng (chỉ Cloud Functions nhập)
@@ -213,7 +216,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 | `giaoVien/{uid}` | 1 giáo viên | vòng sau: trường, gói (không email, SĐT; tên lấy từ tài khoản Google) | chủ đọc; chỉ sửa trường `truong` |
 | `giaoVien/{uid}/lop/{lopId}` | 1 lớp trong 1 năm học | tên, năm học, số HS | chủ đọc/ghi (luật kiểm khuôn) |
 | `.../lop/{lopId}/hocSinh/{hsId}` | 1 học sinh | mã HS, họ tên, mã cá nhân 4 số (lớp là đường dẫn cha) | chủ đọc/ghi; luật chỉ cho đúng 3 trường này |
-| `giaoVien/{uid}/de/{deId}` | 1 đề | tên, nguồn (mẫu/gvdm/word), nội dung | chủ đọc/ghi |
+| `giaoVien/{uid}/de/{deId}` | 1 đề | tên, nguồn (mẫu/gvdm/word), nội dung (`nhom`; tuỳ chọn `tieuDe` và `nhom[].ten` để trình bày như đề giấy, đóng băng đề bỏ qua) | chủ đọc/ghi |
 | `deDongBang/{snapId}` | 1 đề đã đóng băng | bản học sinh, danh sách câu, điểm tối đa, mã băm | hàm ghi; chủ đọc. Không đổi sau khi tạo |
 | `dapAn/{snapId}` | bản đáp án của 1 đề đóng băng | bản đáp án | CHỈ hàm (không luật nào mở) |
 | `caThi/{caId}` | 1 ca thi | gvId, đề, lớp, mã phòng, bắt đầu, hạn nộp, cài đặt, trạng thái, cách viết được chấp nhận | hàm ghi; chủ đọc. Không có bộ đếm (mục 8, dòng 4) |

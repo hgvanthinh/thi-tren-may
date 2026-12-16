@@ -134,7 +134,8 @@ function NhanDe({ gvId, de, onDong, onDaLuu }: Props & { de: Extract<GoiGvdm, { 
             <Alert severity="error">Không câu nào dùng được trong đề thi.</Alert>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              Điểm mặc định: trắc nghiệm 0,25 · đúng/sai 1 · trả lời ngắn 0,5 (tổng {String(doi.tongDiem).replace('.', ',')}). Khi chấm, điểm quy về thang 10.
+              {de.cau.some((c) => c.diem !== undefined) ? 'Điểm theo đề gốc' : 'Điểm mặc định: trắc nghiệm 0,25 · đúng/sai 1 · trả lời ngắn 0,5'} (tổng{' '}
+              {String(doi.tongDiem).replace('.', ',')}). Khi chấm, điểm quy về thang 10.
             </Typography>
           )}
           {tongBo > 0 && (
@@ -146,6 +147,12 @@ function NhanDe({ gvId, de, onDong, onDaLuu }: Props & { de: Extract<GoiGvdm, { 
                 ))}
               </ul>
             </Alert>
+          )}
+          {doi.tuLuan > 0 && (
+            <Alert severity="info">{doi.tuLuan} câu tự luận không lên máy: học sinh làm trên giấy, giáo viên chấm tay rồi cộng điểm.</Alert>
+          )}
+          {doi.coCongThuc > 0 && (
+            <Alert severity="info">{doi.coCongThuc} câu có công thức khó viết thành chữ thường: xem lại các câu này trước khi thi.</Alert>
           )}
           {doi.coMedia > 0 && (
             <Alert severity="info">{doi.coMedia} câu có ảnh/âm thanh bên Giáo viên Đổi mới: chỉ chuyển phần chữ. Xem lại các câu này trước khi thi.</Alert>
@@ -183,3 +190,4 @@ function NhanDe({ gvId, de, onDong, onDaLuu }: Props & { de: Extract<GoiGvdm, { 
     </Dialog>
   );
 }
+export { NutLayTuGvdm } from './NutLayTuGvdm';

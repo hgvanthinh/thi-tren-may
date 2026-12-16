@@ -1,18 +1,9 @@
 // Đọc file .docx thành các dòng chữ kèm dấu "được tô" (gạch chân / màu / tô nền / in đậm). Không dính Firebase, không cần DOM.
 import { unzipSync } from 'fflate';
+import { docHtml, htmlTuMht } from './docHtml';
+import { DAU_DAM, DAU_NOI, type DongWord } from './dongWord';
 
-export const DAU_NOI = 1; // gạch chân, màu chữ, tô nền: dấu hiệu đánh dấu đáp án
-export const DAU_DAM = 2; // in đậm
-
-export interface DongWord {
-  text: string;
-  /** Mỗi ký tự một mã: bit DAU_NOI, DAU_DAM. */
-  dau: number[];
-  /** Dòng của bảng (các ô cách nhau bằng \t). */
-  bang: boolean;
-  /** Có hình, công thức hay khung chữ mà ta không đọc được. */
-  hinh: boolean;
-}
+export { DAU_DAM, DAU_NOI, type DongWord };
 export interface KetQuaDocx {
   dong: DongWord[];
   /** Có đoạn dùng đánh số tự động của Word (chữ "A." "Câu 1" không nằm trong văn bản). */
@@ -42,8 +33,11 @@ function mauNoi(hex: string | undefined): boolean {
   return Math.max(r, g, b) - Math.min(r, g, b) > 60;
 }
 
-/** Đọc `word/document.xml` bằng bộ tách thẻ đơn giản (đủ cho đoạn, bảng, chữ và định dạng chữ). */
-export function docXml(xml: string): KetQuaDocx {
+/**
+ * Đọc `word/document.xml` bằng bộ tách thẻ đơn giản (đủ cho đoạn, bảng, chữ và định dạng chữ).
+ * `khoiHtml(rId)`: các dòng của một khối HTML nhúng (`<w:altChunk r:id>`), có ở file Word xuất từ web như giaoviendoimoi.com.
+ */
+export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[]): KetQuaDocx {
   const dong: DongWord[] = [];
   let danhSoTuDong = false;
   let text = '';
@@ -104,6 +98,11 @@ export function docXml(xml: string): KetQuaDocx {
     } else if (ten === 'w:tab' && !dong_) them('\t');
     else if ((ten === 'w:br' || ten === 'w:cr') && !dong_) them('\n');
     else if (ten === 'w:numPr' && !dong_) danhSoTuDong = true;
+    else if (ten === 'w:altChunk' && !dong_) {
+      if (text) khep();
+      const id = thuocTinh(tt, 'r:id');
+      if (id && khoiHtml && !trongBang) dong.push(...khoiHtml(id));
+    }
     else if (/^w:(drawing|pict|object)$/.test(ten) || ten === 'm:oMath') {
       if (!dong_) hinh = true;
     } else if (trongRun && !dong_) {
@@ -132,14 +131,29 @@ function tachDong(d: DongWord): DongWord[] {
 /** Mở file .docx (ArrayBuffer) và đọc nội dung chính. Ném Error có câu tiếng Việt nếu không phải .docx hợp lệ. */
 export function docDocx(buf: ArrayBuffer): KetQuaDocx {
   if (buf.byteLength > TOI_DA_FILE) throw new Error('File lớn quá (tối đa 10 MB).');
+  let f: Record<string, Uint8Array>;
   let xml: string;
   try {
-    const f = unzipSync(new Uint8Array(buf), { filter: (x) => x.name === 'word/document.xml' && x.originalSize <= TOI_DA_XML });
+    let tong = 0;
+    f = unzipSync(new Uint8Array(buf), {
+      filter: (x) =>
+        (x.name === 'word/document.xml' || x.name === 'word/_rels/document.xml.rels' || /^word\/[^/]+\.(?:mht|mhtml|html?)$/i.test(x.name)) &&
+        (tong += x.originalSize) <= TOI_DA_XML,
+    });
     const b = f['word/document.xml'];
     if (!b) throw new Error('x');
     xml = new TextDecoder().decode(b);
   } catch {
     throw new Error('Không mở được file. Chỉ đọc file .docx (Word: Lưu thành → .docx, không dùng .doc cũ).');
   }
-  return docXml(xml);
+  const rels = f['word/_rels/document.xml.rels'] ? new TextDecoder().decode(f['word/_rels/document.xml.rels']) : '';
+  const khoiHtml = (id: string): DongWord[] => {
+    const rel = [...rels.matchAll(/<Relationship\b[^>]*>/g)].map((r) => r[0]).find((r) => thuocTinh(r, 'Id') === id);
+    const dich = rel && thuocTinh(rel, 'Target');
+    if (!dich) return [];
+    const ten = dich.startsWith('/') ? dich.slice(1) : `word/${dich}`;
+    const b = f[ten];
+    return b ? docHtml(htmlTuMht(new TextDecoder().decode(b))) : [];
+  };
+  return docXml(xml, khoiHtml);
 }

@@ -22,18 +22,20 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import Visibility from '@mui/icons-material/VisibilityOutlined';
 import { cauLoi } from '../../../core/utils/loi';
-import { dsDe, nhanBanDe, taoDeMau, xoaDe, type CauGoc, type DeCuaToi } from '../../../features/kho-de';
+import { TIEU_DE_TRONG, dsDe, nhanBanDe, soLaMa, taoDeMau, tongDiem, xoaDe, type CauGoc, type DeCuaToi } from '../../../features/kho-de';
 import { dangCauNhap } from '../../../question-types/registry.import';
 import { DauTrang, HopXacNhan, Khoi, LOI_GV, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
 import { NEN_DAU } from '../chuDe';
+import { KHE_COT } from '../../../question-types/_contract/trinhBay';
+import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } from './Giay';
 import { NhapWord } from './NhapWord';
+import { NutLayTuGvdm } from '../nhan-gvdm';
 import { SoanDe } from './SoanDe';
 
 const DANG = Object.fromEntries(dangCauNhap.map((d) => [d.id, d]));
 type Viec = { loai: 'nhan_ban' | 'xoa'; de: DeCuaToi };
 /** Đỏ như bút chữa bài, để đáp án tách khỏi chữ đề. */
 const MAU_DAP_AN = '#d32f2f';
-const so = (x: number) => String(x).replace('.', ',');
 const vanBan = (c: CauGoc) => DANG[c.type]?.vanBan(c);
 
 /** Tên đề dài: xuống dòng, tối đa 2 dòng rồi "…" (bảng không phải cuộn ngang). */
@@ -76,8 +78,10 @@ export function TrangDe({ gvId, deId, che }: { gvId: string; deId?: string; che?
     tai();
   }, [tai]);
 
-  if (deId === 'moi') return <SoanDe gvId={gvId} />;
-  if (deId === 'word') return <NhapWord gvId={gvId} />;
+  const truong = ds?.find((d) => d.nguon !== 'mau' && d.noiDung.tieuDe?.truong)?.noiDung.tieuDe?.truong;
+  // Chờ danh sách đề để điền sẵn tên trường; tải lỗi thì vẫn soạn được.
+  if (deId === 'moi') return <TrangThaiTai dangTai={!ds && !loi} loi=""><SoanDe gvId={gvId} truong={truong} /></TrangThaiTai>;
+  if (deId === 'word') return <NhapWord gvId={gvId} truong={truong} />;
   if (deId) {
     const de = ds?.find((d) => d.id === deId);
     return (
@@ -99,18 +103,24 @@ export function TrangDe({ gvId, deId, che }: { gvId: string; deId?: string; che?
     setDangTao(false);
   };
   const nutTao = (
-    <Stack direction="row" spacing={1}>
+    <>
       <Button variant="outlined" onClick={taoMau} disabled={dangTao}>
         {dangTao ? 'Đang tạo…' : 'Tạo đề mẫu'}
       </Button>
       <Button variant="outlined" href="#de/moi">Soạn đề mới</Button>
+      <NutLayTuGvdm />
       <Button variant="contained" href="#de/word" sx={{ background: NEN_DAU }}>Tạo đề từ file Word</Button>
-    </Stack>
+    </>
   );
 
   return (
     <>
-      <DauTrang tieuDe="Đề kiểm tra" phu="Tạo đề từ file Word, soạn ngay trong app, hoặc lấy từ giaoviendoimoi.com sang" nut={nutTao} />
+      {/* Chưa có đề thì bộ nút nằm ở khung trống bên dưới, không lặp lại ở đầu trang. */}
+      <DauTrang
+        tieuDe="Đề kiểm tra"
+        phu="Tạo đề từ file Word, soạn ngay trong app, hoặc lấy từ giaoviendoimoi.com sang"
+        nut={(!!ds?.length || !!loi) && nutTao}
+      />
       <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
         {ds?.length === 0 ? (
           <TrongRong bieuTuong="📋" tieuDe="Chưa có đề nào" moTa='Bấm "Tạo đề từ file Word" để đưa đề có sẵn vào, "Soạn đề mới" để soạn từ đầu, hoặc "Tạo đề mẫu" để có một đề thử.' nut={nutTao} />
@@ -197,6 +207,11 @@ function XemDe({ de }: { de?: DeCuaToi }) {
   const quayLai = (
     <Stack direction="row" sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
       <Button href="#de" startIcon={<ArrowBack />}>Danh sách đề</Button>
+      {de && (
+        <Typography variant="body2" color="text.secondary">
+          {de.noiDung.nhom.reduce((t, n) => t + n.cau.length, 0)} câu · {so(tongDiem(de.noiDung))} điểm
+        </Typography>
+      )}
       {de && <Button href={`#de/${de.id}/sua`} startIcon={<EditOutlined />}>Sửa đề</Button>}
       {de && (
         <FormControlLabel
@@ -216,28 +231,22 @@ function XemDe({ de }: { de?: DeCuaToi }) {
 
   const cau = de.noiDung.nhom.flatMap((n) => n.cau);
   const thuTu = new Map(cau.map((c, i) => [c, i + 1]));
+  const tieuDe = { ...TIEU_DE_TRONG, ...de.noiDung.tieuDe };
   return (
     <>
       {quayLai}
-      <Box
-        component="article"
-        sx={{
-          maxWidth: 800,
-          mx: 'auto',
-          color: '#000',
-          fontFamily: "'Times New Roman', Times, serif",
-          fontSize: '1.15rem',
-          lineHeight: 1.6,
-          '& p': { m: 0 },
-        }}
-      >
-        <Box component="h1" sx={{ m: 0, textAlign: 'center', fontSize: '1.4rem', fontWeight: 700 }}>{de.ten}</Box>
-        <Box component="p" sx={{ textAlign: 'center', fontStyle: 'italic' }}>
-          Gồm {cau.length} câu, tổng {so(cau.reduce((t, c) => t + c.diem, 0))} điểm
-        </Box>
+      <Box component="article" sx={TO_GIAY}>
+        {/* Đề chưa điền tiêu đề (đề cũ, đề nhận từ GVĐM): lấy tên đề làm tiêu đề. */}
+        {Object.values(tieuDe).some(Boolean) ? (
+          <TieuDe tieuDe={tieuDe} />
+        ) : (
+          <Box component="h1" sx={{ m: 0, textAlign: 'center', fontSize: '1.4rem', fontWeight: 700 }}>{de.ten}</Box>
+        )}
+        <DongDeBai />
 
         {de.noiDung.nhom.map((n, i) => (
-          <Box key={i} sx={{ mt: 2 }}>
+          <Box key={i} sx={{ mt: i ? 2 : 1 }}>
+            <p><b>{soLaMa(i + 1)}. {n.ten || tenPhanMacDinh(n)} {diemPhan(n)}</b></p>
             {n.ngu_lieu?.loai === 'audio' && <Box component="p" sx={{ fontStyle: 'italic' }}>(Bài nghe: {n.ngu_lieu.url})</Box>}
             {n.ngu_lieu?.text && (
               <Box component="p" sx={{ whiteSpace: 'pre-wrap', textAlign: 'justify', textIndent: '2em', mb: 1 }}>{n.ngu_lieu.text}</Box>
@@ -245,17 +254,20 @@ function XemDe({ de }: { de?: DeCuaToi }) {
             {n.cau.map((c) => {
               const vb = vanBan(c);
               return (
-                <Box key={c.id} sx={{ mt: 1.5 }}>
-                  <p>
-                    <b>Câu {thuTu.get(c)}</b> ({so(c.diem)} điểm). {c.de}
-                  </p>
+                <Box key={c.id} sx={{ mt: 0.5 }}>
+                  <Box component="p" sx={{ textAlign: 'justify', whiteSpace: 'pre-wrap' }}>
+                    {/* Các câu trong phần cùng điểm thì tổng điểm ở tên phần là đủ; khác nhau mới ghi từng câu. */}
+                    <b>Câu {thuTu.get(c)}{n.cau.some((x) => x.diem !== c.diem) && ` (${so(c.diem)} điểm)`}:</b> {c.de}
+                  </Box>
                   {vb ? (
-                    vb.dong.map((d, k) => (
-                      <Box component="p" key={k} sx={{ pl: 4 }}>
-                        {d.chu}
-                        {hienDapAn && d.dapAn && <Box component="span" sx={{ color: MAU_DAP_AN }}> ({d.dapAn})</Box>}
-                      </Box>
-                    ))
+                    <Box sx={{ display: 'grid', gridTemplateColumns: vb.cot ?? 'minmax(0, 1fr)', columnGap: `${KHE_COT}px` }}>
+                      {vb.dong.map((d, k) => (
+                        <p key={k}>
+                          {d.chu}
+                          {hienDapAn && d.dapAn && <Box component="span" sx={{ color: MAU_DAP_AN }}> ({d.dapAn})</Box>}
+                        </p>
+                      ))}
+                    </Box>
                   ) : (
                     <Box component="p" sx={{ pl: 4, fontStyle: 'italic' }}>(Dạng câu chưa hỗ trợ: {c.type})</Box>
                   )}

@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { chamBai } from '.';
 import { dongBangDe } from '../de-thi';
-import { DE_MAU } from '../../core/constants/deMau';
+import { DE_THU } from '../../../tests/deThu';
 
 const tl = (type: string, a: unknown) => ({ type, v: 1, a });
 
-describe('chấm một bài theo đề mẫu (SC-005)', async () => {
-  const { ban_dap_an } = await dongBangDe(DE_MAU.noi_dung);
+describe('chấm một bài theo đề thử (SC-005)', async () => {
+  const { ban_dap_an } = await dongBangDe(DE_THU.noi_dung);
   it('bài đúng hết được 10', () => {
     const bai = {
       q1: tl('trac-nghiem', { chon: 0 }), q2: tl('trac-nghiem', { chon: 1 }), q3: tl('trac-nghiem', { chon: 1 }), q4: tl('trac-nghiem', { chon: 1 }),

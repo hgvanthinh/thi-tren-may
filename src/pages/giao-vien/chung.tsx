@@ -178,7 +178,7 @@ export function TrongRong(p: { bieuTuong: string; tieuDe: string; moTa?: string;
       <Box sx={{ fontSize: '3rem' }} aria-hidden>{p.bieuTuong}</Box>
       <Typography variant="h2" sx={{ mt: 1 }}>{p.tieuDe}</Typography>
       {p.moTa && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{p.moTa}</Typography>}
-      {p.nut && <Box sx={{ mt: 3 }}>{p.nut}</Box>}
+      {p.nut && <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 3, flexWrap: 'wrap', justifyContent: 'center' }}>{p.nut}</Stack>}
     </Box>
   );
 }

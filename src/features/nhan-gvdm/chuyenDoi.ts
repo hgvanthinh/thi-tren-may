@@ -1,6 +1,8 @@
 // Chuyển lớp / bộ câu hỏi GVĐM gửi sang (qua langNghe.ts) thành khuôn của app. Không dính Firebase.
 // Khuôn gói (phienBan 1) có bản gốc ở kho GVĐM: src/core/utils/thiTrenMay.ts. Đổi khuôn phải sửa CẢ HAI và tăng phienBan,
 // nếu không gói bị từ chối ở goiGvdmSchema và giáo viên bấm nút bên GVĐM mà không thấy gì.
+// Trường tuỳ chọn thêm sau (không tăng phienBan — bản cũ bỏ qua khoá lạ): diem, coCongThuc, de.tuLuan — có ở đề
+// gửi từ "Tạo đề thi" AI của GVĐM (bên đó tự tách đề Word/markdown thành từng câu).
 import { z } from 'zod';
 import { dangCauNhap } from '../../question-types/registry.import';
 import type { CauGvdm, DangCauNhap } from '../../question-types/_contract/types';
@@ -17,13 +19,23 @@ const cauSchema = z.object({
   correctAnswer: chu(5000).optional(),
   alternativeAnswers: z.array(chu(5000)).max(50).optional(),
   coMedia: z.boolean().optional(),
+  /** Điểm riêng của câu (đề AI). Ngoài (0; 100] thì dùng điểm mặc định của dạng. */
+  diem: z.number().optional(),
+  /** Công thức bên GVĐM đổi sang chữ không trọn vẹn. */
+  coCongThuc: z.boolean().optional(),
 });
 
 export const goiGvdmSchema = z.union([
   z.object({ phienBan: z.literal(1), lop: z.object({ ten: chu(500), hocSinh: z.array(chu(500)).max(2000) }) }),
   z.object({
     phienBan: z.literal(1),
-    de: z.object({ ten: chu(1000), cau: z.array(cauSchema).max(2000), boQua: z.number().int().min(0).max(100000) }),
+    de: z.object({
+      ten: chu(1000),
+      cau: z.array(cauSchema).max(2000),
+      boQua: z.number().int().min(0).max(100000),
+      /** Số câu tự luận / thực hành của đề AI: không lên máy, học sinh làm trên giấy. */
+      tuLuan: z.number().int().min(0).max(100000).optional(),
+    }),
   }),
 ]);
 export type GoiGvdm = z.infer<typeof goiGvdmSchema>;
@@ -70,6 +82,17 @@ export interface KetQuaDe {
   boQua: { lyDo: string; so: number }[];
   /** Số câu bên GVĐM có ảnh/âm thanh: chỉ chuyển phần chữ. */
   coMedia: number;
+  /** Số câu có công thức đổi sang chữ chưa trọn: giáo viên nên xem lại. */
+  coCongThuc: number;
+  /** Số câu tự luận của đề gốc: không lên máy. */
+  tuLuan: number;
+}
+
+/** Điểm câu GVĐM gửi kèm, làm tròn 2 chữ số; ngoài (0; 100] thì bỏ. */
+function diemGui(d: number | undefined): number | undefined {
+  if (d === undefined || !Number.isFinite(d)) return undefined;
+  const r = Math.round(d * 100) / 100;
+  return r > 0 && r <= 100 ? r : undefined;
 }
 
 /** Dạng câu GVĐM không dạng nào bên này nhận. */
@@ -82,7 +105,11 @@ export function chuyenDe(de: DeGvdm): KetQuaDe {
   const bo = (lyDo: string, so = 1) => boQua.set(lyDo, (boQua.get(lyDo) ?? 0) + so);
   let tongDiem = 0;
   let coMedia = 0;
-  if (de.boQua > 0) bo('Dạng câu chưa có (Sắp xếp, Nối ý, Chọn từ…)', de.boQua);
+  let coCongThuc = 0;
+  // Đề AI (có tuLuan): câu bị bỏ bên GVĐM thường là câu không đọc được đáp án
+  if (de.boQua > 0) {
+    bo(de.tuLuan === undefined ? 'Dạng câu chưa có (Sắp xếp, Nối ý, Chọn từ…)' : 'Không đọc được đáp án hoặc dạng chưa có', de.boQua);
+  }
 
   for (const goc of de.cau) {
     if (cau.length >= GOI_TOI_DA_CAU) {
@@ -119,9 +146,11 @@ export function chuyenDe(de: DeGvdm): KetQuaDe {
       continue;
     }
     if (goc.coMedia) coMedia++;
-    cau.push({ id: `q${cau.length + 1}`, type: dang.id, v: dang.version, diem: dang.diem, ...kq.src });
+    if (goc.coCongThuc) coCongThuc++;
+    const diem = diemGui(goc.diem) ?? dang.diem;
+    cau.push({ id: `q${cau.length + 1}`, type: dang.id, v: dang.version, diem, ...kq.src });
     soCau[dang.ten] = (soCau[dang.ten] ?? 0) + 1;
-    tongDiem += dang.diem;
+    tongDiem += diem;
   }
 
   return {
@@ -131,5 +160,7 @@ export function chuyenDe(de: DeGvdm): KetQuaDe {
     tongDiem: Math.round(tongDiem * 100) / 100,
     boQua: [...boQua].map(([lyDo, so]) => ({ lyDo, so })),
     coMedia,
+    coCongThuc,
+    tuLuan: de.tuLuan ?? 0,
   };
 }

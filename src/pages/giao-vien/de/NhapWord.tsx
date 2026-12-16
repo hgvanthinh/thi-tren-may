@@ -7,6 +7,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import UploadFile from '@mui/icons-material/UploadFile';
+import { TIEU_DE_TRONG } from '../../../features/kho-de';
 import { docFileWord } from '../../../features/nhap-word';
 import { NEN_DAU } from '../chuDe';
 import { SoanDe, type Nhap } from './SoanDe';
@@ -19,7 +20,7 @@ Câu 3. Fill in: He ___ (be) a teacher.
 ĐÁP ÁN
 1. B   2. a-S, b-Đ, c-Đ, d-S   3. is`;
 
-export function NhapWord({ gvId }: { gvId: string }) {
+export function NhapWord({ gvId, truong = '' }: { gvId: string; truong?: string }) {
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const [kq, setKq] = useState<{ khoi: Nhap & { canhBao: string[] }; lan: number }>();
@@ -31,7 +32,10 @@ export function NhapWord({ gvId }: { gvId: string }) {
     try {
       const r = await docFileWord(f);
       if (!r.soCau) setLoi(r.canhBao[0] ?? 'Không đọc được câu nào.');
-      else setKq({ khoi: { ten: r.ten, nhom: r.noiDung.nhom, canhBao: r.canhBao }, lan: (kq?.lan ?? 0) + 1 });
+      else {
+        const t = { ...TIEU_DE_TRONG, ...r.noiDung.tieuDe };
+        setKq({ khoi: { ten: r.ten, tieuDe: { ...t, truong: t.truong || truong }, nhom: r.noiDung.nhom, canhBao: r.canhBao }, lan: (kq?.lan ?? 0) + 1 });
+      }
     } catch (e) {
       setLoi(e instanceof Error ? e.message : 'Không đọc được file.');
     }

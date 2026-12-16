@@ -109,6 +109,7 @@ function NoiDung() {
         </Box>
         {nhan.goi && (
           <HopNhanGvdm
+            key={nhan.lan}
             gvId={gv.id}
             goi={nhan.goi}
             onDong={nhan.xong}

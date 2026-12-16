@@ -6,21 +6,22 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import { cauLoi } from '../../../core/utils/loi';
 import {
-  doiCho, idCauMoi, kiemDe, lamSach, luuDe, taoDeSoan, tongDiem, TEN_DE_TOI_DA,
-  type CauGoc, type DeCuaToi, type NguLieuGoc, type NhomGoc, type NoiDungDe,
+  doiCho, idCauMoi, kiemDe, lamSach, luuDe, soLaMa, taoDeSoan, tongDiem, TEN_DE_TOI_DA, TIEU_DE_TRONG,
+  type CauGoc, type DeCuaToi, type NguLieuGoc, type NhomGoc, type NoiDungDe, type TieuDeDe,
 } from '../../../features/kho-de';
 import { dangCauSoan, layDangCauSoan } from '../../../question-types/registry.soan';
 import { NutNho, TruongChu } from '../../../question-types/_contract/TruongChu';
 import { HopXacNhan, LOI_GV, baoNhanh } from '../chung';
 import { NEN_DAU } from '../chuDe';
+import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } from './Giay';
 
-const so = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',');
 const khoaNhap = (deId?: string) => `ttm_nhap_de:${deId ?? 'moi'}`;
-export type Nhap = { ten: string; nhom: NhomGoc[] };
+export type Nhap = { ten: string; tieuDe: TieuDeDe; nhom: NhomGoc[] };
 
 /** Tách phần nguồn riêng của dạng câu ra khỏi phần chung (id, type, v, diem). */
 function tachCau(c: CauGoc) {
@@ -36,19 +37,24 @@ const kiemCau = (c: CauGoc): string | null => {
 function docNhap(deId?: string): (Nhap & { luc: number }) | undefined {
   try {
     const x = JSON.parse(localStorage.getItem(khoaNhap(deId)) ?? 'null');
-    return x && typeof x.ten === 'string' && Array.isArray(x.nhom) ? x : undefined;
+    return x && typeof x.ten === 'string' && Array.isArray(x.nhom) ? { ...x, tieuDe: { ...TIEU_DE_TRONG, ...x.tieuDe } } : undefined;
   } catch {
     return undefined;
   }
 }
 
-const TRONG: Nhap = { ten: '', nhom: [{ ngu_lieu: null, cau: [] }] };
-
-export function SoanDe({ gvId, de, khoiDau }: { gvId: string; de?: DeCuaToi; khoiDau?: Nhap & { canhBao: string[] } }) {
-  const goc = useMemo<Nhap>(() => (de ? { ten: de.ten, nhom: structuredClone(de.noiDung.nhom) } : TRONG), [de]);
+/** `truong`: tên trường ở đề gần nhất, điền sẵn cho đề mới. */
+export function SoanDe({ gvId, de, truong = '', khoiDau }: { gvId: string; de?: DeCuaToi; truong?: string; khoiDau?: Nhap & { canhBao: string[] } }) {
+  const goc = useMemo<Nhap>(
+    () =>
+      de
+        ? { ten: de.ten, tieuDe: { ...TIEU_DE_TRONG, ...de.noiDung.tieuDe }, nhom: structuredClone(de.noiDung.nhom) }
+        : { ten: '', tieuDe: { ...TIEU_DE_TRONG, truong }, nhom: [{ ngu_lieu: null, cau: [] }] },
+    [de, truong],
+  );
   const [nhapCu] = useState(() => (khoiDau ? undefined : docNhap(de?.id)));
   const [coNhap, setCoNhap] = useState(!!nhapCu);
-  const [ban, setBan] = useState<Nhap>(khoiDau ? { ten: khoiDau.ten, nhom: khoiDau.nhom } : (nhapCu ?? goc));
+  const [ban, setBan] = useState<Nhap>(khoiDau ? { ten: khoiDau.ten, tieuDe: khoiDau.tieuDe, nhom: khoiDau.nhom } : (nhapCu ?? goc));
   const [daLuu, setDaLuu] = useState(JSON.stringify(goc));
   const [hoiLuu, setHoiLuu] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
@@ -87,10 +93,11 @@ export function SoanDe({ gvId, de, khoiDau }: { gvId: string; de?: DeCuaToi; kho
   const luu = async () => {
     setDangLuu(true);
     try {
-      const sach = lamSach({ ten: ban.ten, nhom: ban.nhom });
-      if (de) await luuDe(gvId, de.id, sach.ten, { nhom: sach.nhom });
+      const sach = lamSach({ ten: ban.ten, tieuDe: ban.tieuDe, nhom: ban.nhom });
+      const nd: NoiDungDe = { tieuDe: sach.tieuDe, nhom: sach.nhom };
+      if (de) await luuDe(gvId, de.id, sach.ten, nd);
       else {
-        const id = await taoDeSoan(gvId, sach.ten, { nhom: sach.nhom });
+        const id = await taoDeSoan(gvId, sach.ten, nd);
         localStorage.removeItem(khoaNhap());
         baoNhanh('Đã lưu đề');
         location.hash = `#de/${id}/sua`;
@@ -116,7 +123,15 @@ export function SoanDe({ gvId, de, khoiDau }: { gvId: string; de?: DeCuaToi; kho
       <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 2, bgcolor: '#fff', py: 1 }}>
         <Button href="#de" startIcon={<ArrowBack />}>Danh sách đề</Button>
         {de && <Button href={`#de/${de.id}`}>Xem</Button>}
-        <Box sx={{ flex: 1 }} />
+        <TextField
+          label="Tên đề (hiện trong danh sách)"
+          placeholder="Ví dụ: Tin học 9 – Cuối kì I"
+          value={ban.ten}
+          onChange={(e) => setBan({ ...ban, ten: e.target.value })}
+          slotProps={{ htmlInput: { maxLength: TEN_DE_TOI_DA } }}
+          sx={{ flex: 1, minWidth: 220 }}
+        />
+        <Typography variant="body2" color="text.secondary">{soCau} câu · {so(tong)} điểm</Typography>
         <Chip size="small" label={thayDoi ? 'Chưa lưu' : 'Đã lưu'} color={thayDoi ? 'warning' : 'success'} variant="outlined" />
         <Button variant="contained" disabled={!thayDoi || loi.length > 0 || dangLuu} onClick={() => setHoiLuu(true)} sx={{ background: NEN_DAU }}>
           Lưu đề
@@ -154,25 +169,40 @@ export function SoanDe({ gvId, de, khoiDau }: { gvId: string; de?: DeCuaToi; kho
       <Box
         component="article"
         sx={{
-          maxWidth: 820, mx: 'auto', p: { xs: 2, md: 4 }, bgcolor: '#fff', border: '1px solid #cfd8dc', borderRadius: 1, boxShadow: '0 2px 10px rgba(0,0,0,.08)',
-          color: '#000', fontFamily: "'Times New Roman', Times, serif", fontSize: '1.15rem', lineHeight: 1.6,
+          ...TO_GIAY,
+          // Nút thao tác mờ đi cho giống đề giấy, rõ lên khi rê chuột hoặc bấm vào câu đó. Màn chạm (không rê được) thì luôn rõ.
+          '@media (hover: hover)': {
+            '& .thao-tac': { opacity: 0.3, transition: 'opacity .15s' },
+            '& .khoi:hover .thao-tac, & .khoi:focus-within .thao-tac': { opacity: 1 },
+            '& .nut-phuong-an': { opacity: 0 },
+            '& .phuong-an:hover .nut-phuong-an, & .phuong-an:focus-within .nut-phuong-an': { opacity: 1 },
+          },
+          '@media (hover: none)': { '& .nut-phuong-an': { position: 'static !important' } },
         }}
       >
-        <TruongChu value={ban.ten} onChange={(ten) => setBan({ ...ban, ten })} placeholder="Tên đề (ví dụ: Kiểm tra giữa kì I – Tiếng Anh 8)" nhan="Tên đề" style={{ textAlign: 'center', fontWeight: 700, fontSize: '1.4rem' }} />
-        <Typography sx={{ textAlign: 'center', fontStyle: 'italic', fontFamily: 'inherit', fontSize: 'inherit', mb: 1 }}>
-          {soCau} câu, tổng {so(tong)} điểm{ban.ten.length > TEN_DE_TOI_DA ? ' · tên đề quá dài' : ''}
-        </Typography>
+        <TieuDe tieuDe={ban.tieuDe} onSua={(tieuDe) => setBan({ ...ban, tieuDe })} />
+        <DongDeBai />
 
         {ban.nhom.map((n, i) => (
-          <Box key={i} sx={{ mt: 3, pt: 1.5, borderTop: '1px dashed #b0bec5' }}>
-            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
-              <Box sx={{ fontWeight: 700, fontStyle: 'italic', mr: 1 }}>Phần {i + 1}</Box>
-              <NutNho chu="↑" nhan="Đưa phần lên" tat={i === 0} onClick={() => setBan({ ...ban, nhom: doiCho(ban.nhom, i, -1) })} />
-              <NutNho chu="↓" nhan="Đưa phần xuống" tat={i === ban.nhom.length - 1} onClick={() => setBan({ ...ban, nhom: doiCho(ban.nhom, i, 1) })} />
-              {!n.ngu_lieu && <NutNho chu="+ Đoạn đọc" nhan="Gắn đoạn đọc cho phần này" onClick={() => datNguLieu(i, { loai: 'passage', text: '' })} />}
-              {!n.ngu_lieu && <NutNho chu="+ Bài nghe" nhan="Gắn bài nghe cho phần này" onClick={() => datNguLieu(i, { loai: 'audio', url: '' })} />}
-              <NutNho chu="Xoá phần" nhan="Xoá cả phần này và các câu trong phần" tat={ban.nhom.length === 1 && n.cau.length === 0} onClick={() => setBan({ ...ban, nhom: ban.nhom.length === 1 ? [{ ngu_lieu: null, cau: [] }] : ban.nhom.filter((_, k) => k !== i) })} />
-            </Stack>
+          <Box key={i} sx={{ mt: i ? 3 : 1 }}>
+            <Box className="khoi" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 0.5, fontWeight: 700 }}>
+              <span>{soLaMa(i + 1)}.</span>
+              <TruongChu
+                value={n.ten ?? tenPhanMacDinh(n)}
+                onChange={(ten) => suaNhom(i, (x) => ({ ...x, ten }))}
+                placeholder={tenPhanMacDinh(n)}
+                nhan={`Tên phần ${i + 1}`}
+                style={{ fieldSizing: 'content', width: 'auto', maxWidth: '100%' }}
+              />
+              <span>{diemPhan(n)}</span>
+              <Box className="thao-tac" sx={{ ml: 'auto', display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                <NutNho chu="↑" nhan="Đưa phần lên" tat={i === 0} onClick={() => setBan({ ...ban, nhom: doiCho(ban.nhom, i, -1) })} />
+                <NutNho chu="↓" nhan="Đưa phần xuống" tat={i === ban.nhom.length - 1} onClick={() => setBan({ ...ban, nhom: doiCho(ban.nhom, i, 1) })} />
+                {!n.ngu_lieu && <NutNho chu="+ Đoạn đọc" nhan="Gắn đoạn đọc cho phần này" onClick={() => datNguLieu(i, { loai: 'passage', text: '' })} />}
+                {!n.ngu_lieu && <NutNho chu="+ Bài nghe" nhan="Gắn bài nghe cho phần này" onClick={() => datNguLieu(i, { loai: 'audio', url: '' })} />}
+                <NutNho chu="Xoá phần" nhan="Xoá cả phần này và các câu trong phần" tat={ban.nhom.length === 1 && n.cau.length === 0} onClick={() => setBan({ ...ban, nhom: ban.nhom.length === 1 ? [{ ngu_lieu: null, cau: [] }] : ban.nhom.filter((_, k) => k !== i) })} />
+              </Box>
+            </Box>
 
             {n.ngu_lieu?.loai === 'passage' && (
               <Box sx={{ mb: 1, pl: 1, borderLeft: '3px solid #90caf9' }}>
@@ -195,35 +225,36 @@ export function SoanDe({ gvId, de, khoiDau }: { gvId: string; de?: DeCuaToi; kho
               const dang = layDangCauSoan(type);
               const l = kiemCau(c);
               return (
-                <Box key={c.id} sx={{ mt: 1.5, pl: 1, borderLeft: `3px solid ${l ? '#ef5350' : 'transparent'}`, '&:hover .thao-tac, &:focus-within .thao-tac': { opacity: 1 } }}>
-                  <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                    <b>Câu {stt}</b>
-                    <span>(</span>
-                    <input
-                      type="number"
-                      min={0.25}
-                      max={100}
-                      step={0.25}
-                      value={c.diem}
-                      aria-label={`Điểm câu ${stt}`}
-                      onChange={(e) => suaCau(i, k, (x) => ({ ...x, diem: Number(e.target.value) }))}
-                      style={{ width: '4.2em', font: 'inherit', border: '1px solid #cfd8dc', borderRadius: 4, textAlign: 'center' }}
-                    />
-                    <span>điểm)</span>
-                    <Box sx={{ color: '#78909c', fontSize: '0.85rem', fontFamily: 'system-ui, sans-serif' }}>{dang?.ten ?? c.type}</Box>
-                    <Box className="thao-tac" sx={{ ml: 'auto', display: 'flex', gap: 0.5, opacity: { xs: 1, md: 0.35 } }}>
+                <Box key={c.id} className="khoi" sx={{ mt: 0.5, ml: -1, pl: 0.5, borderLeft: `3px solid ${l ? '#ef5350' : 'transparent'}`, display: 'flex', flexDirection: { xs: 'column-reverse', md: 'row' }, columnGap: 2 }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    {dang ? (
+                      <dang.Soan dau={`Câu ${stt}:`} cau={nguon} onChange={(moi: object) => suaCau(i, k, (x) => ({ id: x.id, type: x.type, v: x.v, diem: x.diem, ...moi }) as CauGoc)} />
+                    ) : (
+                      <Box sx={{ fontStyle: 'italic' }}><b>Câu {stt}:</b> (Dạng câu “{c.type}” chưa sửa được trong app; đề giữ nguyên câu này.)</Box>
+                    )}
+                    {l && <Box sx={{ color: '#d32f2f', fontSize: '0.9rem', fontFamily: 'system-ui, sans-serif', pl: 1 }}>⚠ {l}</Box>}
+                  </Box>
+                  <Box sx={{ flexShrink: 0, width: { md: 104 }, display: 'flex', flexDirection: { md: 'column' }, alignItems: { xs: 'center', md: 'flex-start' }, gap: 0.5 }}>
+                    <Box sx={{ fontSize: '1rem', color: '#546e7a', whiteSpace: 'nowrap' }}>
+                      <input
+                        type="number"
+                        min={0.25}
+                        max={100}
+                        step={0.25}
+                        value={c.diem}
+                        aria-label={`Điểm câu ${stt}`}
+                        onChange={(e) => suaCau(i, k, (x) => ({ ...x, diem: Number(e.target.value) }))}
+                        style={{ width: '3.8em', font: 'inherit', color: 'inherit', border: '1px solid #cfd8dc', borderRadius: 4, textAlign: 'center' }}
+                      />
+                      {' '}điểm
+                    </Box>
+                    <Box className="thao-tac" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(4, auto)', md: 'repeat(2, auto)' }, gap: 0.5 }}>
                       <NutNho chu="↑" nhan={`Đưa câu ${stt} lên`} tat={k === 0} onClick={() => suaNhom(i, (x) => ({ ...x, cau: doiCho(x.cau, k, -1) }))} />
                       <NutNho chu="↓" nhan={`Đưa câu ${stt} xuống`} tat={k === n.cau.length - 1} onClick={() => suaNhom(i, (x) => ({ ...x, cau: doiCho(x.cau, k, 1) }))} />
-                      <NutNho chu="Nhân đôi" nhan={`Nhân đôi câu ${stt}`} onClick={() => nhanDoiCau(i, k)} />
-                      <NutNho chu="Xoá" nhan={`Xoá câu ${stt}`} onClick={() => suaNhom(i, (x) => ({ ...x, cau: x.cau.filter((_, j) => j !== k) }))} />
+                      <NutNho chu="⧉" nhan={`Nhân đôi câu ${stt}`} onClick={() => nhanDoiCau(i, k)} />
+                      <NutNho chu="×" nhan={`Xoá câu ${stt}`} onClick={() => suaNhom(i, (x) => ({ ...x, cau: x.cau.filter((_, j) => j !== k) }))} />
                     </Box>
-                  </Stack>
-                  {dang ? (
-                    <dang.Soan cau={nguon} onChange={(moi: object) => suaCau(i, k, (x) => ({ id: x.id, type: x.type, v: x.v, diem: x.diem, ...moi }) as CauGoc)} />
-                  ) : (
-                    <Box sx={{ pl: 4, fontStyle: 'italic' }}>(Dạng câu “{c.type}” chưa sửa được trong app; đề giữ nguyên câu này.)</Box>
-                  )}
-                  {l && <Box sx={{ color: '#d32f2f', fontSize: '0.9rem', fontFamily: 'system-ui, sans-serif', pl: 1 }}>⚠ {l}</Box>}
+                  </Box>
                 </Box>
               );
             })}
