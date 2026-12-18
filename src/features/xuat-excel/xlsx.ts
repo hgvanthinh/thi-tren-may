@@ -16,9 +16,12 @@ function tenCot(i: number): string {
   return s;
 }
 
-function o(v: O, ref: string, dam: boolean): string {
-  if (v === null || v === '') return '';
-  const s = dam ? ' s="1"' : '';
+/** Kiểu ô (thứ tự trong cellXfs của styles.xml). */
+const KIEU = { thuong: 0, dam: 1, tieuDe: 2, phuDe: 3, khung: 4, khungDam: 5 } as const;
+
+function o(v: O, ref: string, kieu: number): string {
+  const s = kieu ? ` s="${kieu}"` : '';
+  if (v === null || v === '') return kieu >= KIEU.khung ? `<c r="${ref}"${s}/>` : '';
   if (typeof v === 'number') return Number.isFinite(v) ? `<c r="${ref}"${s}><v>${v}</v></c>` : '';
   return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
 }
@@ -29,12 +32,27 @@ const NS = 'http://schemas.openxmlformats.org';
 /** Tên trang tính: tối đa 31 ký tự, không có []:*?/\. */
 const tenTrangHopLe = (s: string) => s.replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31) || 'Trang 1';
 
-/** `bang[0]` là dòng tiêu đề (in đậm). `rongCot`: độ rộng từng cột (đơn vị ký tự). */
-export function taoXlsx(tenTrang: string, bang: O[][], rongCot: number[] = []): Uint8Array {
+/**
+ * `bang[0]` là dòng tiêu đề cột (in đậm). `rongCot`: độ rộng từng cột (đơn vị ký tự).
+ * `tieuDe`: các dòng đầu trang trên bảng (dòng đầu chữ to in đậm, các dòng sau in đậm), gộp ô hết bề ngang bảng, căn giữa; chừa một dòng trống trước bảng.
+ * `khung`: kẻ khung mọi ô của bảng, dòng tiêu đề cột tô nền xám (để in).
+ */
+export function taoXlsx(tenTrang: string, bang: O[][], rongCot: number[] = [], them: { tieuDe?: string[]; khung?: boolean } = {}): Uint8Array {
   const cols = rongCot.length
     ? `<cols>${rongCot.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
     : '';
-  const rows = bang.map((dong, r) => `<row r="${r + 1}">${dong.map((v, c) => o(v, tenCot(c) + (r + 1), r === 0)).join('')}</row>`).join('');
+  const tieuDe = them.tieuDe ?? [];
+  const lech = tieuDe.length ? tieuDe.length + 1 : 0;
+  const rong = Math.max(1, ...bang.map((d) => d.length));
+  const dongDau = tieuDe.map((t, r) => `<row r="${r + 1}">${o(t, 'A' + (r + 1), r === 0 ? KIEU.tieuDe : KIEU.phuDe)}</row>`).join('');
+  const kieuO = (r: number) => (them.khung ? (r === 0 ? KIEU.khungDam : KIEU.khung) : r === 0 ? KIEU.dam : KIEU.thuong);
+  const rows =
+    dongDau +
+    bang.map((dong, r) => `<row r="${r + lech + 1}">${dong.map((v, c) => o(v, tenCot(c) + (r + lech + 1), kieuO(r))).join('')}</row>`).join('');
+  const gop =
+    tieuDe.length && rong > 1
+      ? `<mergeCells count="${tieuDe.length}">${tieuDe.map((_, r) => `<mergeCell ref="A${r + 1}:${tenCot(rong - 1)}${r + 1}"/>`).join('')}</mergeCells>`
+      : '';
   const tep: Record<string, string> = {
     '[Content_Types].xml':
       `${DAU}<Types xmlns="${NS}/package/2006/content-types">` +
@@ -58,14 +76,21 @@ export function taoXlsx(tenTrang: string, bang: O[][], rongCot: number[] = []): 
       '</Relationships>',
     'xl/styles.xml':
       `${DAU}<styleSheet xmlns="${NS}/spreadsheetml/2006/main">` +
-      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
-      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
-      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font>' +
+      '<font><b/><sz val="14"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFE7E9F7"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
+      '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>' +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-      '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
-      '</styleSheet>',
-    'xl/worksheets/sheet1.xml': `${DAU}<worksheet xmlns="${NS}/spreadsheetml/2006/main">${cols}<sheetData>${rows}</sheetData></worksheet>`,
+      '<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+      '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+      '</cellXfs></styleSheet>',
+    'xl/worksheets/sheet1.xml': `${DAU}<worksheet xmlns="${NS}/spreadsheetml/2006/main">${cols}<sheetData>${rows}</sheetData>${gop}</worksheet>`,
   };
   return zipSync(Object.fromEntries(Object.entries(tep).map(([k, v]) => [k, strToU8(v)])));
 }

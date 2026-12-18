@@ -7,7 +7,7 @@ import { defineSecret } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { randomBytes, randomInt } from 'node:crypto';
 import { BST, type DapAnDoc, type DeDongBangDoc, type SuKienDoc } from '../../src/core/types/firestore';
-import { PIN_CA_DO_DAI, VUNG_MAY_CHU } from '../../src/core/constants/hangSo';
+import { VUNG_MAY_CHU } from '../../src/core/constants/hangSo';
 import { LoiNghiepVu } from './loi';
 import type { SuKienMoi } from './xuLy';
 
@@ -89,5 +89,4 @@ export async function layDapAn(snapId: string): Promise<DapAnDoc> {
 /** 6 ký tự hex in hoa cho mã biên nhận. */
 export const maNgauNhien = () => randomBytes(3).toString('hex').toUpperCase();
 export const maPhongNgauNhien = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
-export const pinCaNgauNhien = () => String(randomInt(0, 10 ** PIN_CA_DO_DAI)).padStart(PIN_CA_DO_DAI, '0');
 export const hatGiongNgauNhien = () => randomInt(0, 2_147_483_647);

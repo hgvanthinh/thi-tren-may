@@ -17,6 +17,18 @@ export const HAM = {
 
 // ---- Học sinh (không đăng nhập; lưu và nộp cần vé) ----
 
+/** Bước 0: có mã phòng (từ link hoặc gõ tay) → lớp nào, bài thi nào, ca bắt đầu lúc nào. */
+export interface VaoPhongTinVao {
+  buoc: 'phong';
+  maPhong: string;
+}
+export interface ThongTinPhong {
+  tenLop: string;
+  tenDe: string;
+  batDau: number;
+  thoiLuongPhut: number;
+}
+
 /** Bước 1: nhập số báo danh, máy chủ trả đúng một họ tên để học sinh xác nhận. */
 export interface VaoSbdVao {
   buoc: 'sbd';
@@ -34,8 +46,6 @@ export interface VaoPhongVao {
   buoc: 'vao';
   maPhong: string;
   sbd: string;
-  /** PIN ca. */
-  pin: string;
   may: string;
   /** Mã băm đề máy đang giữ: trùng thì máy chủ không gửi lại đề. */
   maBam?: string;
@@ -102,7 +112,6 @@ export interface MoCaVao {
 export interface MoCaRa {
   caId: string;
   maPhong: string;
-  pinCa: string;
   hanNop: number;
 }
 

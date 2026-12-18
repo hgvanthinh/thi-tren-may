@@ -7,7 +7,7 @@ import { getAuth, connectAuthEmulator, type Auth } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, type Firestore } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator, httpsCallable, type Functions } from 'firebase/functions';
 import { VUNG_MAY_CHU } from '../constants/hangSo';
-import { LoiApp } from '../utils/loi';
+import { LoiApp, maTuCauLoi } from '../utils/loi';
 
 // Đọc từng biến qua import.meta.env.TÊN để Vite thay đúng biến đó (không đưa cả bộ biến vào gói JS).
 const env = {
@@ -53,7 +53,8 @@ if (GIA_LAP) {
 export function doiLoi(e: unknown): LoiApp {
   if (e instanceof LoiApp) return e;
   const x = e as { code?: string; message?: string; details?: Record<string, unknown> };
-  if (x?.message && /^[A-Z_]+$/.test(x.message)) return new LoiApp(x.message, x.details ?? {});
+  const ma = maTuCauLoi(x?.message);
+  if (ma) return new LoiApp(ma, x.details ?? {});
   const code = String(x?.code ?? '');
   // Ghi mã lỗi gốc ra Console (F12) để tìm nguyên nhân; chỉ mã + câu lỗi của Firebase, không có dữ liệu người dùng.
   console.warn('[firebase]', code || '(không mã)', x?.message ?? '', (e as { customData?: unknown })?.customData ?? '', e);

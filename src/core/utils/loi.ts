@@ -5,8 +5,7 @@ const CAU: Record<string, string> = {
   DU_LIEU_SAI: 'Dữ liệu chưa đúng. Kiểm tra lại rồi thử lại.',
   CHUA_DANG_NHAP: 'Phiên đăng nhập đã hết. Đăng nhập lại.',
   KHONG_CO: 'Không tìm thấy (hoặc không phải của bạn).',
-  PHONG_KHONG_CO: 'Không có ca thi nào đang mở với mã phòng này.',
-  SAI_MA: 'PIN chưa đúng.',
+  PHONG_KHONG_CO: 'Không tìm thấy phòng thi này. Em xem lại 6 số mã phòng thầy cô cho. Nếu đúng mà vẫn không vào được thì ca thi chưa mở hoặc đã kết thúc, hỏi thầy cô.',
   SBD_KHONG_CO: 'Không có số báo danh này trong lớp. Kiểm tra lại số trên giấy báo hoặc hỏi thầy cô.',
   BI_KHOA: 'Số báo danh này đang bị khoá. Gọi thầy cô mở khoá.',
   MAY_KHAC: 'Số báo danh này đang thi ở máy khác. Gọi thầy cô nếu em đổi máy.',
@@ -28,6 +27,11 @@ export class LoiApp extends Error {
   constructor(public ma: string, public them: Record<string, unknown> = {}) {
     super(ma);
   }
+}
+
+/** Lấy mã ngắn từ câu lỗi của máy chủ. Firebase SDK (từ @firebase/functions 0.14) gắn thêm " [mã HTTP]", ví dụ "CA_DANG_MO [400]". */
+export function maTuCauLoi(cau: string | undefined): string | null {
+  return /^([A-Z_]+)(?: \[\d+\])?$/.exec(cau ?? '')?.[1] ?? null;
 }
 
 /** `rieng`: câu thay cho từng mã theo màn (ví dụ mất mạng khi chưa vào thi thì chưa có bài nào để lưu). */

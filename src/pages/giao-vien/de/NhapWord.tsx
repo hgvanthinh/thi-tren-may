@@ -6,19 +6,12 @@ import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
 import ArrowBack from '@mui/icons-material/ArrowBack';
+import Download from '@mui/icons-material/Download';
 import UploadFile from '@mui/icons-material/UploadFile';
 import { TIEU_DE_TRONG } from '../../../features/kho-de';
-import { docFileWord } from '../../../features/nhap-word';
+import { docFileWord, taiFileMau } from '../../../features/nhap-word';
 import { NEN_DAU } from '../chuDe';
 import { SoanDe, type Nhap } from './SoanDe';
-
-const MAU = `Câu 1. She ___ to school every day.
-A. go   B. goes   C. going   D. gone
-Câu 2. a) Cats can fly.  b) Dogs bark.  c) Fish swim.  d) Birds swim only.
-Câu 3. Fill in: He ___ (be) a teacher.
-
-ĐÁP ÁN
-1. B   2. a-S, b-Đ, c-Đ, d-S   3. is`;
 
 export function NhapWord({ gvId, truong = '' }: { gvId: string; truong?: string }) {
   const [dang, setDang] = useState(false);
@@ -47,25 +40,30 @@ export function NhapWord({ gvId, truong = '' }: { gvId: string; truong?: string 
   return (
     <Box sx={{ maxWidth: 720 }}>
       <Button href="#de" startIcon={<ArrowBack />} sx={{ mb: 1 }}>Danh sách đề</Button>
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Tạo đề từ file Word</Typography>
-      <Typography sx={{ mb: 1 }}>
-        Chọn file .docx có đề và đáp án. Em tách từng câu rồi mở trang soạn để thầy/cô xem lại, sửa chỗ sai và bấm Lưu. File của thầy/cô không bị gửi đi đâu, em đọc ngay trên máy này.
-      </Typography>
-      <Typography component="div" sx={{ mb: 1, fontSize: '.95rem' }}>
-        Em hiểu cách viết như sau:
-        <ul style={{ margin: '4px 0', paddingLeft: 22 }}>
-          <li>Mỗi câu bắt đầu bằng "Câu 1." hoặc "1."; phương án "A." "B." "C." "D." (xuống dòng hoặc cùng một dòng đều được).</li>
-          <li>Câu đúng/sai: bốn ý a), b), c), d). Câu trả lời ngắn: không có phương án.</li>
-          <li>Đáp án: ghi ở cuối đề sau dòng "ĐÁP ÁN" (dòng chữ hoặc bảng), hoặc tô màu / gạch chân / in đậm / thêm dấu * ngay phương án đúng.</li>
-          <li>Đoạn văn dài đứng trước một nhóm câu được lấy làm đoạn đọc của nhóm đó. Hình ảnh và công thức em chưa đọc được.</li>
-        </ul>
-      </Typography>
-      <Box component="pre" sx={{ bgcolor: '#f5f7fa', border: '1px solid #cfd8dc', borderRadius: 1, p: 1.5, fontSize: '.85rem', whiteSpace: 'pre-wrap', mb: 2 }}>{MAU}</Box>
+      <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>Tạo đề từ file Word</Typography>
+      <Box component="ol" sx={{ m: 0, mb: 2, pl: 3, '& li': { mb: 0.5 } }}>
+        <li>Chưa biết viết đề thế nào thì <b>tải file mẫu</b> về xem, rồi sửa thành đề của mình.</li>
+        <li>Bấm <b>Chọn file Word</b> và chọn file đề (có cả đáp án).</li>
+        <li>Xem lại từng câu, sửa chỗ sai rồi bấm <b>Lưu</b>.</li>
+      </Box>
       {loi && <Alert severity="error" sx={{ mb: 2 }}>{loi}</Alert>}
-      <Button component="label" variant="contained" size="large" disabled={dang} startIcon={dang ? <CircularProgress size={18} color="inherit" /> : <UploadFile />} sx={{ background: NEN_DAU }}>
-        {dang ? 'Đang đọc file…' : 'Chọn file Word (.docx)'}
-        <input hidden type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => { void chon(e.target.files?.[0]); e.target.value = ''; }} />
-      </Button>
+      <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', mb: 1 }}>
+        <Button component="label" variant="contained" size="large" disabled={dang} startIcon={dang ? <CircularProgress size={18} color="inherit" /> : <UploadFile />} sx={{ background: NEN_DAU }}>
+          {dang ? 'Đang đọc file…' : 'Chọn file Word (.docx)'}
+          <input hidden type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => { void chon(e.target.files?.[0]); e.target.value = ''; }} />
+        </Button>
+        <Button variant="outlined" size="large" startIcon={<Download />} onClick={taiFileMau}>Tải file mẫu</Button>
+      </Box>
+      <Typography sx={{ mb: 3, fontSize: '.9rem', color: 'text.secondary' }}>File được đọc ngay trên máy này, không gửi đi đâu.</Typography>
+      <Typography sx={{ fontWeight: 700, mb: 0.5 }}>Cách viết đề để đọc đúng</Typography>
+      <Box component="ul" sx={{ m: 0, pl: 3, fontSize: '.95rem', '& li': { mb: 0.5 } }}>
+        <li>Mỗi câu bắt đầu bằng <b>Câu 1.</b>, <b>Câu 2.</b>, …</li>
+        <li>Trắc nghiệm: phương án <b>A. B. C. D.</b></li>
+        <li>Đúng/Sai: bốn ý <b>a) b) c) d)</b></li>
+        <li>Trả lời ngắn: chỉ có câu hỏi, không có phương án.</li>
+        <li>Đáp án: ghi ở cuối đề, dưới dòng <b>ĐÁP ÁN</b>. Hoặc gạch chân / tô màu ngay phương án đúng.</li>
+        <li>Hình ảnh, công thức chưa đọc được: thêm lại sau khi mở đề.</li>
+      </Box>
     </Box>
   );
 }

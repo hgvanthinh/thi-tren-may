@@ -267,6 +267,11 @@ function XemDe({ de }: { de?: DeCuaToi }) {
                           {hienDapAn && d.dapAn && <Box component="span" sx={{ color: MAU_DAP_AN }}> ({d.dapAn})</Box>}
                         </p>
                       ))}
+                      {vb.ghiChu && (
+                        <Box component="p" sx={{ my: 0.5, px: 1.5, py: 0.5, borderLeft: '5px solid #ed6c02', bgcolor: '#fff4e5', fontWeight: 700, color: '#b45309' }}>
+                          ✎ {vb.ghiChu}
+                        </Box>
+                      )}
                     </Box>
                   ) : (
                     <Box component="p" sx={{ pl: 4, fontStyle: 'italic' }}>(Dạng câu chưa hỗ trợ: {c.type})</Box>

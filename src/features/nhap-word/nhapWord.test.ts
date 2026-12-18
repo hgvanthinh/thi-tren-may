@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { zipSync, strToU8 } from 'fflate';
 import { docDocx, docXml } from './docDocx';
 import { tachDe, docDapAn } from './tachDe';
+import { taoFileMau } from './fileMau';
 import type { DongWord } from './docDocx';
 
 const dong = (text: string, noi = ''): DongWord => ({ text, dau: [...text].map((_, i) => (noi && text.indexOf(noi) <= i && i < text.indexOf(noi) + noi.length ? 1 : 0)), bang: false, hinh: false });
@@ -149,16 +150,17 @@ ${html.replace(/=/g, '=3D')}
     expect(dong.find((d) => d.text.startsWith('Câu 1.'))?.hinh).toBe(true);
     expect(dong.filter((d) => d.bang).map((d) => d.text)).toEqual(['Câu\t1\t2', 'Đáp án\tB\tC']);
   });
-  it('nhãn tô đỏ là đáp án; Tự luận không lên máy', () => {
+  it('nhãn tô đỏ là đáp án; câu Tự luận thành câu làm trên giấy, lấy điểm ghi sau số câu', () => {
     const { dong } = tai(HTML);
     const r = tachDe(dong);
     const c = cau(r);
-    expect(c.map((x) => x.type)).toEqual(['trac-nghiem', 'trac-nghiem', 'dung-sai', 'tra-loi-ngan']);
+    expect(c.map((x) => x.type)).toEqual(['trac-nghiem', 'trac-nghiem', 'dung-sai', 'tra-loi-ngan', 'tu-luan']);
     expect(c[0]).toMatchObject({ phuong_an: ['4', '±2', '2', '−2'], dung: 1 });
     expect(c[1]).toMatchObject({ dung: 2, de: 'Máy tính thế hệ thứ 3. dùng linh kiện nào?' });
     expect(c[2]).toMatchObject({ dung: [true, false, true, false] });
     expect(c[3]).toMatchObject({ de: 'Tính 2 + 3.', dap_an: ['5'] });
-    expect(r.canhBao.join('\n')).toContain('Câu 5 ở phần Tự luận/Thực hành');
+    expect(c[4]).toMatchObject({ de: 'Trình bày cách làm.', noi_lam: 'giay', diem: 1 });
+    expect(r.noiDung.nhom.at(-1)?.ten).toBe('Tự luận');
     expect(r.canhBao.join('\n')).toContain('Câu 1: có hình hoặc công thức');
   });
   it('chỉ tô nhãn, không có bảng đáp án vẫn nhận', () => {
@@ -175,5 +177,22 @@ ${html.replace(/=/g, '=3D')}
   it('tiêu đề đáp án dài vẫn nhận', () => {
     for (const t of ['ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM', 'Hướng dẫn chấm và biểu điểm', 'BẢNG ĐÁP ÁN', 'Đáp án và thang điểm'])
       expect(cau(tachDe([dong('Câu 1. Q?'), dong('A. a'), dong('B. b'), dong(t), dong('1. B')]))[0].dung).toBe(1);
+  });
+});
+
+describe('file Word mẫu', () => {
+  it('đọc lại được trọn: đủ trắc nghiệm, đúng/sai, trả lời ngắn và đáp án, không cảnh báo', () => {
+    const b = taoFileMau();
+    const r = tachDe(docDocx(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer).dong);
+    expect(r.canhBao).toEqual([]);
+    expect(r.noiDung.tieuDe).toMatchObject({ truong: 'TRƯỜNG THCS MẪU', mon: 'Môn: Tin học 7' });
+    expect(r.noiDung.nhom.map((n) => n.ten)).toEqual(['TRẮC NGHIỆM NHIỀU LỰA CHỌN', 'TRẮC NGHIỆM ĐÚNG SAI', 'TRẢ LỜI NGẮN']);
+    const c = cau(r);
+    expect(c.map((x) => x.type)).toEqual(['trac-nghiem', 'trac-nghiem', 'trac-nghiem', 'dung-sai', 'tra-loi-ngan', 'tra-loi-ngan']);
+    expect(c.slice(0, 3).map((x) => x.dung)).toEqual([2, 1, 1]);
+    expect(c[1].phuong_an).toEqual(['.xlsx', '.docx', '.pptx', '.mp3']);
+    expect(c[3].dung).toEqual([true, false, true, false]);
+    expect(c[4].dap_an).toEqual(['1024']);
+    expect(c[5].dap_an).toEqual(['Ctrl+C', 'Ctrl + C']);
   });
 });

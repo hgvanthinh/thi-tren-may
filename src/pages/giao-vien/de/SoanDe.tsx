@@ -9,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ArrowBack from '@mui/icons-material/ArrowBack';
+import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
 import { cauLoi } from '../../../core/utils/loi';
 import {
   doiCho, idCauMoi, kiemDe, lamSach, luuDe, soLaMa, taoDeSoan, tongDiem, TEN_DE_TOI_DA, TIEU_DE_TRONG,
@@ -17,7 +18,7 @@ import {
 import { dangCauSoan, layDangCauSoan } from '../../../question-types/registry.soan';
 import { NutNho, TruongChu } from '../../../question-types/_contract/TruongChu';
 import { HopXacNhan, LOI_GV, baoNhanh } from '../chung';
-import { NEN_DAU } from '../chuDe';
+import { CAO_DAU, NEN_DAU } from '../chuDe';
 import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } from './Giay';
 
 const khoaNhap = (deId?: string) => `ttm_nhap_de:${deId ?? 'moi'}`;
@@ -120,7 +121,8 @@ export function SoanDe({ gvId, de, truong = '', khoiDau }: { gvId: string; de?: 
 
   return (
     <>
-      <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', top: 0, zIndex: 2, bgcolor: '#fff', py: 1 }}>
+      {/* Thanh dính dưới đầu trang cố định (cao CAO_DAU): cuộn tới đâu cũng thấy nút Lưu đề. */}
+      <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', top: CAO_DAU, zIndex: 2, bgcolor: '#fff', py: 1, borderBottom: '1px solid #e9ecef' }}>
         <Button href="#de" startIcon={<ArrowBack />}>Danh sách đề</Button>
         {de && <Button href={`#de/${de.id}`}>Xem</Button>}
         <TextField
@@ -135,6 +137,9 @@ export function SoanDe({ gvId, de, truong = '', khoiDau }: { gvId: string; de?: 
         <Chip size="small" label={thayDoi ? 'Chưa lưu' : 'Đã lưu'} color={thayDoi ? 'warning' : 'success'} variant="outlined" />
         <Button variant="contained" disabled={!thayDoi || loi.length > 0 || dangLuu} onClick={() => setHoiLuu(true)} sx={{ background: NEN_DAU }}>
           Lưu đề
+        </Button>
+        <Button startIcon={<KeyboardArrowUp />} onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}>
+          Đầu trang
         </Button>
       </Stack>
 

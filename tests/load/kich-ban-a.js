@@ -9,7 +9,6 @@ const PROJECT = __ENV.PROJECT_ID;
 const VUNG = __ENV.VUNG || 'asia-southeast1';
 const BASE = __ENV.BASE_URL || `https://${VUNG}-${PROJECT}.cloudfunctions.net`;
 const MA_PHONG = __ENV.MA_PHONG;
-const PIN_CA = __ENV.PIN_CA; // PIN hiện ở màn theo dõi của ca
 const SO_HS = Number(__ENV.SO_HS || 500);
 const PHUT_LAM = Number(__ENV.PHUT_LAM || 45);
 const GIAY_VAO = Number(__ENV.GIAY_VAO || 120);
@@ -51,9 +50,9 @@ export default function () {
   const sbd = 'TAI' + String(((__VU - 1) % 499) + 1).padStart(4, '0');
   sleep(Math.random() * GIAY_VAO);
 
-  // 1. Vào phòng: nhập số báo danh (xác nhận tên) rồi nhập PIN ca (đề trả về cùng lúc vào)
+  // 1. Vào phòng: nhập số báo danh (xác nhận tên) rồi vào (đề trả về cùng lúc vào)
   goi('vaoPhong', { buoc: 'sbd', maPhong: MA_PHONG, sbd }, 'vao');
-  const vao = goi('vaoPhong', { buoc: 'vao', maPhong: MA_PHONG, sbd, pin: PIN_CA, may: may() }, 'vao');
+  const vao = goi('vaoPhong', { buoc: 'vao', maPhong: MA_PHONG, sbd, may: may() }, 'vao');
   if (!check(vao, { 'vào được phòng': (x) => x.status === 200 && !!x.json('result.ve') })) return;
   const ve = vao.json('result.ve');
   let rev = vao.json('result.rev');
