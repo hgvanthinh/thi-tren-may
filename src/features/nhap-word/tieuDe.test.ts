@@ -47,10 +47,15 @@ describe('tiêu đề đề giấy', () => {
       ...cau(1), ...cau(2),
       dong('II. ĐỌC HIỂU (1 điểm)'), dong(DOAN),
       ...cau(3),
-      dong('III. PHẦN THỰC HÀNH (3 điểm)'), dong('Câu 4: Tạo bài trình chiếu.'),
+      dong('III. PHẦN THỰC HÀNH (3 điểm)'), dong('Thí sinh làm bài trên máy vi tính'),
+      dong('Câu 1 (1 điểm): Tạo bài trình chiếu.'), dong('Lưu tệp vào thư mục Documents.'), dong('Câu 2 (2 điểm): Chèn ảnh.'),
     ]).noiDung;
     expect(r.tieuDe?.maDe).toBe('001');
-    expect(r.nhom.map((n) => [n.ten, n.ngu_lieu?.text, n.cau.length])).toEqual([['PHẦN TRẮC NGHIỆM', undefined, 2], ['ĐỌC HIỂU', DOAN, 1]]);
+    expect(r.nhom.map((n) => [n.ten, n.ngu_lieu?.text, n.cau.length])).toEqual([['PHẦN TRẮC NGHIỆM', undefined, 2], ['ĐỌC HIỂU', DOAN, 1], ['PHẦN THỰC HÀNH', undefined, 2]]);
+    expect(r.nhom[2].cau.map((c) => [c.type, c.diem, c.de, c.noi_lam])).toEqual([
+      ['tu-luan', 1, 'Tạo bài trình chiếu.\nLưu tệp vào thư mục Documents.', 'may_tinh'],
+      ['tu-luan', 2, 'Chèn ảnh.', 'may_tinh'],
+    ]);
     expect(JSON.stringify(r.nhom)).not.toMatch(/Họ, tên|Lời phê|tô vào phiếu/);
   });
   it('đề không chia phần: tiêu đề và họ tên không thành đoạn đọc', () => {

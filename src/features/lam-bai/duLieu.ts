@@ -4,10 +4,10 @@ import { goiHamHocSinh } from '../../core/services/goiHamHocSinh';
 import { LoiApp } from '../../core/utils/loi';
 import type { DeHocSinh } from '../../core/types/deThi';
 import type { CaiDatCa } from '../../core/types/firestore';
-import { HAM, type BienNhan, type KetQuaSbd, type KetQuaLuu, type KetQuaVao, type LuuBaiVao, type NopBaiVao } from '../../core/types/api';
+import { HAM, type BienNhan, type KetQuaSbd, type KetQuaLuu, type KetQuaVao, type LuuBaiVao, type NopBaiVao, type ThongTinPhong } from '../../core/types/api';
 import type { BaiTrenMay, GoiGui } from './xuLy';
 
-export type { BienNhan, KetQuaSbd, KetQuaVao, KetQuaLuu };
+export type { BienNhan, KetQuaSbd, KetQuaVao, KetQuaLuu, ThongTinPhong };
 
 const TEN_CSDL = 'thi-tren-may';
 const KHO = 'kho';
@@ -73,12 +73,15 @@ export const docPhien = async () => {
 };
 export const xoaPhien = () => xoaMay('phien');
 
+/** Mã phòng → lớp, bài thi, giờ bắt đầu (báo lỗi ngay nếu mã phòng sai hoặc ca đã đóng). */
+export const layThongTinPhong = (maPhong: string) => goiHamHocSinh<ThongTinPhong>(HAM.vaoPhong, { buoc: 'phong', maPhong });
+
 /** Số báo danh → họ tên để học sinh xác nhận. */
 export const layHoTen = (maPhong: string, sbd: string) => goiHamHocSinh<KetQuaSbd>(HAM.vaoPhong, { buoc: 'sbd', maPhong, sbd });
 
-export async function vaoPhong(maPhong: string, sbd: string, pin: string, may: string): Promise<KetQuaVao> {
+export async function vaoPhong(maPhong: string, sbd: string, may: string): Promise<KetQuaVao> {
   const phien = await docPhien().catch(() => undefined);
-  return goiHamHocSinh<KetQuaVao>(HAM.vaoPhong, { buoc: 'vao', maPhong, sbd, pin, may, maBam: phien?.maBam });
+  return goiHamHocSinh<KetQuaVao>(HAM.vaoPhong, { buoc: 'vao', maPhong, sbd, may, maBam: phien?.maBam });
 }
 
 export const guiLuu = (ve: string, g: GoiGui) => goiHamHocSinh<KetQuaLuu>(HAM.luuBai, { ve, rev: g.rev, doi: g.doi, suViec: g.suViec } satisfies LuuBaiVao);

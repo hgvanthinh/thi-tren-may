@@ -10,8 +10,9 @@ import {
 import { VaoThi } from './vao-thi';
 import { LamBai } from './lam-bai';
 import { BienNhanBai } from './bien-nhan';
+import type { CauNgoaiMay } from './NgoaiMay';
 
-type Man = { m: 'tai' } | { m: 'vao' } | { m: 'lam'; phien: PhienThi } | { m: 'xong'; bn: BienNhan; hoTen?: string };
+type Man = { m: 'tai' } | { m: 'vao' } | { m: 'lam'; phien: PhienThi } | { m: 'xong'; bn: BienNhan; hoTen?: string; ngoaiMay?: CauNgoaiMay[] };
 
 export function HocSinhApp() {
   const [man, setMan] = useState<Man>({ m: 'tai' });
@@ -33,9 +34,9 @@ export function HocSinhApp() {
     setMan({ m: 'lam', phien });
   };
 
-  const xong = async (bn: BienNhan, hoTen?: string) => {
+  const xong = async (bn: BienNhan, hoTen?: string, ngoaiMay?: CauNgoaiMay[]) => {
     await xoaPhien();
-    setMan({ m: 'xong', bn, hoTen });
+    setMan({ m: 'xong', bn, hoTen, ngoaiMay });
   };
 
   // Ngoài giờ làm bài: nền tím như trang chủ GVĐM. Đang làm bài: nền nhạt cho dễ đọc, không có đường ra trang khác.
@@ -50,12 +51,12 @@ export function HocSinhApp() {
         {man.m === 'tai' && <p className="sub">Đang mở…</p>}
         {man.m === 'vao' && <VaoThi onVao={vao} onDaNop={(bienNhan) => xong({ bienNhan, soCauDaLam: -1, nopLuc: 0 })} />}
         {man.m === 'lam' && (
-          <LamBai phien={man.phien} onXong={(bn) => xong(bn, man.phien.hoTen)} onVaoLai={async () => {
+          <LamBai phien={man.phien} onXong={(bn, ngoaiMay) => xong(bn, man.phien.hoTen, ngoaiMay)} onVaoLai={async () => {
             await xoaPhien();
             setMan({ m: 'vao' });
           }} />
         )}
-        {man.m === 'xong' && <BienNhanBai bn={man.bn} hoTen={man.hoTen} onMoi={() => setMan({ m: 'vao' })} />}
+        {man.m === 'xong' && <BienNhanBai bn={man.bn} hoTen={man.hoTen} ngoaiMay={man.ngoaiMay} onMoi={() => setMan({ m: 'vao' })} />}
       </main>
       {!dangLam && <footer className="chan">Phòng Thi Đổi Mới · ứng dụng đi cùng Giáo viên Đổi mới</footer>}
       <Toast />

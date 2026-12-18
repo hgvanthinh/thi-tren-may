@@ -218,6 +218,10 @@ textarea.inp{width:100%;min-height:160px;font-family:inherit}
 .hero{text-align:center;margin:28px 0 6px}
 .hero h1{color:#fff;font-size:clamp(28px,4vw,38px);font-weight:900;text-shadow:0 4px 30px rgba(0,0,0,.3)}
 .hero p{margin:8px 0 0;color:rgba(255,255,255,.95);font-weight:600;text-shadow:0 2px 15px rgba(0,0,0,.2)}
+.phong-tin{display:inline-block;max-width:min(640px,100%);margin-top:14px;padding:12px 22px;border-radius:16px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.45);color:#fff}
+.phong-tin h2{margin:0;font-size:clamp(24px,3.4vw,32px);font-weight:900;line-height:1.2;text-shadow:0 2px 15px rgba(0,0,0,.2)}
+.hero .phong-tin p{margin:4px 0 0}
+.hero .phong-tin p.de{font-size:18px;font-weight:800}
 .buoc{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:16px 0 4px}
 .buoc li{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-weight:600;font-size:14px}
 .buoc li i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.3);font-style:normal;font-weight:800;font-size:13px}
@@ -227,3 +231,13 @@ textarea.inp{width:100%;min-height:160px;font-family:inherit}
 .nhan{display:block;font-size:20px;font-weight:700;color:var(--brand)}
 .chan{text-align:center;color:rgba(255,255,255,.85);font-size:14px;font-weight:500;padding:24px 16px;margin-top:24px;border-top:1px solid rgba(255,255,255,.2)}
 @media(max-width:600px){.khau-hieu{display:none}.hero{margin-top:18px}}
+/* Câu tự luận / thực hành làm ngoài phần mềm thi: ghi chú nổi bật */
+.nm-bao{display:grid;gap:6px;padding:14px 16px;border-radius:14px;border:2px solid var(--warn);background:var(--warnbg);color:var(--ink);margin-bottom:16px}
+.nm-bao>b{font-size:clamp(17px,2vw,20px);color:var(--warn);text-transform:uppercase;letter-spacing:.01em}
+.nm-cau{padding:12px 0;border-top:1px solid var(--line)}
+.ngoai-may{display:grid;gap:2px;padding:10px 14px;border-radius:12px;border-left:6px solid var(--warn);background:var(--warnbg)}
+.ngoai-may b{font-size:17px;color:var(--warn)}
+.ngoai-may.may_tinh{border-left-color:var(--brand);background:var(--sel)}
+.ngoai-may.may_tinh b{color:var(--brand)}
+.qnav button.nm{grid-column:1/-1;background:var(--warnbg);border-color:var(--warn);color:var(--warn);font-size:14px}
+.bien-nhan-nm{max-width:820px;text-align:left}

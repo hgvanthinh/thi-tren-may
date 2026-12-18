@@ -82,6 +82,8 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
   if (!ca || !hs) return loi ? <Alert severity="error">{loi}</Alert> : <LinearProgress />;
 
   const daNop = ds.filter((d) => d.trangThai === 'da_nop');
+  // Đề có tự luận/thực hành: điểm máy chỉ là một phần đề nên không quy về thang 10.
+  const ngoaiMay = ca.diemNgoaiMay ?? 0;
   const chuaCham = daNop.filter((d) => !d.daCham).length;
 
   const chamLai = async () => {
@@ -115,6 +117,12 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
             </>
           }
         >
+          {ngoaiMay > 0 && (
+            <Alert severity="warning" sx={{ mb: 1 }}>
+              Đề có thêm <b>{so(ngoaiMay)} điểm</b> tự luận/thực hành học sinh làm ngoài phần mềm: bảng dưới chỉ là điểm phần trên máy (tối đa {so(ca.diemToiDa)}).
+              Thầy cô chấm phần còn lại rồi cộng; file Excel có sẵn cột để ghi.
+            </Alert>
+          )}
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -122,8 +130,8 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
                   <TableCell align="right">STT</TableCell>
                   <TableCell>Họ và tên</TableCell>
                   <TableCell>Trạng thái</TableCell>
-                  <TableCell align="right">Điểm (thang 10)</TableCell>
-                  <TableCell align="right">Điểm thô</TableCell>
+                  {ngoaiMay === 0 && <TableCell align="right">Điểm (thang 10)</TableCell>}
+                  <TableCell align="right">{ngoaiMay > 0 ? 'Điểm trên máy' : 'Điểm thô'}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -138,9 +146,11 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
                         <Chip size="small" label={d.trangThai === 'chua_vao' ? 'Không thi' : 'Chưa nộp'} />
                       )}
                     </TableCell>
-                    <TableCell align="right">
-                      <b>{d.daCham && d.diemToiDa ? so(quyThang10(Number(d.diem), Number(d.diemToiDa))) : ''}</b>
-                    </TableCell>
+                    {ngoaiMay === 0 && (
+                      <TableCell align="right">
+                        <b>{d.daCham && d.diemToiDa ? so(quyThang10(Number(d.diem), Number(d.diemToiDa))) : ''}</b>
+                      </TableCell>
+                    )}
                     <TableCell align="right">{d.daCham ? `${so(Number(d.diem))}/${so(Number(d.diemToiDa))}` : ''}</TableCell>
                   </TableRow>
                 ))}

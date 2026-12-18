@@ -6,7 +6,7 @@ import { BST, type BaiLamDoc, type CaThiDoc, type DapAnDoc, type DeDongBangDoc, 
 import type { MoCaRa, XoaLopRa } from '../../src/core/types/api';
 import { dongBangDe, LoiDe } from '../../src/features/de-thi';
 import { choPhepHienDiem } from '../../src/core/utils/tinhChatDe';
-import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien, pinCaNgauNhien } from './nen';
+import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
 import { LoiNghiepVu } from './loi';
 import { AN_HAN_MS, cham, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
 
@@ -37,7 +37,7 @@ export const moCa = onCall(GV, (req) =>
     const bayGio = Date.now();
     const snapRef = db.collection(BST.deDongBang).doc();
     const deDong: DeDongBangDoc = {
-      gvId: uid, deId: v.deId, banHs: dong.ban_hs, dsCau: dong.ds_cau, diemToiDa: dong.diem_toi_da, maBam: dong.ma_bam, taoLuc: bayGio,
+      gvId: uid, deId: v.deId, banHs: dong.ban_hs, dsCau: dong.ds_cau, diemToiDa: dong.diem_toi_da, diemNgoaiMay: dong.diem_ngoai_may, maBam: dong.ma_bam, taoLuc: bayGio,
     };
     const dapAn: DapAnDoc = { gvId: uid, banDapAn: dong.ban_dap_an };
     const lo = db.batch();
@@ -50,9 +50,10 @@ export const moCa = onCall(GV, (req) =>
     const ca: CaThiDoc = {
       gvId: uid, deId: v.deId, lopId: v.lopId, snapId: snapRef.id,
       ten: `${String(deS.get('ten'))} · ${String(lopS.get('ten'))}`.slice(0, 260),
-      maPhong: '', pinCa: pinCaNgauNhien(), batDau: bayGio, thoiLuongPhut: v.thoiLuongPhut, hanNop,
+      tenDe: String(deS.get('ten')), tenLop: String(lopS.get('ten')),
+      maPhong: '', batDau: bayGio, thoiLuongPhut: v.thoiLuongPhut, hanNop,
       caiDat: { khoaSau: v.khoaSau, soLanNghe: v.soLanNghe, choXemDiem: v.choXemDiem },
-      trangThai: 'mo', soCau: Object.keys(dong.ds_cau).length, diemToiDa: dong.diem_toi_da, chapNhan: {}, taoLuc: bayGio,
+      trangThai: 'mo', soCau: Object.keys(dong.ds_cau).length, diemToiDa: dong.diem_toi_da, diemNgoaiMay: dong.diem_ngoai_may, chapNhan: {}, taoLuc: bayGio,
     };
     // Mã phòng không trùng với ca đang mở: giữ chỗ phong/{mã} trong cùng giao dịch tạo ca.
     for (let lan = 0; lan < 8; lan++) {
@@ -66,7 +67,7 @@ export const moCa = onCall(GV, (req) =>
         tx.create(caRef, { ...ca, maPhong });
         return true;
       });
-      if (duoc) return { caId: caRef.id, maPhong, pinCa: ca.pinCa, hanNop };
+      if (duoc) return { caId: caRef.id, maPhong, hanNop };
     }
     throw new Error('het_ma_phong');
   }),

@@ -36,6 +36,17 @@ describe('đóng băng đề', () => {
     const co = await dongBangDe({ tieuDe: DE_THU.noi_dung.tieuDe, nhom: nhom.map((n) => ({ ...n, ten: 'PHẦN CHUNG' })) });
     expect(co.ma_bam).toBe(tran.ma_bam);
   });
+  it('câu tự luận/thực hành: học sinh thấy đề và nơi làm, không vào đáp án, không tính điểm máy chấm', async () => {
+    const tl = { id: 'tl1', type: 'tu-luan', v: 1, diem: 3, de: 'Tạo tệp Word ghi các hành vi bị cấm.', noi_lam: 'may_tinh' };
+    const d = await dongBangDe({ nhom: [...DE_THU.noi_dung.nhom, { ngu_lieu: null, cau: [tl] }] });
+    expect(d.diem_toi_da).toBe(10);
+    expect(d.diem_ngoai_may).toBe(3);
+    expect(d.ds_cau.tl1).toBeUndefined();
+    expect(d.ban_dap_an.tl1).toBeUndefined();
+    expect(d.ban_hs.nhom.at(-1)?.cau[0]).toEqual({ id: 'tl1', type: 'tu-luan', v: 1, diem: 3, pub: { de: tl.de, noi_lam: 'may_tinh' } });
+    await expect(dongBangDe({ nhom: [{ ngu_lieu: null, cau: [tl] }] })).rejects.toThrow('DE_LOI:khong_cau_may');
+    await expect(dongBangDe({ nhom: [{ ngu_lieu: null, cau: [DE_THU.noi_dung.nhom[0].cau[0], { ...tl, id: 'q1' }] }] })).rejects.toThrow('DE_LOI:q1');
+  });
   it('lời thoại file nghe bị bỏ khỏi bản học sinh', async () => {
     const d = await dongBangDe({ nhom: [{ ngu_lieu: { loai: 'audio', url: 'https://x.test/a.mp3', ban_ghi: 'Bí mật lời thoại' }, cau: [DE_THU.noi_dung.nhom[0].cau[0]] }] });
     expect(JSON.stringify(d.ban_hs)).not.toContain('Bí mật');

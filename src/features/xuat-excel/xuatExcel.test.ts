@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
 import type { BaiLamDoc } from '../../core/types/firestore';
-import { bangDiem, tenTepCa } from './bangDiem';
+import { bangDiem, bangSbd, tenTepCa } from './bangDiem';
 import { taoXlsx, taoZip } from './xlsx';
 
 const hs = [
@@ -23,6 +23,11 @@ describe('bảng điểm', () => {
     ]);
     expect(JSON.stringify(b)).not.toMatch(/4826|1357|2468/);
   });
+  it('đề có tự luận/thực hành: không quy thang 10, có cột trống cho giáo viên ghi điểm phần còn lại', () => {
+    const b = bangDiem(hs.slice(0, 1), [bai({ hsId: 'h1', diem: 5.5, diemToiDa: 7 })], 3);
+    expect(b[0].slice(4, 6)).toEqual(['Điểm trên máy (tối đa 7)', 'Tự luận/Thực hành (tối đa 3, giáo viên ghi)']);
+    expect(b[1].slice(3, 6)).toEqual(['Đã nộp', 5.5, null]);
+  });
   it('bài nộp nhưng chưa chấm thì không có điểm', () => {
     const b = bangDiem(hs.slice(0, 1), [bai({ hsId: 'h1', chamLuc: null, diem: null })]);
     expect(b[1].slice(3, 6)).toEqual(['Đã nộp, chưa chấm', null, null]);
@@ -43,8 +48,31 @@ describe('tệp xlsx và zip', () => {
     expect(sheet).toContain('<c r="A1" s="1" t="inlineStr">');
     expect(strFromU8(t['xl/workbook.xml'])).toContain('name="Bảng  điểm"');
   });
+  it('có dòng đầu trang: gộp ô hết bề ngang bảng, bảng lùi xuống dưới một dòng trống; kẻ khung cả ô trống', () => {
+    const t = unzipSync(taoXlsx('Số báo danh', [['STT', 'SBD', 'Họ tên'], [1, null, 'An']], [], { tieuDe: ['DANH SÁCH', 'Lớp 8A'], khung: true }));
+    const sheet = strFromU8(t['xl/worksheets/sheet1.xml']);
+    expect(sheet).toContain('<row r="1"><c r="A1" s="2" t="inlineStr"><is><t xml:space="preserve">DANH SÁCH</t>');
+    expect(sheet).toContain('<row r="2"><c r="A2" s="3" t="inlineStr">');
+    expect(sheet).not.toContain('<row r="3">');
+    expect(sheet).toContain('<c r="A4" s="5" t="inlineStr">');
+    expect(sheet).toContain('<c r="B5" s="4"/>');
+    expect(sheet).toContain('<mergeCells count="2"><mergeCell ref="A1:C1"/><mergeCell ref="A2:C2"/></mergeCells>');
+  });
   it('zip giữ tên tiếng Việt, tên trùng thì đánh số', () => {
     const t = unzipSync(taoZip([{ ten: 'Kiểm tra 10A1.xlsx', duLieu: new Uint8Array([1]) }, { ten: 'Kiểm tra 10A1.xlsx', duLieu: new Uint8Array([2]) }]));
     expect(Object.keys(t)).toEqual(['Kiểm tra 10A1.xlsx', 'Kiểm tra 10A1 (2).xlsx']);
+  });
+});
+
+describe('danh sách số báo danh', () => {
+  it('STT, SBD, họ tên đúng thứ tự đưa vào; không có mã cá nhân', () => {
+    const b = bangSbd(hs);
+    expect(b).toEqual([
+      ['STT', 'Số báo danh', 'Họ và tên'],
+      [1, 'HSGIA001', 'Trần Thị Bé'],
+      [2, 'HSGIA002', 'Lò Văn An'],
+      [3, 'HSGIA003', 'Nguyễn Văn Chưa'],
+    ]);
+    expect(JSON.stringify(b)).not.toMatch(/4826|1357|2468/);
   });
 });

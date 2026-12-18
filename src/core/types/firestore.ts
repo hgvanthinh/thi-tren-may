@@ -28,7 +28,8 @@ export interface CaiDatCa {
 }
 
 /** Học sinh: đúng 4 trường dữ liệu (constitution IV): mã HS (dùng làm số báo danh, duy nhất trong lớp), họ tên, lớp (là bộ cha), mã cá nhân.
- *  maCaNhan không còn dùng để vào thi (từ khi có PIN ca); giữ để không đổi khuôn dữ liệu và luật Firestore. */
+ *  Số báo danh dạng tiền tố 2–4 ký tự + 3 chữ số (HS001); lớp cũ có thể là 01, 02…
+ *  maCaNhan không còn dùng để vào thi; giữ để không đổi khuôn dữ liệu và luật Firestore. */
 export interface HocSinhDoc {
   maHs: string;
   hoTen: string;
@@ -42,9 +43,12 @@ export interface CaThiDoc {
   lopId: string;
   snapId: string;
   ten: string;
+  /** Tên đề và tên lớp lúc mở ca, hiện ở trang vào phòng. Ca mở trước khi có hai trường này thì không có. */
+  tenDe?: string;
+  tenLop?: string;
   maPhong: string;
-  /** PIN chung của ca (cả lớp dùng một mã). Học sinh không đọc được tài liệu ca; chỉ hàm vaoPhong so khớp. */
-  pinCa: string;
+  /** PIN ca của các ca cũ. Không còn dùng: học sinh vào bằng mã phòng + số báo danh; ca mới không ghi trường này. */
+  pinCa?: string;
   batDau: number;
   thoiLuongPhut: number;
   hanNop: number;
@@ -52,6 +56,8 @@ export interface CaThiDoc {
   trangThai: 'mo' | 'ket_thuc';
   soCau: number;
   diemToiDa: number;
+  /** Điểm câu tự luận/thực hành làm ngoài phần mềm thi (giáo viên chấm tay). Ca mở trước khi có trường này: không có. */
+  diemNgoaiMay?: number;
   /** Mã câu → cách viết được chấp nhận thêm (câu trả lời ngắn). */
   chapNhan: Record<string, string[]>;
   taoLuc: number;
@@ -106,6 +112,7 @@ export interface DeDongBangDoc {
   banHs: DeHocSinh;
   dsCau: Record<string, string>;
   diemToiDa: number;
+  diemNgoaiMay?: number;
   maBam: string;
   taoLuc: number;
 }

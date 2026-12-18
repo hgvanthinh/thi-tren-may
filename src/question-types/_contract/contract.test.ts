@@ -5,6 +5,7 @@ import { dangCauClient } from '../registry.client';
 import { dangCauNhap } from '../registry.import';
 import { dangCauSoan } from '../registry.soan';
 import type { BatKyViDu } from './types';
+import { DANG_NGOAI_MAY } from '../../core/utils/tinhChatDe';
 
 const viDuTheoThuMuc = import.meta.glob<{ viDu: BatKyViDu }>('../*/viDu.ts', { eager: true });
 const viDuCua = (id: string) => viDuTheoThuMuc[`../${id}/viDu.ts`]?.viDu;
@@ -19,6 +20,11 @@ function chuoiTrong(x: unknown): string[] {
 it('7. sổ client và sổ server có cùng danh sách dạng câu và phiên bản', () => {
   const tom = (r: Record<string, { id: string; version: number }>) => Object.values(r).map((d) => `${d.id}@${d.version}`).sort();
   expect(tom(dangCauClient)).toEqual(tom(dangCauServer));
+});
+
+it('7b. danh sách dạng câu làm ngoài máy ở core khớp cờ ngoaiMay của sổ', () => {
+  expect(Object.values(dangCauServer).filter((d) => d.ngoaiMay).map((d) => d.id)).toEqual(DANG_NGOAI_MAY);
+  expect(Object.values(dangCauClient).filter((d) => d.ngoaiMay).map((d) => d.id)).toEqual(DANG_NGOAI_MAY);
 });
 
 it('8. sổ import chỉ chứa dạng câu có ở sổ server, cùng phiên bản, điểm mặc định dương', () => {
@@ -47,6 +53,18 @@ describe.each(Object.values(dangCauServer).map((d) => [d.id, d] as const))('dạ
   it('có tệp viDu.ts', () => expect(vd).toBeDefined());
   if (!vd) return;
   const { pub, key } = d.split(d.sourceSchema.parse(vd.src));
+
+  if (d.ngoaiMay) {
+    it('câu làm ngoài máy: bản học sinh đúng khuôn, không nhận câu trả lời nào, luôn 0 điểm máy', () => {
+      expect(d.publicSchema.safeParse(pub).success).toBe(true);
+      expect(d.shuffle(pub, 42)).toEqual(pub);
+      for (const a of [undefined, null, {}, ...vd.saiKhuon]) {
+        expect(d.answerSchema.safeParse(a).success).toBe(false);
+        expect(d.grade(a, key, [], d.version).tiLe).toBe(0);
+      }
+    });
+    return;
+  }
 
   it('1. bản học sinh đúng khuôn và không mang thông tin đáp án', () => {
     expect(d.publicSchema.safeParse(pub).success).toBe(true);

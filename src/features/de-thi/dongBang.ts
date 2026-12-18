@@ -13,7 +13,10 @@ export interface DeDongBang {
   ban_dap_an: Record<string, DapAnCau>;
   /** mã câu → dạng câu, để RPC kiểm gói lưu bài. */
   ds_cau: Record<string, string>;
+  /** Điểm máy chấm (không gồm câu làm ngoài máy). */
   diem_toi_da: number;
+  /** Tổng điểm câu tự luận/thực hành làm ngoài phần mềm thi: giáo viên chấm tay. */
+  diem_ngoai_may: number;
   ma_bam: string;
 }
 
@@ -25,12 +28,15 @@ export async function dongBangDe(noiDung: unknown): Promise<DeDongBang> {
   if (!de.success) throw new LoiDe('DE_LOI:khuon');
   const ban_dap_an: Record<string, DapAnCau> = {};
   const ds_cau: Record<string, string> = {};
+  const daCo = new Set<string>();
   let diem_toi_da = 0;
+  let diem_ngoai_may = 0;
   const ban_hs: DeHocSinh = {
     nhom: de.data.nhom.map((n) => ({
       ngu_lieu: n.ngu_lieu ? banHocSinh(n.ngu_lieu) : null,
       cau: n.cau.map(({ id, type, v, diem, ...nguon }) => {
-        if (ds_cau[id]) throw new LoiDe(`DE_LOI:${id}`);
+        if (daCo.has(id)) throw new LoiDe(`DE_LOI:${id}`);
+        daCo.add(id);
         let dang;
         try {
           dang = layDangCauServer(type, v);
@@ -40,6 +46,11 @@ export async function dongBangDe(noiDung: unknown): Promise<DeDongBang> {
         const src = dang.sourceSchema.safeParse(nguon);
         if (!src.success) throw new LoiDe(`DE_LOI:${id}`);
         const { pub, key } = dang.split(src.data);
+        // Câu làm ngoài máy: học sinh chỉ đọc đề, không có đáp án, không tính vào điểm máy chấm.
+        if (dang.ngoaiMay) {
+          diem_ngoai_may += diem;
+          return { id, type, v, diem, pub };
+        }
         ban_dap_an[id] = { type, v, diem, key };
         ds_cau[id] = type;
         diem_toi_da += diem;
@@ -47,8 +58,9 @@ export async function dongBangDe(noiDung: unknown): Promise<DeDongBang> {
       }),
     })),
   };
+  if (!Object.keys(ds_cau).length) throw new LoiDe('DE_LOI:khong_cau_may');
   const ma_bam = await sha256(JSON.stringify(ban_hs));
-  return { ban_hs, ban_dap_an, ds_cau, diem_toi_da, ma_bam };
+  return { ban_hs, ban_dap_an, ds_cau, diem_toi_da, diem_ngoai_may, ma_bam };
 }
 
 async function sha256(s: string): Promise<string> {

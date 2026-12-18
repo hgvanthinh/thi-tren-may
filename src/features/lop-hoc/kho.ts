@@ -49,6 +49,19 @@ export async function taoLop(uid: string, ten: string, namHoc: string, docDs: Ke
   }
 }
 
+/** Sửa tên lớp, năm học và (nếu đổi tiền tố) số báo danh của học sinh, trong MỘT lần ghi. */
+export async function suaLop(uid: string, lopId: string, ten: string, namHoc: string, doiMa: { id: string; maHs: string }[]): Promise<void> {
+  const lopRef = doc(dsLopRef(uid), lopId);
+  const lo = writeBatch(db);
+  lo.update(lopRef, { ten, namHoc });
+  for (const h of doiMa) lo.update(doc(collection(lopRef, BST.hocSinh), h.id), { maHs: h.maHs });
+  try {
+    await lo.commit();
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
 /** Xoá lớp cùng học sinh và mọi ca thi, bài làm của lớp (hàm máy chủ xoaLop). Lớp còn ca đang mở thì báo CA_DANG_MO. */
 export const xoaLop = (lopId: string) => goiHam<XoaLopVao, XoaLopRa>(HAM.xoaLop, { lopId });
 

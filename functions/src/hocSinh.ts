@@ -1,14 +1,14 @@
 // Ba lệnh nóng của học sinh (ARCHITECTURE 7.2–7.4). Học sinh không có tài khoản: vào phòng bằng mã phòng +
-// số báo danh + PIN ca, nhận vé ký số; lưu/nộp phải kèm vé. Không có App Check ở đây (máy phòng máy có thể chặn reCAPTCHA).
+// số báo danh (máy đầu tiên vào giữ tên), nhận vé ký số; lưu/nộp phải kèm vé. Không có App Check ở đây (máy phòng máy có thể chặn reCAPTCHA).
 import { onCall, type CallableOptions } from 'firebase-functions/v2/https';
 import type { Transaction } from 'firebase-admin/firestore';
 import { BST, type BaiLamDoc, type CaThiDoc, type HocSinhDoc, type PhongDoc } from '../../src/core/types/firestore';
-import type { BienNhan, KetQuaLuu, KetQuaSbd, KetQuaVao, LuuBaiVao, NopBaiVao, VaoPhongVao, VaoSbdVao } from '../../src/core/types/api';
-import { PIN_CA_DO_DAI, VE_THEM_GIO } from '../../src/core/constants/hangSo';
+import type { BienNhan, KetQuaLuu, KetQuaSbd, KetQuaVao, LuuBaiVao, NopBaiVao, ThongTinPhong, VaoPhongTinVao, VaoPhongVao, VaoSbdVao } from '../../src/core/types/api';
+import { VE_THEM_GIO } from '../../src/core/constants/hangSo';
 import { db, KHOA_KY_VE, bocLoi, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, hatGiongNgauNhien } from './nen';
 import { kiemVe, kyVe } from './ve';
 import { LoiNghiepVu } from './loi';
-import { AN_HAN_MS, baiMoi, kiemCaMo, ketQuaSbd, laMa, xuLyLuu, xuLyNop, xuLyVao } from './xuLy';
+import { AN_HAN_MS, baiMoi, kiemCaMo, ketQuaSbd, laMa, thongTinPhong, xuLyLuu, xuLyNop, xuLyVao } from './xuLy';
 
 /** Hàm nóng: 1 CPU để một phiên bản nhận nhiều yêu cầu cùng lúc; trần phiên bản cao hơn mặc định. */
 const NONG: CallableOptions = { secrets: [KHOA_KY_VE], cpu: 1, memory: '512MiB', concurrency: 80, maxInstances: 30 };
@@ -18,18 +18,25 @@ const giayBayGio = () => Math.floor(Date.now() / 1000);
 
 // ---------- vaoPhong ----------
 
-const LA_PIN = new RegExp(`^[0-9]{${PIN_CA_DO_DAI}}$`);
 const lopRef = (ca: CaThiDoc) => db.collection(BST.giaoVien).doc(ca.gvId).collection(BST.lop).doc(ca.lopId);
 /** Số báo danh = maHs, duy nhất trong lớp (kiểm khi tạo lớp). */
 const timHs = (ca: CaThiDoc, sbd: string) => lopRef(ca).collection(BST.hocSinh).where('maHs', '==', sbd).limit(1);
 
-/** Bước 1: số báo danh → họ tên để học sinh xác nhận. Không có PIN ở bước này, nên chỉ lộ đúng một tên cho người có mã phòng. */
-async function layHoTen(maPhong: string, sbd: string): Promise<KetQuaSbd> {
-  if (!laMa(sbd)) throw new LoiNghiepVu('SBD_KHONG_CO');
+/** Ca đang mở của mã phòng (đọc ngoài giao dịch, cho hai bước chỉ đọc). */
+async function caCuaPhong(maPhong: string): Promise<{ caId: string; ca: CaThiDoc }> {
   const phong = await db.collection(BST.phong).doc(maPhong).get();
   if (!phong.exists) throw new LoiNghiepVu('PHONG_KHONG_CO');
   const { caId } = phong.data() as PhongDoc;
-  const ca = kiemCaMo((await db.collection(BST.caThi).doc(caId).get()).data() as CaThiDoc | undefined, Date.now());
+  return { caId, ca: kiemCaMo((await db.collection(BST.caThi).doc(caId).get()).data() as CaThiDoc | undefined, Date.now()) };
+}
+
+/** Bước 0: mã phòng → lớp, bài thi, giờ bắt đầu, để học sinh biết mình vào đúng phòng. */
+const layThongTinPhong = async (maPhong: string): Promise<ThongTinPhong> => thongTinPhong((await caCuaPhong(maPhong)).ca);
+
+/** Bước 1: số báo danh → họ tên để học sinh xác nhận. Chỉ lộ đúng một tên cho người có mã phòng. */
+async function layHoTen(maPhong: string, sbd: string): Promise<KetQuaSbd> {
+  if (!laMa(sbd)) throw new LoiNghiepVu('SBD_KHONG_CO');
+  const { caId, ca } = await caCuaPhong(maPhong);
   const hs = (await timHs(ca, sbd).get()).docs[0];
   if (!hs) throw new LoiNghiepVu('SBD_KHONG_CO');
   const bai = await baiRef(`${caId}_${hs.id}`).get();
@@ -37,9 +44,8 @@ async function layHoTen(maPhong: string, sbd: string): Promise<KetQuaSbd> {
 }
 
 async function vao(maPhong: string, v: Partial<VaoPhongVao>): Promise<KetQuaVao> {
-  const pin = String(v.pin ?? '');
   const may = String(v.may ?? '');
-  if (!laMa(v.sbd) || !/^[0-9a-f-]{36}$/.test(may) || !LA_PIN.test(pin)) throw new LoiNghiepVu('DU_LIEU_SAI');
+  if (!laMa(v.sbd) || !/^[0-9a-f-]{36}$/.test(may)) throw new LoiNghiepVu('DU_LIEU_SAI');
   const sbd = v.sbd;
 
   const kq = await db.runTransaction(async (tx) => {
@@ -56,12 +62,12 @@ async function vao(maPhong: string, v: Partial<VaoPhongVao>): Promise<KetQuaVao>
     const ref = baiRef(`${caId}_${hsId}`);
     const s = await tx.get(ref);
     const truoc = s.exists ? (s.data() as BaiLamDoc) : baiMoi(caId, hsId, ca, hs, hatGiongNgauNhien());
-    const x = xuLyVao(truoc, ca.pinCa, pin, may, bayGio);
+    const x = xuLyVao(truoc, may, bayGio);
     const sau = { ...truoc, ...x.capNhat };
     if (!s.exists) tx.create(ref, sau);
     else if (x.capNhat) tx.update(ref, x.capNhat);
     ghiSuKien(tx, ref, caId, ca.gvId, x.suKien, bayGio);
-    // Lỗi có ghi (đếm sai mã) vẫn phải lưu: trả lỗi ra ngoài giao dịch thay vì ném.
+    // Lỗi có ghi (sự kiện máy khác) vẫn phải lưu: trả lỗi ra ngoài giao dịch thay vì ném.
     return x.loi ? { loi: x.loi } : { bai: sau, ca, baiId: ref.id };
   });
   if ('loi' in kq) throw kq.loi;
@@ -81,9 +87,10 @@ async function vao(maPhong: string, v: Partial<VaoPhongVao>): Promise<KetQuaVao>
 
 export const vaoPhong = onCall(NONG, (req) =>
   bocLoi('vaoPhong', async () => {
-    const v = (req.data ?? {}) as Partial<VaoSbdVao | VaoPhongVao>;
+    const v = (req.data ?? {}) as Partial<VaoPhongTinVao | VaoSbdVao | VaoPhongVao>;
     const maPhong = String(v.maPhong ?? '');
     if (!/^[0-9]{6}$/.test(maPhong)) throw new LoiNghiepVu('PHONG_KHONG_CO');
+    if (v.buoc === 'phong') return layThongTinPhong(maPhong);
     if (v.buoc === 'sbd') return layHoTen(maPhong, String((v as Partial<VaoSbdVao>).sbd ?? ''));
     if (v.buoc === 'vao') return vao(maPhong, v as Partial<VaoPhongVao>);
     throw new LoiNghiepVu('DU_LIEU_SAI');

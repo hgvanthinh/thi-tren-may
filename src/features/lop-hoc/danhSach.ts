@@ -1,4 +1,4 @@
-// Đọc danh sách học sinh dán vào (SBD ⇥ Họ tên, hoặc chỉ Họ tên) và sinh mã cá nhân 4 số (giữ đúng khuôn dữ liệu, không còn dùng để vào thi). Chỉ 2 trường + lớp (constitution IV).
+// Đọc danh sách học sinh dán vào (mỗi dòng một họ tên), đánh số báo danh theo tiền tố và sinh mã cá nhân 4 số (giữ đúng khuôn dữ liệu, không còn dùng để vào thi). Chỉ 2 trường + lớp (constitution IV).
 export interface HocSinhMoi {
   ma_hs: string;
   ho_ten: string;
@@ -12,41 +12,61 @@ export interface KetQuaDoc {
 /** Ô tiêu đề cột (so cả ô, không so đầu chữ: tên "Hoàng", "Mai" không bị nhận nhầm). */
 const laTieuDe = (c: string) => /^(stt|mã|mã hs|sbd|số báo danh|họ tên|họ và tên|họ và tên học sinh|tên)$/i.test(c.trim());
 
+/** Số báo danh = tiền tố 2–4 chữ/số in hoa + 3 chữ số (HS001), đánh theo thứ tự dòng dán vào. */
+export const TIEN_TO_MAC_DINH = 'HS';
+export const laTienTo = (s: string) => /^[A-Z0-9]{2,4}$/.test(s);
+/** Ô tiền tố chỉ nhận chữ không dấu và số, tự viết hoa. */
+export const chuanTienTo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+export const sbd = (tienTo: string, so: number) => tienTo + String(so).padStart(3, '0');
+const LA_SBD = /^([A-Z0-9]{2,4})(\d{3})$/;
+
 /** Số báo danh (SBD) lưu ở trường `ma_hs`; chỉ cần duy nhất trong lớp, vì link ca thi đã xác định lớp.
- *  Mỗi dòng là "SBD ⇥ Họ tên" hoặc chỉ "Họ tên" (SBD tự đánh 01, 02, … bỏ qua số đã dùng).
- *  Bỏ dòng tiêu đề và cột STT (khi có từ 3 cột); cột cách nhau bằng Tab (dán từ Excel), dấu chấm phẩy hoặc dấu phẩy. */
-export function docDanhSach(chu: string): KetQuaDoc {
-  const co: { ma?: string; ho_ten: string }[] = [];
+ *  Mỗi dòng là một học sinh; SBD tự đánh tiền tố + 001, 002… theo thứ tự (giáo viên sửa tay được, xem apSbd).
+ *  Bỏ dòng tiêu đề và mọi ô có chữ số (STT, mã HS, ngày sinh); các ô còn lại ghép thành họ tên (cột "Họ đệm", "Tên" tách riêng vẫn được).
+ *  Cột cách nhau bằng Tab (dán từ Excel), dấu chấm phẩy hoặc dấu phẩy. */
+export function docDanhSach(chu: string, tienTo: string = TIEN_TO_MAC_DINH): KetQuaDoc {
+  const ten: string[] = [];
   const loi: KetQuaDoc['loi'] = [];
-  const daCo = new Set<string>();
   chu.split(/\r?\n/).forEach((dong, i) => {
     if (!dong.trim()) return;
-    let cot = dong.split(/\t|;|,/).map((c) => c.trim());
-    if (laTieuDe(cot[0]) || laTieuDe(cot[1] ?? '')) return;
-    if (cot.length >= 3 && /^\d{1,3}$/.test(cot[0])) cot = cot.slice(1);
-    const [dau = '', ...ten] = cot;
-    const ma = ten.length ? dau.toUpperCase() : undefined;
-    const ho_ten = (ten.length ? ten.join(' ') : dau).replace(/\s+/g, ' ').trim();
-    if (!ho_ten || (ten.length && !ma)) return loi.push({ dong: i + 1, lyDo: 'Thiếu số báo danh hoặc họ tên' });
-    if ((ma?.length ?? 0) > 30 || ho_ten.length > 100) return loi.push({ dong: i + 1, lyDo: 'Quá dài' });
-    if (ma) {
-      if (!/^[A-Za-z0-9]+$/.test(ma)) return loi.push({ dong: i + 1, lyDo: `Số báo danh ${ma} chỉ gồm chữ và số` });
-      if (daCo.has(ma)) return loi.push({ dong: i + 1, lyDo: `Trùng số báo danh ${ma}` });
-      daCo.add(ma);
-    }
-    co.push({ ma, ho_ten });
+    const cot = dong.split(/\t|;|,/).map((c) => c.trim());
+    if (cot.some(laTieuDe)) return;
+    const ho_ten = cot.filter((c) => !/\d/.test(c)).join(' ').replace(/\s+/g, ' ').trim();
+    if (!ho_ten) return loi.push({ dong: i + 1, lyDo: 'Thiếu họ tên' });
+    if (ho_ten.length > 100) return loi.push({ dong: i + 1, lyDo: 'Họ tên quá dài' });
+    ten.push(ho_ten);
   });
-  const rong = Math.max(2, String(co.length).length);
-  let so = 0;
-  const hocSinh = co.map((h): HocSinhMoi => {
-    if (h.ma) return { ma_hs: h.ma, ho_ten: h.ho_ten };
-    let ma: string;
-    do ma = String(++so).padStart(rong, '0');
-    while (daCo.has(ma));
-    daCo.add(ma);
-    return { ma_hs: ma, ho_ten: h.ho_ten };
-  });
-  return { hocSinh, loi };
+  return { hocSinh: ten.map((ho_ten, i) => ({ ma_hs: sbd(tienTo, i + 1), ho_ten })), loi };
+}
+
+/** SBD sửa tay: như ô nhập của học sinh (chữ không dấu và số, in hoa, tối đa 30). */
+export const chuanSbd = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 30);
+
+/** Áp các SBD sửa tay (theo vị trí trong danh sách) lên SBD tự đánh. */
+export function apSbd(ds: HocSinhMoi[], sua: Record<number, string>): HocSinhMoi[] {
+  return ds.map((h, i) => (i in sua ? { ...h, ma_hs: sua[i] } : h));
+}
+
+/** Vị trí các em có SBD trống hoặc trùng với em khác trong lớp. */
+export function viTriSbdLoi(ds: HocSinhMoi[]): Set<number> {
+  const dem = new Map<string, number>();
+  for (const h of ds) dem.set(h.ma_hs, (dem.get(h.ma_hs) ?? 0) + 1);
+  return new Set(ds.flatMap((h, i) => (!h.ma_hs || (dem.get(h.ma_hs) ?? 0) > 1 ? [i] : [])));
+}
+
+/** Tiền tố chung của cả lớp; lớp cũ (SBD 01, 02… hoặc SBD tự dán) thì không có. */
+export function tienToCua(dsMa: string[]): string | undefined {
+  const tt = new Set(dsMa.map((m) => LA_SBD.exec(m)?.[1]));
+  const [mot] = tt;
+  return tt.size === 1 && mot ? mot : undefined;
+}
+
+/** Đổi tiền tố, giữ số thứ tự. Lớp cũ chưa đúng dạng (hoặc trùng số) thì đánh lại 001, 002… theo SBD cũ. */
+export function doiTienTo<T extends { id: string; maHs: string }>(ds: T[], tienTo: string): { id: string; maHs: string }[] {
+  const so = ds.map((h) => LA_SBD.exec(h.maHs)?.[2]);
+  if (so.every(Boolean) && new Set(so).size === so.length) return ds.map((h, i) => ({ id: h.id, maHs: tienTo + so[i] }));
+  const theoMa = [...ds].sort((a, b) => a.maHs.localeCompare(b.maHs, 'vi', { numeric: true }));
+  return theoMa.map((h, i) => ({ id: h.id, maHs: sbd(tienTo, i + 1) }));
 }
 
 /** n mã cá nhân 4 số khác nhau trong lớp, không có mã dễ đoán (0000, 1234, 4 số giống nhau). */

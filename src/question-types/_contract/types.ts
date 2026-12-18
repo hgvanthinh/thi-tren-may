@@ -13,6 +13,11 @@ export interface DangCauShared<Pub, Ans> {
   version: number;
   publicSchema: ZodType<Pub>;
   answerSchema: ZodType<Ans>;
+  /**
+   * Câu làm ngoài phần mềm thi (tự luận trên giấy, thực hành trên máy tính): không có ô trả lời, không vào bản đáp án,
+   * không tính vào điểm máy chấm. Bộ kiểm tra chung không đòi "trả lời đúng được trọn điểm" với dạng này.
+   */
+  ngoaiMay?: true;
   /** Xáo theo hạt giống, trả bản mới; không đổi tập chỉ số gốc. */
   shuffle(pub: Pub, seed: number): Pub;
 }
@@ -103,6 +108,10 @@ export interface KhoiCauWord {
   pa: { nhan: string; chu: string; danhDau: boolean }[];
   /** Đáp án ghi ở bảng/dòng đáp án cuối đề (chữ thô sau "Câu 3:"), undefined nếu không thấy. */
   dapAn?: string;
+  /** Điểm ghi ngay sau số câu ("Câu 2 (1 điểm):"). */
+  diem?: number;
+  /** Câu nằm dưới tiêu đề phần "Tự luận" (giay) hoặc "Thực hành" (may_tinh): học sinh làm ngoài phần mềm thi. */
+  ngoaiMay?: 'giay' | 'may_tinh';
 }
 
 /** Phần import của một dạng câu (ARCHITECTURE 5.1). Chạy ở trang giáo viên nên không nhập server.ts. */
@@ -120,6 +129,7 @@ export interface DangCauNhap {
    * Câu nguồn viết thành chữ cho giáo viên xem đề như văn bản: các dòng phương án/ý, mỗi dòng có thể kèm đáp án
    * để hiện ngay cuối dòng (vd. "Đúng"/"Sai"); `dapAn` là đáp án gọn của cả câu để gom ở cuối đề.
    * `cot`: cách xếp các dòng thành cột (grid-template-columns); không có thì mỗi dòng một hàng.
+   * `ghiChu`: lời dặn cần hiện nổi bật (vd. "Làm trên giấy kiểm tra").
    */
-  vanBan(src: unknown): { dong: { chu: string; dapAn?: string }[]; dapAn: string; cot?: string };
+  vanBan(src: unknown): { dong: { chu: string; dapAn?: string }[]; dapAn: string; cot?: string; ghiChu?: string };
 }

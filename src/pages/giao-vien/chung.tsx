@@ -51,6 +51,8 @@ export function HopXacNhan(p: {
   dangLam?: boolean;
   nguyHiem?: boolean;
   onHuy(): void;
+  /** Khoá nút đồng ý (ví dụ còn điều kiện chặn đang hiện trong hộp). */
+  khoaDongY?: boolean;
   onDongY(): void;
   children?: ReactNode;
 }) {
@@ -64,7 +66,7 @@ export function HopXacNhan(p: {
           variant="contained"
           color={p.nguyHiem ? 'error' : 'primary'}
           onClick={p.onDongY}
-          disabled={p.dangLam}
+          disabled={p.dangLam || p.khoaDongY}
           sx={p.nguyHiem ? undefined : { background: NEN_DAU }}
         >
           {p.dangLam ? 'Đang làm…' : p.nutDongY}
@@ -120,6 +122,8 @@ export function The(p: {
   ten: string;
   bieuTuong: string;
   nhan?: string;
+  /** Chip đỏ nổi bật ở góc trên phải (ví dụ lớp đang có ca thi mở); có href thì bấm được. */
+  chipNoiBat?: { chu: string; href?: string };
   nenAnh: string;
   moTa?: ReactNode;
   nutChinh: { chu: string; icon?: ReactNode; mau?: string; onClick(): void };
@@ -139,6 +143,14 @@ export function The(p: {
       }}
     >
       <Box sx={{ height: 140, background: p.nenAnh, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px solid #e9ecef' }}>
+        {p.chipNoiBat && (
+          <Chip
+            size="small"
+            label={`● ${p.chipNoiBat.chu}`}
+            {...(p.chipNoiBat.href ? { component: 'a', href: p.chipNoiBat.href, clickable: true } : {})}
+            sx={{ position: 'absolute', top: 8, right: 8, bgcolor: '#d32f2f', color: '#fff', fontWeight: 700, boxShadow: '0 2px 6px rgba(211,47,47,0.45)', '&:hover': { bgcolor: '#b71c1c' } }}
+          />
+        )}
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
           <Box sx={{ fontSize: '2.8rem', lineHeight: 1 }} aria-hidden>{p.bieuTuong}</Box>
           {p.nhan && <Chip size="small" label={p.nhan} sx={{ bgcolor: 'rgba(255,255,255,0.85)', color: '#1565c0', fontWeight: 700 }} />}

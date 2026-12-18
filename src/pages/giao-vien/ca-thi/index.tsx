@@ -25,7 +25,7 @@ import DesktopWindowsOutlined from '@mui/icons-material/DesktopWindowsOutlined';
 import StopCircleOutlined from '@mui/icons-material/StopCircleOutlined';
 import { AN_HAN_NOP_PHUT } from '../../../core/constants/hangSo';
 import { cauLoi } from '../../../core/utils/loi';
-import { choPhepHienDiem, deCoNghe } from '../../../core/utils/tinhChatDe';
+import { DANG_NGOAI_MAY, choPhepHienDiem, deCoNghe } from '../../../core/utils/tinhChatDe';
 import { dsDe, type DeCuaToi } from '../../../features/kho-de';
 import type { Lop } from '../../../features/lop-hoc';
 import { dsCa, ketThucCa, moCa, type CaThi } from '../../../features/ca-thi';
@@ -73,6 +73,8 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
   const deChon = de?.find((d) => d.id === deId);
   const coNghe = !deChon || deCoNghe(deChon.noiDung.nhom);
   const hienDiemDuoc = !deChon || choPhepHienDiem(deChon.noiDung.nhom.flatMap((n) => n.cau.map((c) => c.type)));
+  const ngoaiMay = (deChon?.noiDung.nhom ?? []).flatMap((n) => n.cau).filter((c) => DANG_NGOAI_MAY.includes(c.type));
+  const khongCauMay = !!deChon && deChon.noiDung.nhom.every((n) => n.cau.every((c) => DANG_NGOAI_MAY.includes(c.type)));
 
   const batDau = async () => {
     setDangMo(true);
@@ -82,7 +84,7 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
       localStorage.setItem(NHO_DE, deId);
       localStorage.setItem(NHO_CAI_DAT, JSON.stringify(cd));
       baoNhanh(`Đã mở ca · mã phòng ${r.maPhong}`);
-      location.hash = '#theo-doi/' + r.caId;
+      window.location.assign('#theo-doi/' + r.caId);
     } catch (e) {
       setLoiMo(cauLoi(e, LOI_GV));
       setDangMo(false);
@@ -171,6 +173,14 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
             </Typography>
           )}
         </Box>
+        {khongCauMay ? (
+          <Alert severity="error" sx={{ mt: 2 }}>Đề này chỉ có câu tự luận/thực hành, không có câu nào làm trên máy. Chọn đề khác.</Alert>
+        ) : ngoaiMay.length > 0 && (
+          <Alert severity="warning" sx={{ mt: 2 }}>
+            Đề có {ngoaiMay.length} câu tự luận/thực hành ({String(ngoaiMay.reduce((t, c) => t + c.diem, 0)).replace('.', ',')} điểm). Học sinh thấy các câu này ở cuối bài, kèm ghi chú
+            làm trên giấy hoặc trên máy tính. Máy chỉ chấm phần làm trên máy; phần này thầy cô chấm tay rồi cộng.
+          </Alert>
+        )}
         <Alert severity="info" sx={{ mt: 2 }}>
           Bấm <b>Bắt đầu thi</b>: đề được đóng băng (sửa đề gốc sau đó không đổi đề của ca này), giờ làm bài tính từ lúc bấm ({cd.phut} phút).
           Màn theo dõi sẽ hiện mã phòng để học sinh vào thi.
@@ -182,7 +192,7 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
         <Button
           variant="contained"
           size="large"
-          disabled={!deId || !phutHopLe || dangMo}
+          disabled={!deId || !phutHopLe || dangMo || khongCauMay}
           onClick={batDau}
           sx={{ background: NEN_DAU, fontWeight: 700, px: 3 }}
         >

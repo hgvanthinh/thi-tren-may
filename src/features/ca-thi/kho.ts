@@ -5,6 +5,7 @@ import { db, doiLoi, goiHam } from '../../core/services/firebase';
 import { BST, type BaiLamDoc, type CaThiDoc } from '../../core/types/firestore';
 import { HAM, type ChamCaVao, type KetThucCaVao, type MoCaRa, type MoCaVao, type MoKhoaVao, type ThemDapAnVao } from '../../core/types/api';
 import type { LoiApp } from '../../core/utils/loi';
+import { caDangMo } from './trangThai';
 
 export type CaThi = CaThiDoc & { id: string };
 export type BaiLam = BaiLamDoc & { id: string };
@@ -13,6 +14,16 @@ export async function dsCa(uid: string): Promise<CaThi[]> {
   try {
     const s = await getDocs(query(collection(db, BST.caThi), where('gvId', '==', uid), orderBy('taoLuc', 'desc'), limit(30)));
     return s.docs.map((d) => ({ id: d.id, ...(d.data() as CaThiDoc) }));
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
+/** Ca đang mở của giáo viên (để gắn chip trên thẻ lớp). Hai điều kiện bằng nhau: không cần chỉ mục ghép. */
+export async function dsCaDangMo(uid: string): Promise<CaThi[]> {
+  try {
+    const s = await getDocs(query(collection(db, BST.caThi), where('gvId', '==', uid), where('trangThai', '==', 'mo')));
+    return s.docs.map((d) => ({ id: d.id, ...(d.data() as CaThiDoc) })).filter((c) => caDangMo(c));
   } catch (e) {
     throw doiLoi(e);
   }

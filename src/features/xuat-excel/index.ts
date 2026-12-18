@@ -2,7 +2,7 @@
 import type { BaiLamDoc, CaThiDoc } from '../../core/types/firestore';
 import { dsBaiLam, dsCaCuaLop } from '../ca-thi';
 import { dsHocSinh } from '../lop-hoc';
-import { bangDiem, RONG_COT, tenTepCa, tenTepHopLe } from './bangDiem';
+import { bangDiem, bangSbd, RONG_COT, RONG_COT_SBD, tenTepCa, tenTepHopLe } from './bangDiem';
 import { taoXlsx, taoZip } from './xlsx';
 
 type HsXuat = { id: string; maHs: string; hoTen: string };
@@ -19,7 +19,7 @@ function taiVe(ten: string, duLieu: Uint8Array, kieu: string) {
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const tepCa = (ca: CaThiDoc, hs: HsXuat[], bai: (BaiLamDoc & { id: string })[]) => ({
   ten: tenTepCa(ca),
-  duLieu: taoXlsx('Bảng điểm', bangDiem(hs, bai), RONG_COT),
+  duLieu: taoXlsx('Bảng điểm', bangDiem(hs, bai, ca.diemNgoaiMay ?? 0), RONG_COT),
 });
 
 /** Tải bảng điểm một ca (dữ liệu trang Kết quả đã có sẵn). */
@@ -36,4 +36,10 @@ export async function taiBangDiemLop(gvId: string, lop: { id: string; ten: strin
   for (const ca of dsCa) tep.push(tepCa(ca, hs, await dsBaiLam(gvId, ca.id)));
   taiVe(tenTepHopLe(`Bảng điểm ${lop.ten} ${lop.namHoc}`) + '.zip', taoZip(tep), 'application/zip');
   return dsCa.length;
+}
+
+/** Tải .xlsx danh sách số báo danh của lớp (dữ liệu hộp "Số báo danh" đã có sẵn). */
+export function taiDanhSachSbd(lop: { ten: string; namHoc: string }, hs: { maHs: string; hoTen: string }[]) {
+  const tieuDe = ['DANH SÁCH HỌC SINH THAM GIA THI', `Lớp ${lop.ten} - Năm học ${lop.namHoc}`];
+  taiVe(tenTepHopLe(`Số báo danh ${lop.ten} ${lop.namHoc}`) + '.xlsx', taoXlsx('Số báo danh', bangSbd(hs), RONG_COT_SBD, { tieuDe, khung: true }), XLSX);
 }

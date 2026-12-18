@@ -8,6 +8,7 @@ import { layDangCauClient } from '../../../question-types/registry.client';
 import { xaoTheoHat } from '../../../question-types/_contract/xao';
 import { LoiApp, cauLoi } from '../../../core/utils/loi';
 import { BieuTuong } from '../BieuTuong';
+import { PhanNgoaiMay, type CauNgoaiMay } from '../NgoaiMay';
 import { HopXacNhan, baoNhanh } from '../giao-dien';
 import { useChongGianLan } from '../../../features/bao-mat';
 import {
@@ -25,7 +26,7 @@ interface CauHienThi {
 /** Thứ tự câu trong nhóm và phương án trong câu xáo theo hạt giống riêng của học sinh. */
 function xepDe(de: DeHocSinh, hat: number): CauHienThi[] {
   return de.nhom.flatMap((n, i) =>
-    xaoTheoHat(n.cau, hat + i).map((cau) => {
+    xaoTheoHat(n.cau.filter((c) => !layDangCauClient(c.type)?.ngoaiMay), hat + i).map((cau) => {
       const dang = layDangCauClient(cau.type);
       const hatCau = [...cau.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, hat);
       return { cau, pub: dang ? dang.shuffle(cau.pub, hatCau) : cau.pub, nguLieu: n.ngu_lieu, nhom: i };
@@ -41,7 +42,12 @@ const gio = (ms: number) => {
 
 type Man = 'tai' | 'san_sang' | 'lam' | 'dang_nop' | 'cho_gui' | 'loi_phien';
 
-export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b: BienNhan): void; onVaoLai(): void }) {
+/** Câu tự luận / thực hành (làm ngoài phần mềm): giữ thứ tự đề, đánh số tiếp sau các câu làm trên máy. */
+function cauNgoaiMay(de: DeHocSinh, soCauMay: number): CauNgoaiMay[] {
+  return de.nhom.flatMap((n) => n.cau.filter((c) => layDangCauClient(c.type)?.ngoaiMay)).map((cau, i) => ({ stt: soCauMay + i + 1, cau }));
+}
+
+export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b: BienNhan, ngoaiMay: CauNgoaiMay[]): void; onVaoLai(): void }) {
   const [de, setDe] = useState<DeHocSinh>();
   const [s, setS] = useState<BaiTrenMay>();
   const sRef = useRef<BaiTrenMay>(undefined);
@@ -114,6 +120,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
   }, [phien, duocMo]);
 
   const cauList = useMemo(() => (de ? xepDe(de, phien.hatGiong) : []), [de, phien.hatGiong]);
+  const ngoaiMay = useMemo(() => (de ? cauNgoaiMay(de, cauList.length) : []), [de, cauList.length]);
 
   const nop = useCallback(async () => {
     if (dangNop.current || !sRef.current) return;
@@ -122,7 +129,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
     setMan('dang_nop');
     for (let lan = 0; ; lan++) {
       try {
-        onXong(await guiNop(phien.ve, taoGoi(sRef.current!)));
+        onXong(await guiNop(phien.ve, taoGoi(sRef.current!)), ngoaiMay);
         return;
       } catch (e) {
         if (e instanceof LoiApp && [...LOI_PHIEN, 'QUA_HAN', 'CA_DONG'].includes(e.ma)) {
@@ -134,7 +141,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
         await new Promise((r) => setTimeout(r, khoangCho(lan + 1) * 1000));
       }
     }
-  }, [capNhat, onXong, phien.ve]);
+  }, [capNhat, onXong, phien.ve, ngoaiMay]);
 
   // Vào lại khi đã bấm nộp trên máy mà chưa gửi được: gửi tiếp.
   useEffect(() => {
@@ -244,7 +251,13 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
     return (
       <div className="card narrow">
         <h1>Chào {phien.hoTen}</h1>
-        <p>Đề có {cauList.length} câu. Bài được lưu trên máy liên tục; rớt mạng em cứ làm tiếp.</p>
+        <p>Đề có {cauList.length} câu làm trên máy. Bài được lưu trên máy liên tục; rớt mạng em cứ làm tiếp.</p>
+        {ngoaiMay.length > 0 && (
+          <p className="nm-bao" style={{ margin: '8px 0' }}>
+            <b>Có thêm {ngoaiMay.length} câu tự luận / thực hành</b>
+            <span>Các câu này không làm trên phần mềm thi (làm trên giấy kiểm tra hoặc trên máy tính). Xem ở cuối bài.</span>
+          </p>
+        )}
         <p className="sub">Không đổi tab, không thoát toàn màn hình: thầy cô thấy số lần em rời màn hình{phien.caiDat.khoaSau ? `, rời ${phien.caiDat.khoaSau} lần thì bài bị khoá` : ''}.</p>
         <button type="button" className="btn p" style={{ width: '100%', marginTop: 12 }} onClick={() => {
           document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -255,7 +268,9 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
       </div>
     );
 
-  const ht = cauList[chiSo];
+  // chiSo = cauList.length: trang các câu tự luận / thực hành ở cuối bài.
+  const trangNgoaiMay = chiSo >= cauList.length && ngoaiMay.length > 0;
+  const ht = cauList[Math.min(chiSo, cauList.length - 1)];
   const dang = layDangCauClient(ht.cau.type);
   const tl = (id: string) => s.bai[id]?.a;
   const xong = (c: CauHienThi) => !!layDangCauClient(c.cau.type)?.isAnswered(tl(c.cau.id));
@@ -277,6 +292,15 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
       </div>
       <div className="exam">
         <div className="card">
+          {trangNgoaiMay ? (
+            <>
+              <PhanNgoaiMay ds={ngoaiMay} />
+              <div className="row" style={{ marginTop: 16, justifyContent: 'space-between' }}>
+                <button type="button" className="btn" onClick={() => setChiSo(cauList.length - 1)}>Câu trước</button>
+                <button type="button" className="btn p" onClick={() => setHoiNop(true)}>Nộp bài trên máy</button>
+              </div>
+            </>
+          ) : (<>
           {khoa && (
             <div className="offnote"><BieuTuong ten="lock" />Bài đang tạm khoá vì rời màn hình nhiều lần. Gọi thầy cô mở khoá; bài vẫn giữ nguyên.</div>
           )}
@@ -301,8 +325,11 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
           )}
           <div className="row" style={{ marginTop: 16, justifyContent: 'space-between' }}>
             <button type="button" className="btn" disabled={chiSo === 0} onClick={() => setChiSo(chiSo - 1)}>Câu trước</button>
-            <button type="button" className="btn" disabled={chiSo === cauList.length - 1} onClick={() => setChiSo(chiSo + 1)}>Câu sau</button>
+            <button type="button" className="btn" disabled={chiSo === cauList.length - 1 && !ngoaiMay.length} onClick={() => setChiSo(chiSo + 1)}>
+              {chiSo === cauList.length - 1 && ngoaiMay.length ? 'Phần tự luận / thực hành' : 'Câu sau'}
+            </button>
           </div>
+          </>)}
         </div>
         <div className="card">
           <h3>Danh sách câu</h3>
@@ -313,6 +340,11 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
                 {i + 1}
               </button>
             ))}
+            {ngoaiMay.length > 0 && (
+              <button type="button" className={'nm' + (trangNgoaiMay ? ' c' : '')} onClick={() => setChiSo(cauList.length)}>
+                Câu {ngoaiMay[0].stt}{ngoaiMay.length > 1 ? `–${ngoaiMay.at(-1)!.stt}` : ''}: tự luận / thực hành
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -327,6 +359,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
             {chuaLam.length > 0 && <p className="err">Còn {chuaLam.length} câu chưa làm: {chuaLam.join(', ')}.</p>}
             {lamDo.length > 0 && <p className="err">Câu đúng/sai mới làm dở: {lamDo.join(', ')}.</p>}
             {s.danhDau.length > 0 && <p>Em đánh dấu xem lại {s.danhDau.length} câu.</p>}
+            {ngoaiMay.length > 0 && <p><b>Phần tự luận / thực hành ({ngoaiMay.length} câu) không nộp ở đây.</b> Nộp xong, màn hình sẽ hiện lại các câu đó để em làm tiếp.</p>}
             <p>Nộp rồi thì không sửa được nữa.</p>
           </HopXacNhan>
         );

@@ -146,6 +146,12 @@ question-types/
 
 **Thêm dạng câu mới** chỉ là thêm một thư mục và một dòng vào hai sổ đăng ký. Các module lõi không phải sửa.
 
+**Câu làm ngoài phần mềm thi** (dạng `tu-luan`, cờ `ngoaiMay: true` trong shared; danh sách `DANG_NGOAI_MAY` ở `core/utils/tinhChatDe.ts`):
+câu tự luận / thực hành, `noi_lam` là `giay` (giấy kiểm tra) hoặc `may_tinh` (máy tính, phần mềm khác). Khi đóng băng đề, câu này chỉ vào bản học sinh,
+không vào bản đáp án, `ds_cau` hay `diem_toi_da`; điểm của nó cộng vào `diem_ngoai_may` (ghi vào ca thành `diemNgoaiMay`). Học sinh thấy các câu này
+ở cuối bài và trên biên nhận sau khi nộp, kèm ghi chú nổi bật. Máy chỉ chấm phần trên máy; khi `diemNgoaiMay > 0`, trang Kết quả và Excel không quy
+thang 10 mà để cột cho giáo viên ghi điểm phần ngoài máy. Đề phải còn ít nhất một câu làm trên máy (`DE_LOI:khong_cau_may`).
+
 ### 5.2 Ngữ liệu nghe và đọc tách khỏi dạng câu
 
 "Nghe" không phải dạng câu. Câu nghe vẫn là trắc nghiệm hoặc đúng/sai, chỉ gắn thêm file nghe. Vì vậy em tách riêng phần ngữ liệu:
@@ -246,12 +252,12 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 
 ### 7.2 Vào phòng
 
-1. Học sinh mở link ca thi `/hs/#<mã phòng>` (hoặc `/hs/` rồi nhập mã phòng 6 số) và nhập **số báo danh** (SBD). Máy chủ trả đúng **một họ tên** của SBD đó để học sinh xác nhận; không còn danh sách tên cả lớp. SBD là trường `maHs`, chỉ cần duy nhất trong lớp (link/mã phòng đã xác định lớp), nên hàng trăm trường dùng chung không đụng nhau.
-2. Học sinh bấm "Đúng là em" và nhập **PIN ca** (6 số, chung cả lớp, sinh khi mở ca, hiện ở màn theo dõi của giáo viên). Hàm `vaoPhong` chạy một giao dịch trên `baiLam/{caId}_{hsId}`:
+1. Học sinh mở link ca thi `/hs/#<mã phòng>` (hoặc `/hs/` rồi nhập mã phòng 6 số). Có mã phòng là trang hiện ngay **lớp, bài thi, giờ bắt đầu ca** (`vaoPhong` bước `phong`, đọc `tenLop`/`tenDe` lưu trong ca lúc mở; mã phòng sai báo ngay). Học sinh nhập **số báo danh** (SBD). Máy chủ trả đúng **một họ tên** của SBD đó để học sinh xác nhận; không còn danh sách tên cả lớp. SBD là trường `maHs`, dạng tiền tố 2–4 chữ/số + 3 chữ số (mặc định `HS001`, giáo viên đổi tiền tố ở hộp Tạo/Sửa lớp; lớp cũ có thể là `01`, `02`…), chỉ cần duy nhất trong lớp (link/mã phòng đã xác định lớp), nên hàng trăm trường dùng chung không đụng nhau.
+2. Học sinh bấm "Đúng là em, vào thi". Không có mã chung của ca (thầy Thịnh quyết 18/12/2026 bỏ PIN ca / mật khẩu phòng cho gọn; trường `pinCa` của ca cũ để nguyên, không dùng). Hàm `vaoPhong` chạy một giao dịch trên `baiLam/{caId}_{hsId}`:
    - tên đã có máy khác giữ → báo "đang thi ở máy khác", giáo viên mở khoá;
-   - sai PIN → tăng số lần sai của SBD đó (vẫn ghi dù báo lỗi), 5 lần thì khoá;
+   - bài đang khoá (rời màn hình quá số lần) → báo khoá, giáo viên mở;
    - thành công → trả vé HMAC (bài, hạn vé, máy, đời vé), hạn nộp, giờ máy chủ.
-   - PIN chung yếu hơn mã riêng từng em: biết SBD của bạn và PIN ca là vào được tên bạn. Lớp rào còn lại: khoá theo máy, cờ "đang thi ở máy khác", sự kiện đổi máy trên màn theo dõi. Trường `maCaNhan` còn trong dữ liệu nhưng không dùng nữa.
+   - Rủi ro đã chấp nhận: SBD dễ đoán, nên ai có link ca thi (kể cả ngoài phòng) là vào được tên một bạn chưa vào. Lớp rào: máy đầu tiên vào giữ tên, bạn thật sẽ thấy "đang thi ở máy khác" và gọi giáo viên; sơ đồ phòng máy và sự kiện đổi máy trên màn theo dõi. Trường `maCaNhan`, `saiMa` còn trong dữ liệu nhưng không dùng nữa.
 3. Cùng phản hồi đó trả bản học sinh của đề nếu máy chưa có đúng bản (so mã băm); máy giữ đề trong IndexedDB. File nghe được tải trước ở bước "kiểm tra tai nghe".
 4. Từ đây đến lúc nộp, máy học sinh **không cần máy chủ để làm bài**.
 
@@ -419,7 +425,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 | Luật | Cách giữ | Công cụ kiểm tự động |
 |---|---|---|
 | Một tính năng một thư mục, `index.ts` là cửa | Module khác chỉ nhập qua `index.ts` | dependency-cruiser |
-| Không lặp lại chính mình (DRY) | Khuôn dữ liệu (schema) viết một lần trong `shared.ts`, dùng cho cả kiểm phía trình duyệt lẫn máy chủ. Hằng số (thời gian lưu bài, số lần sai PIN...) ở một chỗ | jscpd báo đoạn mã trùng |
+| Không lặp lại chính mình (DRY) | Khuôn dữ liệu (schema) viết một lần trong `shared.ts`, dùng cho cả kiểm phía trình duyệt lẫn máy chủ. Hằng số (thời gian lưu bài, ân hạn nộp...) ở một chỗ | jscpd báo đoạn mã trùng |
 | Module lõi không biết dạng câu cụ thể | Đi qua sổ đăng ký (5.1) | dependency-cruiser |
 | Không để mã thừa | Xoá hàm, file, thư viện không dùng | knip |
 | Dùng chung khi có từ 2 nơi cần | Đưa vào `core/`, không tách vụn trước khi cần | soát khi duyệt mã |
