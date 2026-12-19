@@ -89,6 +89,8 @@ export interface NopBaiVao {
   ve: string;
   rev: number;
   doi: Record<string, TraLoiCau>;
+  /** Sự việc chưa kịp lưu (vd. rời màn hình ngay trước khi nộp). Máy cũ không gửi. */
+  suViec?: SuViecGui[];
 }
 export interface BienNhan {
   bienNhan: string;

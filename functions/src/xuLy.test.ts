@@ -167,6 +167,22 @@ describe('nộp bài và chấm', () => {
   });
 });
 
+describe('nộp bài: lần rời màn hình còn chờ gửi', () => {
+  const caNop = { maPhong: '123456', choXemDiem: false };
+  it('gói nộp mang lần rời chưa lưu thì vẫn được đếm, lần đã đếm không đếm lại', () => {
+    // Đã lưu đến rev 2 với 2 lần rời; rời thêm 2 lần (rev 3, 4) rồi nộp trước lần lưu kế tiếp.
+    const b = dangLam({ rev: 2, suViecRev: 2, roiManHinh: 2 });
+    const sv = [{ loai: 'roi_man_hinh', luc: 't2', rev: 2 }, { loai: 'roi_man_hinh', luc: 't3', rev: 3 }, { loai: 'roi_man_hinh', luc: 't4', rev: 4 }];
+    const x = xuLyNop(b, goi(4, {}, sv), caNop, dong.ds_cau, d, T0, () => 'X');
+    expect(x.capNhat).toMatchObject({ trangThai: 'da_nop', roiManHinh: 4, suViecRev: 4 });
+    expect(x.suKien.map((e) => e.loai)).toEqual(['roi_man_hinh', 'roi_man_hinh']);
+  });
+  it('máy cũ không gửi sự việc khi nộp: vẫn nộp được, giữ số lần rời', () => {
+    const x = xuLyNop(dangLam({ roiManHinh: 1 }), { rev: 1, doi: {} }, caNop, dong.ds_cau, d, T0, () => 'X');
+    expect(x.capNhat).toMatchObject({ trangThai: 'da_nop', roiManHinh: 1 });
+  });
+});
+
 describe('giáo viên: kết thúc ca, mở khoá', () => {
   it('kết thúc ca chốt bài đã vào bằng lần lưu gần nhất; máy gửi gói cuối trong ân hạn thì nhận và chấm lại', () => {
     const b = dangLam({ rev: 4, baiLam: { q1: tn(1) } });

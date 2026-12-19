@@ -1,5 +1,5 @@
 // Trang Lớp học, theo trang Lớp học của Chấm bài trên giấy (GVĐM): mỗi lớp một thẻ, nút chính "Bắt đầu" mở ca thi cho lớp đó.
-// Tạo lớp bằng cách dán danh sách họ tên; số báo danh tự đánh theo tiền tố (HS001, HS002…), xem và sửa tay từng em ngay khi tạo; sửa tiền tố ở hộp Sửa lớp.
+// Tạo lớp bằng cách dán danh sách họ tên; số báo danh tự đánh theo tiền tố (HS001, HS002…), xem và sửa tay từng em ngay khi tạo; hộp Sửa lớp sửa tiền tố và danh sách (sửa họ tên, thêm, xoá em).
 import { useCallback, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -23,11 +23,13 @@ import Badge from '@mui/icons-material/BadgeOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
+import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
+import Undo from '@mui/icons-material/Undo';
 import { cauLoi } from '../../../core/utils/loi';
 import { caDangMo, dsCaCuaLop, dsCaDangMo, type CaThi } from '../../../features/ca-thi';
 import { taiBangDiemLop, taiDanhSachSbd } from '../../../features/xuat-excel';
 import {
-  apSbd, chuanSbd, chuanTienTo, docDanhSach, doiTienTo, dsHocSinh, dsLop, laTienTo, sbd, suaLop, taoLop, tienToCua, viTriSbdLoi, xoaLop,
+  apSbd, chuanSbd, chuanTienTo, docDanhSach, dsHocSinh, dsLop, laTienTo, sbd, soThaoTacSua, suaDanhSach, suaLop, taoLop, tienToCua, viTriSbdLoi, xoaLop,
   LOP_TOI_DA, TIEN_TO_MAC_DINH, type HocSinh, type HocSinhMoi, type KetQuaDoc, type Lop,
 } from '../../../features/lop-hoc';
 import { DauTrang, HopXacNhan, LOI_GV, LUOI_THE, The, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
@@ -388,7 +390,25 @@ function OTienTo({ tienTo, onDoi, sbdCu }: { tienTo: string; onDoi(t: string): v
   );
 }
 
-/** Sửa tên lớp, năm học, tiền tố số báo danh. Đổi tiền tố thì đổi SBD cả lớp (giữ số thứ tự), nên chặn khi lớp đang có ca mở. */
+/** Ô sửa chữ trong bảng danh sách (SBD khi tạo lớp, họ tên khi sửa lớp): nền nhạt, viền khi rê chuột, đỏ khi lỗi. */
+const oSua = (loi: boolean) => ({
+  width: '100%',
+  px: 1,
+  borderRadius: 5,
+  border: 1,
+  borderColor: loi ? 'error.main' : 'transparent',
+  bgcolor: loi ? 'rgba(211, 47, 47, 0.08)' : 'rgba(102, 126, 234, 0.08)',
+  cursor: 'text',
+  '&:hover': { borderColor: loi ? 'error.main' : MAU.chinh },
+  '&.Mui-focused': { borderColor: loi ? 'error.main' : MAU.chinh, bgcolor: 'background.paper', boxShadow: '0 0 0 3px rgba(102, 126, 234, 0.2)' },
+  '&.Mui-disabled': { bgcolor: 'transparent', border: 0 },
+});
+
+/**
+ * Sửa tên lớp, năm học, tiền tố số báo danh và danh sách học sinh (sửa họ tên, xoá em, thêm em mới với SBD nối tiếp).
+ * Lớp đang có ca mở thì chặn đổi SBD và sửa danh sách (chỉ sửa được tên lớp, năm học).
+ * Em bị xoá mà đã có bài ở ca cũ: bài vẫn giữ, bảng điểm ca cũ vẫn có dòng của em (xem tomTat).
+ */
 function HopSuaLop({ gvId, lop, onDong, onXong }: { gvId: string; lop: Lop; onDong(): void; onXong(): void }) {
   const [hs, setHs] = useState<HocSinh[]>();
   const [caMo, setCaMo] = useState(false);
@@ -397,6 +417,9 @@ function HopSuaLop({ gvId, lop, onDong, onXong }: { gvId: string; lop: Lop; onDo
   const [namHoc, setNamHoc] = useState(lop.namHoc);
   const [tienTo, setTienTo] = useState('');
   const [cu, setCu] = useState('');
+  const [tenMoi, setTenMoi] = useState<Record<string, string>>({});
+  const [xoa, setXoa] = useState<Set<string>>(new Set());
+  const [them, setThem] = useState<{ k: number; ten: string }[]>([]);
   const [xacNhan, setXacNhan] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
 
@@ -411,31 +434,131 @@ function HopSuaLop({ gvId, lop, onDong, onXong }: { gvId: string; lop: Lop; onDo
   }, [gvId, lop.id]);
 
   const doiSbd = tienTo !== cu;
-  const moi = hs && doiSbd ? doiTienTo(hs, tienTo) : [];
-  const viDu = hs?.length && moi.length ? `${hs.find((h) => h.id === moi[0].id)?.maHs} → ${moi[0].maHs}` : '';
+  const kq = suaDanhSach(hs ?? [], { tenMoi, xoa, them: them.map((t) => t.ten), tienTo: laTienTo(tienTo) ? tienTo : undefined, doiSbd });
+  const maMoi = new Map(kq.capNhat.flatMap((x) => (x.maHs ? [[x.id, x.maHs] as const] : [])));
+  const viDu = kq.capNhat.find((x) => x.maHs);
+  const soSuaTen = kq.capNhat.filter((x) => x.hoTen !== undefined).length;
+  const suaDs = soSuaTen + kq.xoa.length + kq.them.length > 0;
   const namHocDung = /^\d{4}-\d{4}$/.test(namHoc);
   /** Lớp cũ chưa có tiền tố: SBD hiện tại, xếp theo số, để ghi rõ trong ô tiền tố. */
   const sbdCu = !cu && hs ? hs.map((h) => h.maHs).sort((a, b) => a.localeCompare(b, 'vi', { numeric: true })) : undefined;
-  const duocLuu = !!hs && !!ten.trim() && namHocDung && (!doiSbd || (laTienTo(tienTo) && !caMo));
+  const quaNhieu = kq.soHs > LOP_TOI_DA || soThaoTacSua(kq) > 500;
+  const duocLuu = !!hs && !!ten.trim() && namHocDung && (!doiSbd || laTienTo(tienTo)) && !(caMo && (doiSbd || suaDs))
+    && kq.tenLoi.size === 0 && kq.soHs > 0 && !quaNhieu;
+  const khoaDs = caMo;
+
+  const themDong = () => setThem((t) => [...t, { k: Date.now() + Math.random(), ten: '' }]);
+  const doiXoa = (id: string) => setXoa((s) => {
+    const x = new Set(s);
+    if (!x.delete(id)) x.add(id);
+    return x;
+  });
+
+  const NEN_NHAT = 'rgba(102, 126, 234, 0.07)';
+  const o = { borderBottom: '1px solid', borderColor: 'divider' };
 
   return (
-    <Dialog open onClose={onDong} maxWidth="sm" fullWidth>
+    <Dialog
+      open
+      onClose={onDong}
+      maxWidth="md"
+      fullWidth
+      slotProps={{ paper: { sx: { height: 'calc(100% - 32px)', maxHeight: 'calc(100% - 32px)', m: 2 } } }}
+    >
       <DialogTitle sx={{ fontWeight: 700, color: MAU.chinh }}>Sửa lớp {lop.ten}</DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column' }}>
         <TrangThaiTai dangTai={!hs && !loi} loi={loi}>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <Stack direction="row" spacing={2}>
+          <Stack spacing={2} sx={{ pt: 1, flex: 1, minHeight: 0 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: 'flex-start' }}>
               <TextField label="Tên lớp" value={ten} onChange={(e) => setTen(e.target.value)} slotProps={{ htmlInput: { maxLength: 50 } }} />
               <TextField label="Năm học" value={namHoc} onChange={(e) => setNamHoc(e.target.value)} placeholder="2026-2027" error={!namHocDung} />
+              <OTienTo tienTo={tienTo} onDoi={setTienTo} sbdCu={sbdCu} />
             </Stack>
-            <OTienTo tienTo={tienTo} onDoi={setTienTo} sbdCu={sbdCu} />
-            {doiSbd && laTienTo(tienTo) && (caMo ? (
-              <Alert severity="error">Lớp đang có ca thi mở. Kết thúc ca ở trang Theo dõi rồi mới đổi số báo danh.</Alert>
-            ) : (
+            {caMo && (
+              <Alert severity="error">Lớp đang có ca thi mở: chưa sửa được danh sách và số báo danh. Kết thúc ca ở trang Theo dõi rồi sửa.</Alert>
+            )}
+            {!caMo && doiSbd && laTienTo(tienTo) && viDu && (
               <Alert severity="info">
-                Số báo danh của cả {hs?.length} em sẽ đổi (ví dụ {viDu}){cu ? ', giữ số thứ tự' : ', đánh lại từ 001'}. In lại danh sách ở nút "Số báo danh" để phát cho học sinh.
+                Số báo danh của cả lớp sẽ đổi (ví dụ {hs?.find((h) => h.id === viDu.id)?.maHs} → {viDu.maHs}){cu ? ', giữ số thứ tự' : ', đánh lại từ 001'}. In lại danh sách ở nút "Số báo danh" để phát cho học sinh.
               </Alert>
-            ))}
+            )}
+            {quaNhieu && <Alert severity="warning">Một lớp tối đa {LOP_TOI_DA} học sinh; mỗi lần lưu tối đa 500 thay đổi. Lưu bớt rồi sửa tiếp.</Alert>}
+            {hs && kq.soHs === 0 && <Alert severity="warning">Lớp phải còn ít nhất 1 học sinh. Muốn bỏ cả lớp thì dùng nút Xoá trên thẻ lớp.</Alert>}
+            <Box sx={{ flex: 1, minHeight: 200, display: 'flex', flexDirection: 'column', border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+              <TableContainer sx={{ flex: 1 }}>
+                <Table size="small" stickyHeader>
+                  <TableHead>
+                    <TableRow sx={{ '& th': { bgcolor: '#eef0fd', color: MAU.dam, fontWeight: 700, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: 0.5, ...o } }}>
+                      <TableCell align="center" sx={{ width: 56 }}>STT</TableCell>
+                      <TableCell sx={{ width: 130 }}>Số báo danh</TableCell>
+                      <TableCell>Họ và tên</TableCell>
+                      <TableCell sx={{ width: 110 }} />
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {hs?.map((h, i) => {
+                      const biXoa = xoa.has(h.id);
+                      return (
+                        <TableRow key={h.id} sx={{ '&:nth-of-type(even)': { bgcolor: NEN_NHAT }, '& td': o, opacity: biXoa ? 0.55 : 1 }}>
+                          <TableCell align="center" sx={{ color: 'text.secondary' }}>{i + 1}</TableCell>
+                          <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700, color: MAU.dam, textDecoration: biXoa ? 'line-through' : 'none' }}>
+                            {maMoi.get(h.id) ?? h.maHs}
+                          </TableCell>
+                          <TableCell sx={{ py: 0.5 }}>
+                            {biXoa ? (
+                              <Typography sx={{ px: 1, textDecoration: 'line-through' }}>{h.hoTen}</Typography>
+                            ) : (
+                              <InputBase
+                                value={tenMoi[h.id] ?? h.hoTen}
+                                disabled={khoaDs}
+                                onChange={(e) => setTenMoi((t) => ({ ...t, [h.id]: e.target.value }))}
+                                slotProps={{ input: { 'aria-label': `Họ tên của ${h.maHs}`, maxLength: 100, title: 'Nháy để sửa họ tên' } }}
+                                sx={oSua(kq.tenLoi.has(h.id))}
+                              />
+                            )}
+                          </TableCell>
+                          <TableCell align="right" sx={{ py: 0.5 }}>
+                            {!khoaDs && (biXoa ? (
+                              <Button size="small" startIcon={<Undo />} onClick={() => doiXoa(h.id)}>Giữ lại</Button>
+                            ) : (
+                              <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={() => doiXoa(h.id)}>Xoá</Button>
+                            ))}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                    {them.map((t, i) => (
+                      <TableRow key={t.k} sx={{ bgcolor: 'rgba(46, 125, 50, 0.07)', '& td': o }}>
+                        <TableCell align="center" sx={{ color: '#2e7d32', fontWeight: 700, fontSize: '0.75rem' }}>Mới</TableCell>
+                        <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700, color: '#2e7d32' }}>{kq.them[i]?.ma_hs}</TableCell>
+                        <TableCell sx={{ py: 0.5 }}>
+                          <InputBase
+                            autoFocus
+                            value={t.ten}
+                            placeholder="Gõ họ tên học sinh mới"
+                            onChange={(e) => setThem((ds) => ds.map((x) => (x.k === t.k ? { ...x, ten: e.target.value } : x)))}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') themDong();
+                            }}
+                            slotProps={{ input: { 'aria-label': 'Họ tên học sinh mới', maxLength: 100 } }}
+                            sx={oSua(kq.tenLoi.has(`moi-${i}`))}
+                          />
+                        </TableCell>
+                        <TableCell align="right" sx={{ py: 0.5 }}>
+                          <Button size="small" onClick={() => setThem((ds) => ds.filter((x) => x.k !== t.k))}>Bỏ</Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              <Stack direction="row" sx={{ alignItems: 'center', px: 2, py: 0.5, borderTop: 1, borderColor: 'divider', bgcolor: MAU.nen, minHeight: 44, gap: 1 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+                  {khoaDs ? `${hs?.length ?? 0} học sinh` : `✏️ Nháy vào họ tên để sửa · Enter ở dòng mới để thêm dòng nữa · còn ${kq.soHs} học sinh`}
+                </Typography>
+                {!khoaDs && <Button size="small" startIcon={<PersonAddAlt1Outlined />} onClick={themDong}>Thêm học sinh</Button>}
+              </Stack>
+            </Box>
           </Stack>
         </TrangThaiTai>
       </DialogContent>
@@ -452,8 +575,8 @@ function HopSuaLop({ gvId, lop, onDong, onXong }: { gvId: string; lop: Lop; onDo
           onDongY={async () => {
             setDangLuu(true);
             try {
-              await suaLop(gvId, lop.id, ten.trim(), namHoc, moi);
-              baoNhanh(doiSbd ? 'Đã lưu lớp và đổi số báo danh' : 'Đã lưu lớp');
+              await suaLop(gvId, lop.id, ten.trim(), namHoc, kq);
+              baoNhanh(suaDs || doiSbd ? 'Đã lưu lớp và danh sách học sinh' : 'Đã lưu lớp');
               onXong();
               onDong();
             } catch (e) {
@@ -463,7 +586,15 @@ function HopSuaLop({ gvId, lop, onDong, onXong }: { gvId: string; lop: Lop; onDo
             }
           }}
         >
-          {doiSbd && <Typography>Số báo danh cả lớp đổi sang dạng {sbd(tienTo, 1)}. Bảng điểm các ca cũ cũng hiện số báo danh mới.</Typography>}
+          <Stack spacing={1}>
+            {soSuaTen > 0 && <Typography>Sửa họ tên {soSuaTen} em.</Typography>}
+            {kq.them.length > 0 && <Typography>Thêm {kq.them.length} em ({kq.them.map((h) => h.ma_hs).join(', ')}).</Typography>}
+            {kq.xoa.length > 0 && (
+              <Typography>Xoá {kq.xoa.length} em khỏi lớp. Các em này không vào được ca thi sau; bài đã làm ở ca cũ vẫn giữ trong bảng điểm.</Typography>
+            )}
+            {doiSbd && <Typography>Số báo danh cả lớp đổi sang dạng {sbd(tienTo, 1)}. Bảng điểm các ca cũ cũng hiện số báo danh mới.</Typography>}
+            {(suaDs || doiSbd) && <Typography>In lại danh sách ở nút "Số báo danh" nếu cần phát lại cho học sinh.</Typography>}
+          </Stack>
         </HopXacNhan>
       )}
     </Dialog>

@@ -13,7 +13,7 @@ import { HopXacNhan, baoNhanh } from '../giao-dien';
 import { useChongGianLan } from '../../../features/bao-mat';
 import {
   docDeTrenMay, guiLuu, guiNop, luuBaiTrenMay, docBaiTrenMay, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, hopNhat, soThayDoiCho,
-  khoangCho, treTuNopMs, trangThaiMang, doLech, type BaiTrenMay, type PhienThi, type BienNhan, type TrangThaiMang,
+  khoangCho, treTuNopMs, trangThaiMang, doLech, baoRoiManHinh, manDau, type BaiTrenMay, type PhienThi, type BienNhan, type TrangThaiMang,
 } from '../../../features/lam-bai';
 
 interface CauHienThi {
@@ -64,6 +64,13 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
   const dangNop = useRef(false);
   const [duocMo, setDuocMo] = useState(false);
   const [choThe, setChoThe] = useState(false);
+  const [roi, setRoi] = useState<{ tieuDe: string; chu: string } | null>(null);
+  const [toanMan, setToanMan] = useState(() => !!document.fullscreenElement);
+  useEffect(() => {
+    const doi = () => setToanMan(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', doi);
+    return () => document.removeEventListener('fullscreenchange', doi);
+  }, []);
 
   const capNhat = useCallback((fn: (x: BaiTrenMay) => BaiTrenMay) => {
     if (!sRef.current) return;
@@ -107,7 +114,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
         sRef.current = bai;
         setS(bai);
         setDe(d);
-        setMan(bai.daNop ? 'dang_nop' : trenMay ? 'lam' : 'san_sang');
+        setMan(manDau(bai));
       } catch (e) {
         // Không đọc được đề trên máy (bị xoá dữ liệu trình duyệt): vào lại để máy chủ gửi lại đề.
         setLoi(cauLoi(e));
@@ -211,11 +218,18 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
     return () => clearTimeout(t);
   }, [man, conLai <= 0, nop]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Mở khoá thì máy chủ đếm lại số lần rời từ 0: máy học sinh cũng đếm lại cho khớp.
+  const khoaTruoc = useRef(false);
+  useEffect(() => {
+    if (khoaTruoc.current && !khoa) capNhat((x) => ({ ...x, soLanRoi: 0 }));
+    khoaTruoc.current = khoa;
+  }, [khoa, capNhat]);
+
   useChongGianLan(man === 'lam', () => {
     capNhat((x) => ghiSuViec(x, 'roi_man_hinh'));
-    const n = (sRef.current?.soLanRoi ?? 0);
-    const toiDa = phien.caiDat.khoaSau ?? 0;
-    baoNhanh(`Em vừa rời màn hình bài thi (lần ${n}${toiDa ? `/${toiDa}` : ''}). Thầy cô thấy được.`);
+    const bao = baoRoiManHinh(sRef.current?.soLanRoi ?? 0, phien.caiDat.khoaSau ?? 0);
+    setRoi(bao);
+    baoNhanh(`${bao.tieuDe}. ${bao.chu}`, 10000);
   });
 
   if (choThe)
@@ -261,6 +275,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
         <p className="sub">Không đổi tab, không thoát toàn màn hình: thầy cô thấy số lần em rời màn hình{phien.caiDat.khoaSau ? `, rời ${phien.caiDat.khoaSau} lần thì bài bị khoá` : ''}.</p>
         <button type="button" className="btn p" style={{ width: '100%', marginTop: 12 }} onClick={() => {
           document.documentElement.requestFullscreen?.().catch(() => undefined);
+          capNhat((x) => ({ ...x, daBatDau: true }));
           setMan('lam');
         }}>
           Bắt đầu làm bài
@@ -280,6 +295,33 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
 
   return (
     <>
+      {roi && (
+        <div className="modal on roi-mh" role="alertdialog" aria-modal="true" aria-label={roi.tieuDe}>
+          <div className="card">
+            <h2>{roi.tieuDe}</h2>
+            <p>{roi.chu}</p>
+            <p className="sub">Không đổi tab, không thoát toàn màn hình khi đang làm bài.</p>
+            <button type="button" className="btn p" autoFocus onClick={() => {
+              document.documentElement.requestFullscreen?.().catch(() => undefined);
+              setRoi(null);
+            }}>
+              Quay lại làm bài
+            </button>
+          </div>
+        </div>
+      )}
+      {/* Tải lại trang (F5) hay vào lại thì mất toàn màn hình; trình duyệt chỉ cho bật lại khi em bấm. */}
+      {!roi && !toanMan && document.fullscreenEnabled && (
+        <div className="modal on roi-mh vao-tm" role="dialog" aria-modal="true" aria-label="Vào toàn màn hình">
+          <div className="card">
+            <h2>Làm bài ở chế độ toàn màn hình</h2>
+            <p>Bấm nút dưới để làm tiếp. Bài đã làm vẫn giữ nguyên.</p>
+            <button type="button" className="btn p" autoFocus onClick={() => document.documentElement.requestFullscreen().catch(() => undefined)}>
+              Vào toàn màn hình
+            </button>
+          </div>
+        </div>
+      )}
       <div className="ebar">
         <div className={'timer' + (conLai < 5 * 60000 ? ' low' : '')}><BieuTuong ten="clock" />{gio(conLai)}</div>
         <span className={'pill' + (mang === 'mat' ? ' off' : mang === 'cham' ? ' slow' : '')}>

@@ -1,5 +1,41 @@
 import { describe, it, expect } from 'vitest';
-import { apSbd, chuanSbd, docDanhSach, doiTienTo, sinhMaCaNhan, tienToCua, viTriSbdLoi } from './danhSach';
+import { apSbd, chuanSbd, docDanhSach, doiTienTo, sbdTiep, sinhMaCaNhan, suaDanhSach, tienToCua, viTriSbdLoi, type SuaDanhSach } from './danhSach';
+
+describe('sửa danh sách lớp', () => {
+  const lop = [
+    { id: 'a', maHs: 'HS001', hoTen: 'Lò Văn A' },
+    { id: 'b', maHs: 'HS002', hoTen: 'Ma Thị B' },
+    { id: 'c', maHs: 'HS003', hoTen: 'Giàng C' },
+  ];
+  const s = (x: Partial<SuaDanhSach>): SuaDanhSach => ({ tenMoi: {}, xoa: new Set(), them: [], tienTo: 'HS', doiSbd: false, ...x });
+
+  it('SBD em mới nối tiếp số lớn nhất, không trùng', () => {
+    expect(sbdTiep(['HS001', 'HS007', 'HS002'], 'HS', 2)).toEqual(['HS008', 'HS009']);
+    expect(sbdTiep([], 'GK', 1)).toEqual(['GK001']);
+    expect(sbdTiep(['01', '02', '10'], undefined, 2)).toEqual(['11', '12']);
+    expect(sbdTiep(['AN', 'BINH'], undefined, 1)).toEqual(['01']);
+  });
+  it('không đổi gì thì không có gì để ghi', () => {
+    expect(suaDanhSach(lop, s({ tenMoi: { a: ' Lò  Văn A ' } }))).toMatchObject({ capNhat: [], xoa: [], them: [], soHs: 3, coThayDoi: false });
+  });
+  it('sửa họ tên (chuẩn khoảng trắng), xoá em, thêm em mới nối tiếp SBD', () => {
+    const kq = suaDanhSach(lop, s({ tenMoi: { b: 'Ma  Thị Bình ' }, xoa: new Set(['c']), them: ['Tên Mới'] }));
+    expect(kq.capNhat).toEqual([{ id: 'b', hoTen: 'Ma Thị Bình' }]);
+    expect(kq.xoa).toEqual(['c']);
+    expect(kq.them).toEqual([{ ma_hs: 'HS003', ho_ten: 'Tên Mới' }]);
+    expect(kq.soHs).toBe(3);
+    expect(kq.tenLoi.size).toBe(0);
+  });
+  it('đổi tiền tố cùng lúc: em còn lại đổi SBD, em mới theo tiền tố mới', () => {
+    const kq = suaDanhSach(lop, s({ xoa: new Set(['a']), them: ['X Mới'], tienTo: 'GK', doiSbd: true }));
+    expect(kq.capNhat).toEqual([{ id: 'b', maHs: 'GK002' }, { id: 'c', maHs: 'GK003' }]);
+    expect(kq.them[0].ma_hs).toBe('GK004');
+  });
+  it('họ tên trống bị đánh dấu lỗi', () => {
+    const kq = suaDanhSach(lop, s({ tenMoi: { a: '  ' }, them: ['', 'Đủ Tên'] }));
+    expect([...kq.tenLoi]).toEqual(['a', 'moi-0']);
+  });
+});
 
 describe('đọc danh sách dán vào', () => {
   it('bỏ tiêu đề và ô có chữ số (STT, mã cũ); nhận Tab/chấm phẩy; SBD mặc định HS001, HS002… theo thứ tự', () => {

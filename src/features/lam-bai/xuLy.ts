@@ -22,6 +22,13 @@ export interface BaiTrenMay {
   soLanRoi: number;
   /** Đã bấm nộp trên máy (có thể chưa gửi được). */
   daNop: boolean;
+  /** Đã bấm "Bắt đầu làm bài" trên máy này (chỉ lưu trên máy, không gửi máy chủ). */
+  daBatDau?: boolean;
+}
+
+/** Màn đầu khi mở bài: lúc vào phòng máy đã ghi sẵn bài trống, nên dựa vào cờ đã bắt đầu chứ không dựa vào việc có bài trên máy. */
+export function manDau(s: BaiTrenMay): 'dang_nop' | 'lam' | 'san_sang' {
+  return s.daNop ? 'dang_nop' : s.daBatDau ? 'lam' : 'san_sang';
 }
 
 export interface GoiGui {
@@ -90,4 +97,12 @@ export function trangThaiMang(soLanLoiLienTiep: number, trucTuyen: boolean): Tra
 /** Giờ máy chủ ước tính: lệch = giờ máy chủ − giờ máy lúc nhận phản hồi. */
 export function doLech(gioMayChu: number, bayGio = Date.now()): number {
   return Number.isFinite(gioMayChu) ? gioMayChu - bayGio : 0;
+}
+
+/** Lời báo khi rời màn hình: số lần, còn mấy lần nữa thì khoá (khoaSau = 0: không khoá). */
+export function baoRoiManHinh(soLan: number, khoaSau: number): { tieuDe: string; chu: string } {
+  const tieuDe = `Em vừa rời màn hình bài thi (lần ${soLan}${khoaSau ? `/${khoaSau}` : ''})`;
+  if (!khoaSau) return { tieuDe, chu: 'Thầy cô thấy được số lần em rời màn hình.' };
+  const con = khoaSau - soLan;
+  return { tieuDe, chu: con > 0 ? `Rời thêm ${con} lần nữa thì bài bị khoá.` : 'Bài bị khoá. Gọi thầy cô mở khoá; bài vẫn giữ nguyên.' };
 }

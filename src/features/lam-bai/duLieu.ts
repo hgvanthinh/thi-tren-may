@@ -86,4 +86,4 @@ export async function vaoPhong(maPhong: string, sbd: string, may: string): Promi
 
 export const guiLuu = (ve: string, g: GoiGui) => goiHamHocSinh<KetQuaLuu>(HAM.luuBai, { ve, rev: g.rev, doi: g.doi, suViec: g.suViec } satisfies LuuBaiVao);
 
-export const guiNop = (ve: string, g: GoiGui) => goiHamHocSinh<BienNhan>(HAM.nopBai, { ve, rev: g.rev, doi: g.doi } satisfies NopBaiVao);
+export const guiNop = (ve: string, g: GoiGui) => goiHamHocSinh<BienNhan>(HAM.nopBai, { ve, rev: g.rev, doi: g.doi, suViec: g.suViec } satisfies NopBaiVao);
