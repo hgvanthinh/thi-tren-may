@@ -10,6 +10,8 @@ export const SO_LAN_SAI_MA = 5;
 export const AN_HAN_NOP_PHUT = 5;
 export const THEO_DOI_MOI_GIAY = 10;
 export const MAT_KET_NOI_SAU_GIAY = 60;
+/** Trang Theo dõi: ca không đặt "khoá sau" thì rời màn hình từ bấy nhiêu lần là báo đỏ. */
+export const ROI_BAO_DO_MAC_DINH = 3;
 export const DO_DAI_TRA_LOI_NGAN = 100;
 
 /** Vùng đặt Cloud Functions và Firestore (Singapore, gần Việt Nam nhất). Firestore chọn rồi không đổi được. */

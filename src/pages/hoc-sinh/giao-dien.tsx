@@ -34,27 +34,29 @@ export function HopXacNhan({ tieuDe, children, nutDongY, dangLam, onDongY, onHuy
   );
 }
 
-let datToast: ((s: string) => void) | null = null;
-export function baoNhanh(s: string) {
-  datToast?.(s);
+interface ThongBao { chu: string; ms: number }
+let datToast: ((t: ThongBao) => void) | null = null;
+/** Thông báo nổi ở đáy màn hình; ms: thời gian hiện (mặc định 3,5 giây). */
+export function baoNhanh(chu: string, ms = 3500) {
+  datToast?.({ chu, ms });
 }
 
 export function Toast() {
-  const [chu, setChu] = useState('');
+  const [tb, setTb] = useState<ThongBao | null>(null);
   useEffect(() => {
-    datToast = setChu;
+    datToast = setTb;
     return () => {
       datToast = null;
     };
   }, []);
   useEffect(() => {
-    if (!chu) return;
-    const t = setTimeout(() => setChu(''), 3500);
+    if (!tb) return;
+    const t = setTimeout(() => setTb(null), tb.ms);
     return () => clearTimeout(t);
-  }, [chu]);
+  }, [tb]);
   return (
-    <div className={'toast' + (chu ? ' on' : '')} role="status" aria-live="polite">
-      {chu}
+    <div className={'toast' + (tb ? ' on' : '')} role="status" aria-live="polite">
+      {tb?.chu}
     </div>
   );
 }

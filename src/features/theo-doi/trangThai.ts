@@ -1,7 +1,7 @@
 // Bản tóm tắt phòng thi tính ngay trên máy giáo viên từ danh sách lớp + các bài làm của ca (không bộ đếm chung),
 // rồi ra trạng thái hiển thị trên sơ đồ phòng.
 import type { BaiLamDoc, TrangThaiBai } from '../../core/types/firestore';
-import { MAT_KET_NOI_SAU_GIAY, SO_LAN_SAI_MA } from '../../core/constants/hangSo';
+import { MAT_KET_NOI_SAU_GIAY, ROI_BAO_DO_MAC_DINH, SO_LAN_SAI_MA } from '../../core/constants/hangSo';
 
 export interface DongTomTat {
   hocSinhId: string;
@@ -25,10 +25,13 @@ export interface HienThiGhe {
   coTheMoKhoa: boolean;
 }
 
-/** Ghép danh sách lớp với bài làm của ca; học sinh chưa vào vẫn có một dòng "Chưa vào". */
+/** Ghép danh sách lớp với bài làm của ca; học sinh chưa vào vẫn có một dòng "Chưa vào".
+ *  Em đã bị xoá khỏi lớp mà có bài trong ca vẫn có dòng (họ tên lấy từ bài làm), để bảng điểm ca cũ không mất bài. */
 export function tomTat(hocSinh: { id: string; hoTen: string }[], bai: (BaiLamDoc & { id: string })[], bayGio: number): DongTomTat[] {
   const theoHs = new Map(bai.map((b) => [b.hsId, b]));
-  return hocSinh
+  const conTrongLop = new Set(hocSinh.map((h) => h.id));
+  const daXoa = bai.filter((b) => !conTrongLop.has(b.hsId)).map((b) => ({ id: b.hsId, hoTen: b.hoTen }));
+  return [...hocSinh, ...daXoa]
     .map((h) => {
       const b = theoHs.get(h.id);
       const daCham = !!b && b.chamLuc !== null;
@@ -68,4 +71,9 @@ export function demTheoLop(ds: DongTomTat[], soCau: number) {
     if (d.roiManHinh > 0) dem.roi++;
   }
   return dem;
+}
+
+/** Rời màn hình đủ nhiều để báo đỏ: đến ngưỡng "khoá sau" của ca; ca không khoá thì ROI_BAO_DO_MAC_DINH. */
+export function roiNhieu(roiManHinh: number, khoaSau: number | undefined): boolean {
+  return roiManHinh >= (khoaSau || ROI_BAO_DO_MAC_DINH);
 }

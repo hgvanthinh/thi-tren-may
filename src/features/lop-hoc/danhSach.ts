@@ -69,6 +69,80 @@ export function doiTienTo<T extends { id: string; maHs: string }>(ds: T[], tienT
   return theoMa.map((h, i) => ({ id: h.id, maHs: sbd(tienTo, i + 1) }));
 }
 
+/** SBD cho n em thêm vào lớp, nối tiếp số lớn nhất đang có, không trùng SBD nào trong lớp.
+ *  Có tiền tố: tiền tố + số tiếp theo (HS031). Lớp cũ chưa có tiền tố (SBD 01, 02…): số tiếp theo, giữ độ dài. */
+export function sbdTiep(dsMa: string[], tienTo: string | undefined, n: number): string[] {
+  const co = new Set(dsMa);
+  let so: number[];
+  let viet: (s: number) => string;
+  if (tienTo) {
+    so = dsMa.flatMap((m) => {
+      const k = LA_SBD.exec(m);
+      return k && k[1] === tienTo ? [Number(k[2])] : [];
+    });
+    viet = (s) => sbd(tienTo, s);
+  } else {
+    const chuSo = dsMa.filter((m) => /^\d{1,6}$/.test(m));
+    const rong = Math.max(2, ...chuSo.map((m) => m.length));
+    so = chuSo.map(Number);
+    viet = (s) => String(s).padStart(rong, '0');
+  }
+  const kq: string[] = [];
+  for (let s = Math.max(0, ...so) + 1; kq.length < n; s++) {
+    const m = viet(s);
+    if (!co.has(m)) kq.push(m);
+  }
+  return kq;
+}
+
+export const chuanHoTen = (s: string) => s.replace(/\s+/g, ' ').trim();
+const hoTenDung = (s: string) => s.length >= 1 && s.length <= 100;
+
+/** Những gì giáo viên đổi trong hộp Sửa lớp. `tienTo`: tiền tố hợp lệ (đổi hoặc giữ), lớp cũ giữ SBD cũ thì để trống. */
+export interface SuaDanhSach {
+  /** Họ tên sửa tay, theo id học sinh. */
+  tenMoi: Record<string, string>;
+  xoa: Set<string>;
+  /** Họ tên các em thêm mới, theo thứ tự hàng. */
+  them: string[];
+  tienTo: string | undefined;
+  doiSbd: boolean;
+}
+export interface KetQuaSua {
+  capNhat: { id: string; maHs?: string; hoTen?: string }[];
+  xoa: string[];
+  them: HocSinhMoi[];
+  soHs: number;
+  /** Id các em (hoặc "moi-<vị trí>" với em thêm mới) có họ tên trống hoặc quá dài. */
+  tenLoi: Set<string>;
+  coThayDoi: boolean;
+}
+
+/** Gộp các thay đổi danh sách thành phần cần ghi: đổi tiền tố chỉ áp cho em còn lại; em mới nhận SBD nối tiếp. */
+export function suaDanhSach<T extends { id: string; maHs: string; hoTen: string }>(ds: T[], s: SuaDanhSach): KetQuaSua {
+  const con = ds.filter((h) => !s.xoa.has(h.id));
+  const maMoi = new Map(s.doiSbd && s.tienTo ? doiTienTo(con, s.tienTo).map((x) => [x.id, x.maHs]) : []);
+  const tenLoi = new Set<string>();
+  const capNhat = con.flatMap((h) => {
+    const x: KetQuaSua['capNhat'][number] = { id: h.id };
+    const ten = h.id in s.tenMoi ? chuanHoTen(s.tenMoi[h.id]) : h.hoTen;
+    if (!hoTenDung(ten)) tenLoi.add(h.id);
+    if (ten !== h.hoTen) x.hoTen = ten;
+    const ma = maMoi.get(h.id);
+    if (ma && ma !== h.maHs) x.maHs = ma;
+    return x.hoTen !== undefined || x.maHs !== undefined ? [x] : [];
+  });
+  const maCon = con.map((h) => maMoi.get(h.id) ?? h.maHs);
+  const sbdMoi = sbdTiep(maCon, s.tienTo, s.them.length);
+  const them = s.them.map((t, i) => {
+    const ho_ten = chuanHoTen(t);
+    if (!hoTenDung(ho_ten)) tenLoi.add(`moi-${i}`);
+    return { ma_hs: sbdMoi[i], ho_ten };
+  });
+  const xoa = ds.filter((h) => s.xoa.has(h.id)).map((h) => h.id);
+  return { capNhat, xoa, them, soHs: con.length + them.length, tenLoi, coThayDoi: capNhat.length + xoa.length + them.length > 0 };
+}
+
 /** n mã cá nhân 4 số khác nhau trong lớp, không có mã dễ đoán (0000, 1234, 4 số giống nhau). */
 export function sinhMaCaNhan(n: number, ngauNhien: () => number = defaultRandom): string[] {
   if (n > 9000) throw new Error('Lớp quá đông');

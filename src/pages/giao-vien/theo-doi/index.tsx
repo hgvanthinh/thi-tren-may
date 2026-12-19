@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography';
 import { cauLoi } from '../../../core/utils/loi';
 import { dsHocSinh, type HocSinh } from '../../../features/lop-hoc';
 import { ketThucCa, moKhoa, ngheBaiLam, ngheCa, type BaiLam, type CaThi } from '../../../features/ca-thi';
-import { tomTat, trangThaiGhe, demTheoLop, type DongTomTat, type HienThiGhe } from '../../../features/theo-doi';
+import { tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat, type HienThiGhe } from '../../../features/theo-doi';
 import { AN_HAN_NOP_PHUT } from '../../../core/constants/hangSo';
 import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
 import { NEN_DAU } from '../chuDe';
@@ -137,13 +137,19 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 1.5 }}>
           {ds.map((d, i) => {
             const g = trangThaiGhe(d, ca.soCau);
-            const mau = MAU_GHE[g.lop];
+            // Rời màn hình đủ nhiều thì cả ô đỏ (như bị khoá), dòng trạng thái giữ nguyên chữ.
+            const baoDo = roiNhieu(d.roiManHinh, ca.caiDat.khoaSau);
+            const mau = baoDo ? MAU_GHE.pend : MAU_GHE[g.lop];
             const coBai = !!d.baiId && d.trangThai !== 'da_nop' && ca.trangThai === 'mo';
             return (
               <Paper key={d.hocSinhId} variant="outlined" sx={{ p: 1.25, bgcolor: mau.nen, borderColor: mau.vien, borderWidth: 2 }}>
                 <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
                   <Typography variant="caption" color="text.secondary">{String(i + 1).padStart(2, '0')}</Typography>
-                  {d.roiManHinh > 0 && <Typography variant="caption" sx={{ color: '#764ba2', fontWeight: 700 }}>rời {d.roiManHinh}</Typography>}
+                  {d.roiManHinh > 0 && (
+                    <Typography variant="caption" sx={baoDo ? { color: MAU_GHE.pend.vien, fontWeight: 800, fontSize: 14 } : { color: '#764ba2', fontWeight: 700 }}>
+                      rời {d.roiManHinh}
+                    </Typography>
+                  )}
                 </Stack>
                 {/* Đủ họ tên (không rút gọn) để không nhầm hai em trùng tên. */}
                 <Typography sx={{ fontWeight: 700, lineHeight: 1.25, my: 0.5 }}>{d.hoTen}</Typography>

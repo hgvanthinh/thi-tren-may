@@ -102,6 +102,17 @@ function kiemRev(rev: unknown): number {
   return rev;
 }
 
+/** Mỗi sự việc mang rev lúc xảy ra; chỉ nhận sự việc mới hơn lần đếm trước và không vượt rev của gói. */
+function suViecMoi(bai: BaiLamDoc, ds: unknown[], rev: number): SuKienMoi[] {
+  return (ds as { loai?: unknown; luc?: unknown; rev?: unknown }[])
+    .filter((e) => {
+      if (!e || !['roi_man_hinh', 'mat_mang', 'co_mang'].includes(e.loai as string)) return false;
+      const r = typeof e.rev === 'number' && Number.isInteger(e.rev) && e.rev >= 0 ? e.rev : rev;
+      return r > bai.suViecRev && r <= rev;
+    })
+    .map((e) => ({ loai: e.loai as LoaiSuKien, duLieu: { lucMay: String(e.luc ?? '').slice(0, 40) } }));
+}
+
 // ---------- Lưu bài ----------
 
 export interface GoiLuu {
@@ -121,15 +132,10 @@ export function xuLyLuu(bai: BaiLamDoc, vao: GoiLuu, dsCau: Record<string, strin
   const suKien: SuKienMoi[] = [];
   // Gói cũ/trùng (rev không lớn hơn) hoặc bài không còn đang làm: chỉ ghi nhận "còn kết nối".
   if (rev > bai.rev && bai.trangThai === 'dang_lam') {
-    // Mỗi sự việc mang rev lúc xảy ra; chỉ nhận sự việc mới hơn lần đếm trước.
-    const moi = (vao.suViec as { loai?: unknown; luc?: unknown; rev?: unknown }[]).filter((e) => {
-      if (!e || !['roi_man_hinh', 'mat_mang', 'co_mang'].includes(e.loai as string)) return false;
-      const r = typeof e.rev === 'number' && Number.isInteger(e.rev) && e.rev >= 0 ? e.rev : rev;
-      return r > bai.suViecRev && r <= rev;
-    });
+    const moi = suViecMoi(bai, vao.suViec as unknown[], rev);
     const roiManHinh = bai.roiManHinh + moi.filter((e) => e.loai === 'roi_man_hinh').length;
     const khoa = bai.khoaSau > 0 && roiManHinh >= bai.khoaSau;
-    for (const e of moi) suKien.push({ loai: e.loai as LoaiSuKien, duLieu: { lucMay: String(e.luc ?? '').slice(0, 40) } });
+    suKien.push(...moi);
     if (khoa) suKien.push({ loai: 'khoa', duLieu: { roiManHinh } });
     capNhat = { baiLam: { ...bai.baiLam, ...doi }, rev, lanCuoi: bayGio, suViecRev: rev, roiManHinh, trangThai: khoa ? 'khoa' : 'dang_lam' };
   }
@@ -167,12 +173,13 @@ export interface CaChoNop {
 
 /** Nộp: gọi bao nhiêu lần cũng trả cùng biên nhận. Bài bị chốt khi kết thúc ca vẫn nhận gói cuối trong ân hạn. */
 export function xuLyNop(
-  bai: BaiLamDoc, vao: { rev: unknown; doi: unknown }, ca: CaChoNop, dsCau: Record<string, string>, d: DuLieuCham,
+  bai: BaiLamDoc, vao: { rev: unknown; doi: unknown; suViec?: unknown }, ca: CaChoNop, dsCau: Record<string, string>, d: DuLieuCham,
   bayGio: number, maNgauNhien: () => string,
 ): KetQuaXuLy & { ra: BienNhan } {
   const rev = kiemRev(vao.rev);
   const doi = kiemGoi(vao.doi, dsCau);
   let capNhat: Partial<BaiLamDoc> | null = null;
+  const suKien: SuKienMoi[] = [];
   if (bai.trangThai === 'da_nop') {
     if (bai.chotBoiGv && rev > bai.rev && bayGio <= bai.hanNop + AN_HAN_MS) {
       const baiLam = { ...bai.baiLam, ...doi };
@@ -182,15 +189,20 @@ export function xuLyNop(
     if (bayGio > bai.hanNop + AN_HAN_MS) throw loi('QUA_HAN');
     if (bai.trangThai !== 'dang_lam' && bai.trangThai !== 'khoa') throw loi('VE_SAI');
     const baiLam = rev > bai.rev ? { ...bai.baiLam, ...doi } : bai.baiLam;
+    // Sự việc xảy ra sau lần lưu cuối (vd. rời màn hình ngay trước khi nộp) đi kèm gói nộp. Máy cũ không gửi: bỏ qua.
+    // Nộp không bao giờ hỏng vì phần sự việc, nên chỉ lấy tối đa SU_VIEC_TOI_DA, không báo lỗi gói.
+    suKien.push(...suViecMoi(bai, Array.isArray(vao.suViec) ? vao.suViec.slice(-SU_VIEC_TOI_DA) : [], rev));
     capNhat = {
       baiLam, rev: Math.max(bai.rev, rev), trangThai: 'da_nop', nopLuc: bayGio, lanCuoi: bayGio,
       bienNhan: `BN-${ca.maPhong}-${maNgauNhien()}`, ...cham(baiLam, d, bayGio),
+      roiManHinh: bai.roiManHinh + suKien.filter((e) => e.loai === 'roi_man_hinh').length,
+      suViecRev: Math.max(bai.suViecRev, rev),
     };
   }
   const sau = { ...bai, ...capNhat };
   const ra: BienNhan = { bienNhan: sau.bienNhan ?? '', soCauDaLam: Object.keys(sau.baiLam).length, nopLuc: sau.nopLuc ?? bayGio, gioMayChu: bayGio };
   if (ca.choXemDiem && sau.chamLuc !== null && sau.diem !== null && sau.diemToiDa !== null) Object.assign(ra, { diem: sau.diem, diemToiDa: sau.diemToiDa });
-  return { capNhat, suKien: [], ra };
+  return { capNhat, suKien, ra };
 }
 
 // ---------- Việc của giáo viên ----------

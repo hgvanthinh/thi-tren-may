@@ -4,7 +4,7 @@ import { db, doiLoi, goiHam } from '../../core/services/firebase';
 import { BST, type HocSinhDoc } from '../../core/types/firestore';
 import { HAM, type XoaLopRa, type XoaLopVao } from '../../core/types/api';
 import { LoiApp } from '../../core/utils/loi';
-import { sinhMaCaNhan, type KetQuaDoc } from './danhSach';
+import { sinhMaCaNhan, type KetQuaDoc, type KetQuaSua } from './danhSach';
 
 export interface Lop {
   id: string;
@@ -49,12 +49,23 @@ export async function taoLop(uid: string, ten: string, namHoc: string, docDs: Ke
   }
 }
 
-/** Sửa tên lớp, năm học và (nếu đổi tiền tố) số báo danh của học sinh, trong MỘT lần ghi. */
-export async function suaLop(uid: string, lopId: string, ten: string, namHoc: string, doiMa: { id: string; maHs: string }[]): Promise<void> {
+/** Số thao tác ghi một lần sửa lớp (1 lớp + mỗi em sửa/xoá/thêm); Firestore cho tối đa 500. */
+export const soThaoTacSua = (kq: Pick<KetQuaSua, 'capNhat' | 'xoa' | 'them'>) => 1 + kq.capNhat.length + kq.xoa.length + kq.them.length;
+
+/** Sửa tên lớp, năm học và danh sách học sinh (sửa họ tên/SBD, xoá, thêm), trong MỘT lần ghi. */
+export async function suaLop(uid: string, lopId: string, ten: string, namHoc: string, kq: Pick<KetQuaSua, 'capNhat' | 'xoa' | 'them' | 'soHs'>): Promise<void> {
+  if (kq.soHs > LOP_TOI_DA || soThaoTacSua(kq) > 500) throw new LoiApp('DU_LIEU_SAI');
   const lopRef = doc(dsLopRef(uid), lopId);
+  const hsRef = collection(lopRef, BST.hocSinh);
   const lo = writeBatch(db);
-  lo.update(lopRef, { ten, namHoc });
-  for (const h of doiMa) lo.update(doc(collection(lopRef, BST.hocSinh), h.id), { maHs: h.maHs });
+  lo.update(lopRef, { ten, namHoc, soHs: kq.soHs });
+  for (const { id, ...doi } of kq.capNhat) lo.update(doc(hsRef, id), doi);
+  for (const id of kq.xoa) lo.delete(doc(hsRef, id));
+  const ma = sinhMaCaNhan(kq.them.length);
+  kq.them.forEach((h, i) => {
+    const hs: HocSinhDoc = { maHs: h.ma_hs, hoTen: h.ho_ten, maCaNhan: ma[i] };
+    lo.set(doc(hsRef), hs);
+  });
   try {
     await lo.commit();
   } catch (e) {

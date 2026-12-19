@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tomTat, trangThaiGhe, demTheoLop, type DongTomTat } from '.';
+import { tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat } from '.';
 import type { BaiLamDoc } from '../../core/types/firestore';
 
 const d = (x: Partial<DongTomTat>): DongTomTat => ({
@@ -39,5 +39,25 @@ describe('ghép danh sách lớp với bài làm', () => {
     expect(ds[0]).toMatchObject({ baiId: 'c_h1', soCau: 1, matKetNoi: true });
     expect(ds[1]).toMatchObject({ baiId: null, trangThai: 'chua_vao' });
     expect(ds[2]).toMatchObject({ daCham: true, diem: 7, diemToiDa: 10 });
+  });
+  it('em đã xoá khỏi lớp mà có bài vẫn có dòng, họ tên lấy từ bài', () => {
+    const ds = tomTat(
+      [{ id: 'h1', hoTen: 'Lò A' }],
+      [bai({ id: 'c_h9', hsId: 'h9', hoTen: 'Đã Xoá', trangThai: 'da_nop', diem: 5, diemToiDa: 10, chamLuc: 5 })],
+      0,
+    );
+    expect(ds.map((x) => [x.hoTen, x.baiId])).toEqual([['Đã Xoá', 'c_h9'], ['Lò A', null]]);
+  });
+});
+
+describe('báo đỏ khi rời màn hình nhiều', () => {
+  it('ca có khoá: đỏ từ ngưỡng khoá', () => {
+    expect(roiNhieu(4, 5)).toBe(false);
+    expect(roiNhieu(5, 5)).toBe(true);
+  });
+  it('ca không khoá: đỏ từ 3 lần', () => {
+    expect(roiNhieu(2, 0)).toBe(false);
+    expect(roiNhieu(3, 0)).toBe(true);
+    expect(roiNhieu(3, undefined)).toBe(true);
   });
 });

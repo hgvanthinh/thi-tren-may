@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { baiMoi, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, soThayDoiCho, hopNhat, khoangCho, treTuNopMs, trangThaiMang } from './xuLy';
+import { baiMoi, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, soThayDoiCho, hopNhat, khoangCho, treTuNopMs, trangThaiMang, baoRoiManHinh, manDau } from './xuLy';
 
 const tn = (chon: number) => ({ type: 'trac-nghiem', v: 1, a: { chon } });
 
@@ -65,5 +65,27 @@ describe('nhịp gửi', () => {
     expect(trangThaiMang(1, true)).toBe('cham');
     expect(trangThaiMang(2, true)).toBe('mat');
     expect(trangThaiMang(0, false)).toBe('mat');
+  });
+});
+
+describe('baoRoiManHinh', () => {
+  it('không khoá: chỉ báo số lần', () => {
+    expect(baoRoiManHinh(2, 0)).toEqual({ tieuDe: 'Em vừa rời màn hình bài thi (lần 2)', chu: 'Thầy cô thấy được số lần em rời màn hình.' });
+  });
+  it('có khoá: báo còn mấy lần, đến ngưỡng thì báo khoá', () => {
+    expect(baoRoiManHinh(1, 3)).toEqual({ tieuDe: 'Em vừa rời màn hình bài thi (lần 1/3)', chu: 'Rời thêm 2 lần nữa thì bài bị khoá.' });
+    expect(baoRoiManHinh(3, 3).chu).toBe('Bài bị khoá. Gọi thầy cô mở khoá; bài vẫn giữ nguyên.');
+  });
+});
+
+describe('manDau', () => {
+  it('vào phòng lần đầu (máy đã ghi sẵn bài trống) vẫn hiện màn Bắt đầu', () => {
+    expect(manDau(hopNhat(undefined, 'b1', {}, 0))).toBe('san_sang');
+    expect(manDau(hopNhat(undefined, 'b1', { q1: tn(0) }, 3))).toBe('san_sang');
+  });
+  it('đã bấm Bắt đầu thì vào thẳng bài; đã nộp trên máy thì gửi tiếp', () => {
+    const s = { ...baiMoi('b1'), daBatDau: true };
+    expect(manDau(hopNhat(s, 'b1', {}, 0))).toBe('lam');
+    expect(manDau({ ...s, daNop: true })).toBe('dang_nop');
   });
 });

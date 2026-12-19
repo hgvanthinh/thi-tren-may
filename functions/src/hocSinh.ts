@@ -132,10 +132,11 @@ export const nopBai = onCall(NONG, (req) =>
       const [de, dapAn] = await Promise.all([layDeDongBang(bai.snapId), layDapAn(bai.snapId)]);
       const bayGio = Date.now();
       const x = xuLyNop(
-        bai, { rev: v.rev, doi: v.doi }, { maPhong: ca.maPhong, choXemDiem: ca.caiDat.choXemDiem }, de.dsCau,
+        bai, { rev: v.rev, doi: v.doi, suViec: v.suViec }, { maPhong: ca.maPhong, choXemDiem: ca.caiDat.choXemDiem }, de.dsCau,
         { banDapAn: dapAn.banDapAn, chapNhan: ca.chapNhan ?? {} }, bayGio, maNgauNhien,
       );
       if (x.capNhat) tx.update(ref, x.capNhat);
+      ghiSuKien(tx, ref, bai.caId, bai.gvId, x.suKien, bayGio);
       return x.ra;
     });
   }),
