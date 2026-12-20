@@ -24,6 +24,9 @@ const PHAN_THUC_HANH = /thực\s*hành/iu;
 /** "(1 điểm):" ngay sau số câu. */
 const DIEM_CAU = /^\(\s*(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:điểm|đ)\s*\)\s*[:.]?\s*/iu;
 const DAI_NGU_LIEU = 120;
+/** Dòng tiêu đề của một đề nữa (mã đề khác) nằm sau phần đáp án. */
+const TIEU_DE_DE_KHAC = /(?:đề|bài)\s+(?:kiểm\s+tra|thi)\s|(?:^|\s)kiểm\s+tra\s+(?:giữa|cuối|học|định)|thời\s+gian\s+làm|^\W*(?:đề\s+số|mã\s+đề)\s*[:.]?\s*[a-z]?\d/iu;
+const TEN_MA_DE = /(?:đề\s+số|mã\s+đề(?:\s+thi)?)\s*[:.]?\s*[a-z]?\d{1,4}/iu;
 
 interface Doan {
   nhan: string;
@@ -243,6 +246,18 @@ export function tachDe(dong: DongWord[], danhSoTuDong = false): KetQuaTach {
   if (!cau.length) canhBao.unshift('Em không thấy câu nào. Mỗi câu cần bắt đầu bằng "Câu 1." hoặc "1.", phương án "A." "B." ...' + (danhSoTuDong ? ' File đang dùng đánh số tự động của Word nên số câu và chữ A, B, C không nằm trong văn bản: thầy/cô tắt đánh số (Numbering) hoặc gõ tay rồi tải lại.' : ''));
   else if (khoa.size === 0 && cau.some((c) => c.type !== 'tra-loi-ngan' && !DANG_NGOAI_MAY.includes(c.type)) && !khoi.some(({ k }) => k.pa.some((p) => p.danhDau)))
     canhBao.unshift('Em không thấy đáp án: không có bảng "Đáp án" cuối đề và không có phương án nào được gạch chân/tô màu/in đậm.');
-  const tieuDe = docTieuDe(dongChu.slice(0, Math.max(0, dauCau)));
+  // Tiêu đề đọc từ dòng tiêu đề đầu tiên: bỏ qua ma trận/bảng đặc tả đứng trước đề (file giaoviendoimoi.com).
+  const truocCau = dongChu.slice(0, Math.max(0, dauCau));
+  const tieuDe = docTieuDe(truocCau.slice(Math.max(0, truocCau.findIndex(laDongTieuDe))));
+
+  // Sau phần đáp án lại có tiêu đề đề và câu hỏi có phương án A: file nhiều mã đề, chỉ đề đầu được lấy.
+  const sauDapAn = dongChu.slice(batDauKhoa);
+  const j = sauDapAn.findIndex((d) => d.text.length < 300 && TIEU_DE_DE_KHAC.test(d.text));
+  const coDeKhac = j >= 0 && sauDapAn.slice(j + 1).some((d, i, a) => !d.bang && DAU_DE.test(d.text) && (/^\*?\s*A\s*[.)]/.test(a[i + 1]?.text ?? '') || /\sA\s*[.)].*\sB\s*[.)]/.test(d.text)));
+  if (cau.length && coDeKhac) {
+    const ma = truocCau.map((d) => TEN_MA_DE.exec(d.text)?.[0]).find(Boolean)?.replace(/\s+/g, ' ').toLowerCase();
+    const ten = ma ? ma.charAt(0).toUpperCase() + ma.slice(1) : 'đề đầu tiên';
+    canhBao.unshift(`File có nhiều mã đề: em chỉ lấy ${ten}. Khi thi, app tự đảo thứ tự câu và phương án cho từng học sinh nên không cần thêm mã đề. Muốn dùng đề khác thì tách ra file riêng rồi tải lên.`);
+  }
   return { noiDung: { ...(tieuDe && { tieuDe }), nhom: nhom.filter((n) => n.cau.length) }, canhBao, soCau: cau.length };
 }

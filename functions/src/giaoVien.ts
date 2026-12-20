@@ -1,6 +1,8 @@
 // Hàm của giáo viên. Giáo viên đăng nhập Google bằng Firebase Auth của chính project này.
 // Mọi hàm cần đăng nhập và tự kiểm chủ sở hữu (gvId = uid).
 import { onCall, type CallableOptions } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { logger } from 'firebase-functions';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { BST, type BaiLamDoc, type CaThiDoc, type DapAnDoc, type DeDongBangDoc, type PhongDoc } from '../../src/core/types/firestore';
 import type { MoCaRa, XoaLopRa } from '../../src/core/types/api';
@@ -8,7 +10,7 @@ import { dongBangDe, LoiDe } from '../../src/features/de-thi';
 import { choPhepHienDiem } from '../../src/core/utils/tinhChatDe';
 import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
 import { LoiNghiepVu } from './loi';
-import { AN_HAN_MS, cham, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
+import { AN_HAN_MS, canTuKetThuc, cham, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
 
 const GV: CallableOptions = { enforceAppCheck: BAT_APP_CHECK };
 const LA_BAI = /^[A-Za-z0-9]{1,40}_[A-Za-z0-9]{1,40}$/;
@@ -125,27 +127,56 @@ async function quaTungBai(caId: string, chiDaNop: boolean, viec: (bai: BaiLamDoc
   return so;
 }
 
+/** Đóng ca: trạng thái kết thúc, hạn nộp không quá bây giờ, bỏ giữ mã phòng. Ca đã đóng rồi thì trả null. */
+async function dongCa(caId: string): Promise<CaThiDoc | null> {
+  const caRef = db.collection(BST.caThi).doc(caId);
+  return db.runTransaction(async (tx) => {
+    const c = (await tx.get(caRef)).data() as CaThiDoc;
+    if (c.trangThai === 'ket_thuc') return null;
+    const phongRef = db.collection(BST.phong).doc(c.maPhong);
+    const p = await tx.get(phongRef);
+    const hanNop = Math.min(c.hanNop, Date.now());
+    tx.update(caRef, { trangThai: 'ket_thuc', hanNop });
+    // Bỏ giữ mã phòng: không ai vào được nữa, mã được dùng lại cho ca khác.
+    if (p.exists && (p.data() as PhongDoc).caId === caId) tx.delete(phongRef);
+    return { ...c, hanNop };
+  });
+}
+
+/** Chốt và chấm mọi bài đã vào mà chưa nộp, bằng lần lưu gần nhất. Trả số bài được chốt. */
+async function chotBai(caId: string, ca: CaThiDoc): Promise<number> {
+  const d: DuLieuCham = { banDapAn: (await layDapAn(ca.snapId)).banDapAn, chapNhan: ca.chapNhan ?? {} };
+  return quaTungBai(caId, false, (bai, bayGio) => xuLyKetThuc(bai, ca.maPhong, d, bayGio, maNgauNhien));
+}
+
 export const ketThucCa = onCall(GV, (req) =>
   bocLoi('ketThucCa', async () => {
     const uid = canGiaoVien(req.auth);
     const { id: caId } = await docCaCuaMinh(uid, (req.data as { caId?: unknown } | null)?.caId);
-    const caRef = db.collection(BST.caThi).doc(caId);
-    const ca = await db.runTransaction(async (tx) => {
-      const c = (await tx.get(caRef)).data() as CaThiDoc;
-      if (c.trangThai === 'ket_thuc') return null;
-      const phongRef = db.collection(BST.phong).doc(c.maPhong);
-      const p = await tx.get(phongRef);
-      const hanNop = Math.min(c.hanNop, Date.now());
-      tx.update(caRef, { trangThai: 'ket_thuc', hanNop });
-      // Bỏ giữ mã phòng: không ai vào được nữa, mã được dùng lại cho ca khác.
-      if (p.exists && (p.data() as PhongDoc).caId === caId) tx.delete(phongRef);
-      return { ...c, hanNop };
-    });
-    if (!ca) return { soBai: 0 };
-    const d: DuLieuCham = { banDapAn: (await layDapAn(ca.snapId)).banDapAn, chapNhan: ca.chapNhan ?? {} };
-    return { soBai: await quaTungBai(caId, false, (bai, bayGio) => xuLyKetThuc(bai, ca.maPhong, d, bayGio, maNgauNhien)) };
+    const ca = await dongCa(caId);
+    return { soBai: ca ? await chotBai(caId, ca) : 0 };
   }),
 );
+
+/**
+ * Hẹn giờ 5 phút một lần: tự kết thúc ca đã quá hạn nộp + ân hạn mà giáo viên chưa bấm "Kết thúc ca",
+ * để bài của máy tắt/mất mạng lúc hết giờ vẫn được chốt và chấm.
+ * Chốt bài trước, đóng ca sau: lỗi giữa chừng thì ca vẫn mở, lần chạy sau làm tiếp (bài đã chốt được bỏ qua).
+ */
+export const tuKetThucCa = onSchedule({ schedule: 'every 5 minutes', timeoutSeconds: 300, maxInstances: 1 }, async () => {
+  const bayGio = Date.now();
+  const ds = (await db.collection(BST.caThi).where('trangThai', '==', 'mo').get()).docs;
+  for (const s of ds) {
+    const ca = s.data() as CaThiDoc;
+    if (!canTuKetThuc(ca, bayGio)) continue;
+    try {
+      await chotBai(s.id, ca);
+      await dongCa(s.id);
+    } catch (e) {
+      logger.error('tuKetThucCa', { caId: s.id, ma: (e as { code?: unknown }).code ?? 'loi' });
+    }
+  }
+});
 
 // ---------- Kết quả: chấp nhận thêm cách viết, chấm lại ----------
 

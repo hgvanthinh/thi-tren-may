@@ -44,6 +44,35 @@ describe('tachDe', () => {
     expect(c[1]).toMatchObject({ type: 'tra-loi-ngan', dap_an: ['is', 'is a'] });
     expect(r.canhBao).toEqual([]);
   });
+  it('trả lời ngắn kiểu file giaoviendoimoi.com: đáp án ghi thành một dòng "A. ..." dưới câu', () => {
+    const khongBang = tachDe([dong('Câu 15. Bộ phận nào là "bộ não" của máy tính?'), dong('A. CPU')]);
+    expect(khongBang.canhBao).toEqual([]);
+    expect(cau(khongBang)[0]).toMatchObject({ type: 'tra-loi-ngan', de: 'Bộ phận nào là "bộ não" của máy tính?', dap_an: ['CPU'] });
+    const coBang = tachDe([dong('Câu 16. Phần mềm lắp mạch điện ảo?'), dong('A. PhET'), dong('ĐÁP ÁN'), bang('Câu', '16'), bang('Đáp án', 'PhET')]);
+    expect(coBang.canhBao).toEqual([]);
+    expect(cau(coBang)[0]).toMatchObject({ type: 'tra-loi-ngan', dap_an: ['PhET'] });
+  });
+  it('file nhiều mã đề: chỉ lấy đề đầu, có dòng nhắc', () => {
+    const r = tachDe([
+      bang('TRƯỜNG THCS MẪU ──── ĐỀ SỐ 1', 'KIỂM TRA CUỐI HỌC KÌ I Thời gian làm bài: 45 phút'),
+      dong('Câu 1. Q1?'), dong('A. a\tB. b'),
+      dong('ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM'), dong('1. B'),
+      bang('TRƯỜNG THCS MẪU ──── ĐỀ SỐ 2', 'KIỂM TRA CUỐI HỌC KÌ I Thời gian làm bài: 45 phút'),
+      dong('Câu 1. Q1 đảo?'), dong('A. b\tB. a'),
+      dong('ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM'), dong('1. A'),
+    ]);
+    expect(r.soCau).toBe(1);
+    expect(cau(r)[0]).toMatchObject({ de: 'Q1?', dung: 1 });
+    expect(r.canhBao).toEqual([expect.stringContaining('em chỉ lấy Đề số 1')]);
+  });
+  it('bảng đáp án theo mã đề và hướng dẫn chấm không bị coi là đề thứ hai', () => {
+    const r = tachDe([
+      dong('Mã đề 101'), dong('Câu 1. Q1?'), dong('A. a\tB. b'), dong('Câu 2. Giải thích vì sao?'),
+      dong('ĐÁP ÁN'), bang('Mã đề', '101', '102'), bang('1', 'B', 'A'),
+      dong('Câu 1. B'), dong('Câu 2 (1 điểm). Học sinh trình bày được lí do, nêu ví dụ minh hoạ.'),
+    ]);
+    expect(r.canhBao.join(' ')).not.toContain('nhiều mã đề');
+  });
   it('đoạn đọc dài thành ngữ liệu của các câu sau nó', () => {
     const doan = 'Mai is a student. '.repeat(10);
     const r = tachDe([dong('1. Q1?'), dong('A. a'), dong('B. b'), dong(doan), dong('2. Who is Mai?'), dong('A. a'), dong('B. b'), dong('ĐÁP ÁN'), dong('1. A 2. B')]);

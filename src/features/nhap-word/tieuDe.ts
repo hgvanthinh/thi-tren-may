@@ -13,7 +13,8 @@ const MA_DE = /mã\s+đề(?:\s+thi)?\s*[:.]?\s*([a-z]?\d{1,4})/iu;
 
 /** `dau` = các dòng trước câu hỏi đầu tiên. Không thấy mục nào thì undefined. */
 export function docTieuDe(dau: Pick<DongWord, 'text'>[]): TieuDeDe | undefined {
-  const chu = dau.map((d) => d.text.replace(/[\s\u00a0]+/g, ' ').trim()).filter(Boolean).join('\n');
+  // Đường kẻ dưới tên trường ("──────", "____") không phải chữ tiêu đề.
+  const chu = dau.map((d) => d.text.replace(/[\u2500-\u257f_=—]{2,}|-{3,}/g, ' ').replace(/[\s\u00a0]+/g, ' ').trim()).filter(Boolean).join('\n');
   const lay = (r: RegExp) => (r.exec(chu)?.[1] ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
   // "trường" viết thường là chữ trong câu, không phải tên trường.
   const truong = [...chu.matchAll(TRUONG)].map((m) => m[1].trim()).find((t) => t.startsWith('T')) ?? '';

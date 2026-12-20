@@ -13,7 +13,7 @@ const LOI_VAO = {
 
 type Buoc = { b: 'ma' } | { b: 'sbd' } | { b: 'xacnhan'; sbd: string; kq: KetQuaSbd };
 
-/** Mã phòng trong link ca thi: /hs/#123456 hoặc /hs/?p=123456. */
+/** Mã phòng trong link ca thi: /hs/#123456 hoặc /hs/?p=123456 (link ngắn /123456 được index.html chuyển về /hs/#123456). */
 function maPhongTuLink(): string {
   const m = /^#?\/?(\d{6})$/.exec(location.hash) ?? /[?&]p=(\d{6})(?:&|$)/.exec(location.search);
   return m?.[1] ?? '';

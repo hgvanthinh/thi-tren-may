@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { apSbd, chuanSbd, docDanhSach, doiTienTo, sbdTiep, sinhMaCaNhan, suaDanhSach, tienToCua, viTriSbdLoi, type SuaDanhSach } from './danhSach';
+import { apSbd, chuanSbd, chuanSoDau, docDanhSach, loiSoDau, doiTienTo, sbdTiep, sinhMaCaNhan, suaDanhSach, tienToCua, tuBangExcel, viTriSbdLoi, type SuaDanhSach } from './danhSach';
 
 describe('sửa danh sách lớp', () => {
   const lop = [
@@ -53,6 +53,35 @@ describe('đọc danh sách dán vào', () => {
       { ma_hs: '8A001', ho_ten: 'Nguyễn Văn An' },
       { ma_hs: '8A002', ho_ten: 'Giàng Thị Dung' },
     ]);
+  });
+  it('SBD bắt đầu từ số giáo viên nhập', () => {
+    expect(docDanhSach('An\nBình\nChi', 'HS', 15).hocSinh.map((h) => h.ma_hs)).toEqual(['HS015', 'HS016', 'HS017']);
+  });
+  it('ô SBD bắt đầu: chỉ số, tối đa 3 chữ số; báo lỗi khi trống, bằng 0 hoặc số cuối vượt 999', () => {
+    expect(chuanSoDau('a0 15x')).toBe('015');
+    expect(chuanSoDau('12345')).toBe('123');
+    expect(loiSoDau('001', 40)).toBeUndefined();
+    expect(loiSoDau('960', 40)).toBeUndefined();
+    expect(loiSoDau('961', 40)).toMatch(/960/);
+    expect(loiSoDau('', 5)).toBeDefined();
+    expect(loiSoDau('000', 5)).toBeDefined();
+  });
+  it('từ bảng Excel: bỏ dòng đầu trang, lấy cột Họ và tên và Số báo danh; dòng không tên bị bỏ; SBD 1–2 chữ số thêm số 0', () => {
+    const bang = [
+      ['DANH SÁCH HỌC SINH'],
+      [],
+      ['STT', 'Số báo danh', 'Họ và tên'],
+      ['1', 'hs-015', ' Nguyễn  Minh Anh '],
+      ['2', '', 'Trần Gia Bảo'],
+      ['3', '7', 'Lê Ngọc Hân'],
+      ['4', 'HS099', ''],
+    ];
+    expect(tuBangExcel(bang)).toEqual({ ten: ['Nguyễn Minh Anh', 'Trần Gia Bảo', 'Lê Ngọc Hân'], sbd: ['HS015', '', '007'] });
+  });
+  it('từ bảng Excel: không có cột SBD thì để trống; "Họ đệm" + "Tên" ghép lại; thiếu cột họ tên thì báo lỗi', () => {
+    expect(tuBangExcel([['Họ đệm', 'Tên'], ['Phạm Đức', 'Huy']])).toEqual({ ten: ['Phạm Đức Huy'], sbd: [''] });
+    expect(tuBangExcel([['A', 'B'], ['x', 'y']])).toHaveProperty('loi');
+    expect(tuBangExcel([['STT', 'Họ và tên'], ['1', '']])).toHaveProperty('loi');
   });
   it('lớp trên 99 em vẫn 3 chữ số', () => {
     const kq = docDanhSach(Array.from({ length: 120 }, () => 'Tên Giả').join('\n'), 'LOP');

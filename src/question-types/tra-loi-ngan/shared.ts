@@ -7,9 +7,10 @@ export const answerSchema = z.object({ viet: z.string().max(DO_DAI_TRA_LOI_NGAN)
 export type Pub = z.infer<typeof publicSchema>;
 export type Ans = z.infer<typeof answerSchema>;
 
-/** Chuẩn hoá trước khi so: NFC, nháy cong → thẳng, gộp khoảng trắng, chữ thường. */
+/** Chuẩn hoá trước khi so: NFC, nháy cong → thẳng, gộp khoảng trắng, chữ thường, bỏ dấu câu cuối (giữ lại nếu cả câu chỉ có dấu câu). */
 export function chuanHoa(s: string): string {
-  return s.normalize('NFC').replace(/[\u2018\u2019\u02bc`]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+  const t = s.normalize('NFC').replace(/[\u2018\u2019\u02bc`]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+  return t.replace(/[\s.,;:!?…]+$/u, '') || t;
 }
 
 export const shared: DangCauShared<Pub, Ans> = {

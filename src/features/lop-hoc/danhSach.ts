@@ -19,12 +19,20 @@ export const laTienTo = (s: string) => /^[A-Z0-9]{2,4}$/.test(s);
 export const chuanTienTo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 export const sbd = (tienTo: string, so: number) => tienTo + String(so).padStart(3, '0');
 const LA_SBD = /^([A-Z0-9]{2,4})(\d{3})$/;
+/** Ô "SBD bắt đầu" chỉ nhận số, tối đa 3 chữ số (001–999). */
+export const chuanSoDau = (s: string) => s.replace(/\D/g, '').slice(0, 3);
+/** Lỗi của ô "SBD bắt đầu" với lớp `n` em: trống, bằng 0, hoặc số cuối vượt 999 (SBD luôn đúng 3 chữ số). */
+export function loiSoDau(soDau: string, n: number): string | undefined {
+  const so = Number(soDau);
+  if (!soDau || so < 1) return 'Nhập số từ 001';
+  if (so + Math.max(n, 1) - 1 > 999) return `Số cuối vượt 999, bắt đầu tối đa ${String(1000 - Math.max(n, 1)).padStart(3, '0')}`;
+}
 
 /** Số báo danh (SBD) lưu ở trường `ma_hs`; chỉ cần duy nhất trong lớp, vì link ca thi đã xác định lớp.
- *  Mỗi dòng là một học sinh; SBD tự đánh tiền tố + 001, 002… theo thứ tự (giáo viên sửa tay được, xem apSbd).
+ *  Mỗi dòng là một học sinh; SBD tự đánh tiền tố + 001, 002… theo thứ tự (hoặc bắt đầu từ `soDau`) (giáo viên sửa tay được, xem apSbd).
  *  Bỏ dòng tiêu đề và mọi ô có chữ số (STT, mã HS, ngày sinh); các ô còn lại ghép thành họ tên (cột "Họ đệm", "Tên" tách riêng vẫn được).
  *  Cột cách nhau bằng Tab (dán từ Excel), dấu chấm phẩy hoặc dấu phẩy. */
-export function docDanhSach(chu: string, tienTo: string = TIEN_TO_MAC_DINH): KetQuaDoc {
+export function docDanhSach(chu: string, tienTo: string = TIEN_TO_MAC_DINH, soDau = 1): KetQuaDoc {
   const ten: string[] = [];
   const loi: KetQuaDoc['loi'] = [];
   chu.split(/\r?\n/).forEach((dong, i) => {
@@ -36,11 +44,38 @@ export function docDanhSach(chu: string, tienTo: string = TIEN_TO_MAC_DINH): Ket
     if (ho_ten.length > 100) return loi.push({ dong: i + 1, lyDo: 'Họ tên quá dài' });
     ten.push(ho_ten);
   });
-  return { hocSinh: ten.map((ho_ten, i) => ({ ma_hs: sbd(tienTo, i + 1), ho_ten })), loi };
+  return { hocSinh: ten.map((ho_ten, i) => ({ ma_hs: sbd(tienTo, soDau + i), ho_ten })), loi };
 }
 
 /** SBD sửa tay: như ô nhập của học sinh (chữ không dấu và số, in hoa, tối đa 30). */
 export const chuanSbd = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 30);
+
+/**
+ * Lấy họ tên và SBD từ bảng Excel (file mẫu, hoặc danh sách có dòng tiêu đề): tìm dòng có ô "Họ và tên" (hoặc "Họ đệm" + "Tên") trong 20 dòng đầu,
+ * cột SBD nếu có ("Số báo danh", "SBD", "Mã HS"). Dòng không có họ tên bị bỏ. SBD trống: để '' (tự đánh theo tiền tố).
+ * SBD chỉ 1–2 chữ số (Excel tự bỏ số 0 đầu khi gõ 001) thì thêm số 0 cho đủ 3.
+ */
+export function tuBangExcel(bang: string[][]): { ten: string[]; sbd: string[] } | { loi: string } {
+  const gon = (s = '') => s.replace(/\s+/g, ' ').trim();
+  const thuong = (s = '') => gon(s).toLowerCase();
+  const iTd = bang.slice(0, 20).findIndex((d) => d.some((c) => /^(họ và tên|họ tên|họ và tên học sinh|tên)$/.test(thuong(c))));
+  if (iTd < 0) return { loi: 'Không thấy cột "Họ và tên". Tải file mẫu, điền rồi chọn lại.' };
+  const td = bang[iTd].map((c) => thuong(c));
+  const cHoTen = td.findIndex((c) => /^(họ và tên|họ tên|họ và tên học sinh)$/.test(c));
+  const cHoDem = td.findIndex((c) => /^(họ đệm|họ và đệm|họ)$/.test(c));
+  const cTen = td.indexOf('tên');
+  const cSbd = td.findIndex((c) => /^(số báo danh|sbd|mã hs|mã học sinh)$/.test(c));
+  const ten: string[] = [];
+  const sbd: string[] = [];
+  for (const d of bang.slice(iTd + 1)) {
+    const hoTen = gon(cHoTen >= 0 ? d[cHoTen] : [cHoDem >= 0 ? d[cHoDem] : '', d[cTen]].join(' '));
+    if (!hoTen) continue;
+    const s = cSbd >= 0 ? chuanSbd(d[cSbd] ?? '') : '';
+    ten.push(hoTen);
+    sbd.push(/^\d{1,2}$/.test(s) ? s.padStart(3, '0') : s);
+  }
+  return ten.length ? { ten, sbd } : { loi: 'File không có học sinh nào dưới dòng tiêu đề "Họ và tên".' };
+}
 
 /** Áp các SBD sửa tay (theo vị trí trong danh sách) lên SBD tự đánh. */
 export function apSbd(ds: HocSinhMoi[], sua: Record<number, string>): HocSinhMoi[] {

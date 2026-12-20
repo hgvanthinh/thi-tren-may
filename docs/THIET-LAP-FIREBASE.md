@@ -72,9 +72,9 @@ Chỉ khi khẩn (GitHub hỏng), thầy chạy trên máy: `npm install`, `npm 
 ## 11. Tự deploy qua GitHub (đã làm 04/12/2026, ghi lại để làm lại khi cần)
 Chạy trong Cloud Shell của project (bằng tài khoản chủ project):
 1. Bật dịch vụ: Cloud Functions, Cloud Run, Cloud Build, Artifact Registry, Secret Manager, Firestore, Firebase Rules,
-   IAM Credentials, STS, Eventarc, Pub/Sub, Compute, Identity Toolkit.
+   IAM Credentials, STS, Eventarc, Pub/Sub, Compute, Identity Toolkit, Cloud Scheduler.
 2. Tạo tài khoản dịch vụ `github-deploy` (không tạo tệp khoá), cấp các vai: Firebase Rules Admin, Cloud Datastore Index Admin,
-   Cloud Functions Admin, Cloud Run Admin, Service Account User, Secret Manager Admin, Artifact Registry Admin,
+   Cloud Functions Admin, Cloud Run Admin, Cloud Scheduler Admin (cho hàm hẹn giờ `tuKetThucCa`), Service Account User, Secret Manager Admin, Artifact Registry Admin,
    Service Usage Consumer, Firebase Viewer.
 3. Tạo Workload Identity Pool `github` + provider OIDC `thi-tren-may-main` (issuer `https://token.actions.githubusercontent.com`),
    điều kiện `assertion.repository=='hgvanthinh/thi-tren-may' && assertion.ref=='refs/heads/main'`.

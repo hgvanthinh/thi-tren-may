@@ -53,6 +53,10 @@ export const tenTepHopLe = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001F]/g
 
 /** Danh sách số báo danh của lớp để phát cho học sinh, đúng thứ tự đang hiện trên màn hình. Không xuất mã cá nhân. */
 export const RONG_COT_SBD = [6, 16, 32];
+
+/** File mẫu để tạo lớp từ Excel: cùng cột với danh sách số báo danh, sẵn khung 40 dòng trống. */
+export const RONG_COT_MAU = [6, 16, 40];
+export const bangMauLop = (): O[][] => [['STT', 'Số báo danh', 'Họ và tên'], ...Array.from({ length: 40 }, (_, i): O[] => [i + 1, null, null])];
 export function bangSbd(hocSinh: { maHs: string; hoTen: string }[]): O[][] {
   return [['STT', 'Số báo danh', 'Họ và tên'], ...hocSinh.map((h, i): O[] => [i + 1, h.maHs, h.hoTen])];
 }
