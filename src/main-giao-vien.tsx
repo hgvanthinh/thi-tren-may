@@ -1,9 +1,3 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { GiaoVienApp } from './pages/giao-vien/GiaoVienApp';
+import { hienThongBaoTamDong } from './core/constants/tamDong';
 
-createRoot(document.getElementById('app')!).render(
-  <StrictMode>
-    <GiaoVienApp />
-  </StrictMode>,
-);
+hienThongBaoTamDong();
