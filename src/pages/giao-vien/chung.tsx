@@ -76,11 +76,17 @@ export function HopXacNhan(p: {
   );
 }
 
-/** Đầu trang: tiêu đề màu nhấn, dòng phụ, hàng nút bên dưới (như FeatureContentHeader của GVĐM). */
-export function DauTrang(p: { tieuDe: ReactNode; phu?: ReactNode; nut?: ReactNode }) {
+/**
+ * Đầu trang: tiêu đề màu nhấn, dòng phụ, hàng nút bên dưới (như FeatureContentHeader của GVĐM).
+ * `nutPhai`: nút nằm cùng hàng tiêu đề, sát phải (màn hẹp thì xuống dòng), đỡ tốn một hàng.
+ */
+export function DauTrang(p: { tieuDe: ReactNode; phu?: ReactNode; nut?: ReactNode; nutPhai?: ReactNode }) {
   return (
     <Box sx={{ mb: 2 }}>
-      <Typography variant="h1" component="h1" sx={{ color: MAU.chinh, fontSize: { xs: '1.2rem', sm: '1.5rem' } }}>{p.tieuDe}</Typography>
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="h1" component="h1" sx={{ color: MAU.chinh, fontSize: { xs: '1.2rem', sm: '1.5rem' } }}>{p.tieuDe}</Typography>
+        {p.nutPhai && <Stack direction="row" spacing={1}>{p.nutPhai}</Stack>}
+      </Stack>
       {p.phu && <Typography sx={{ mt: 0.25, fontSize: '0.88rem', color: '#6b7280' }}>{p.phu}</Typography>}
       {p.nut && <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.5, flexWrap: 'wrap' }}>{p.nut}</Stack>}
     </Box>
@@ -115,9 +121,12 @@ export function Khoi(p: { tieuDe?: ReactNode; phu?: ReactNode; nut?: ReactNode; 
 }
 
 /** Lưới thẻ tự xuống hàng, như danh sách lớp của GVĐM. */
-export const LUOI_THE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 3 } as const;
+export const LUOI_THE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 2 } as const;
 
-/** Thẻ một mục (lớp, đề): ảnh nền có biểu tượng + tên, nút chính to, hàng nút phụ (như FeatureItemCard của GVĐM). */
+/**
+ * Thẻ một mục (lớp, đề), gọn để một màn thấy được nhiều lớp: dải đầu có biểu tượng nhỏ + tên to + dòng nhãn/mô tả,
+ * chip đỏ khi cần chú ý, nút chính to, hàng nút phụ.
+ */
 export function The(p: {
   ten: string;
   bieuTuong: string;
@@ -137,35 +146,43 @@ export function The(p: {
         display: 'flex',
         flexDirection: 'column',
         borderRadius: '12px',
-        border: '2px solid #e9ecef',
-        transition: 'transform .2s, box-shadow .2s, border-color .2s',
-        '&:hover': { transform: 'translateY(-4px)', boxShadow: '0 8px 16px rgba(0,0,0,0.1)', borderColor: MAU.chinh },
+        border: '1px solid',
+        borderColor: p.chipNoiBat ? '#ef9a9a' : '#e3e6ee',
+        transition: 'box-shadow .2s, border-color .2s',
+        '&:hover': { boxShadow: '0 6px 14px rgba(102,126,234,0.15)', borderColor: MAU.chinh },
       }}
     >
-      <Box sx={{ height: 140, background: p.nenAnh, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px solid #e9ecef' }}>
-        {p.chipNoiBat && (
-          <Chip
-            size="small"
-            label={`● ${p.chipNoiBat.chu}`}
-            {...(p.chipNoiBat.href ? { component: 'a', href: p.chipNoiBat.href, clickable: true } : {})}
-            sx={{ position: 'absolute', top: 8, right: 8, bgcolor: '#d32f2f', color: '#fff', fontWeight: 700, boxShadow: '0 2px 6px rgba(211,47,47,0.45)', '&:hover': { bgcolor: '#b71c1c' } }}
-          />
-        )}
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
-          <Box sx={{ fontSize: '2.8rem', lineHeight: 1 }} aria-hidden>{p.bieuTuong}</Box>
-          {p.nhan && <Chip size="small" label={p.nhan} sx={{ bgcolor: 'rgba(255,255,255,0.85)', color: '#1565c0', fontWeight: 700 }} />}
+      <Stack direction="row" spacing={1.5} sx={{ px: 2, py: 1.5, background: p.nenAnh, alignItems: 'center' }}>
+        <Box
+          aria-hidden
+          sx={{ width: 44, height: 44, flexShrink: 0, borderRadius: '10px', bgcolor: 'rgba(255,255,255,0.8)', display: 'grid', placeItems: 'center', fontSize: '1.5rem' }}
+        >
+          {p.bieuTuong}
         </Box>
-        <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, px: 1.5, py: 1, background: 'linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 100%)' }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
             component="h2"
-            sx={{ display: 'inline-block', maxWidth: '100%', bgcolor: 'rgba(0,0,0,0.62)', color: '#fff', fontWeight: 700, fontSize: '0.9rem', px: 1, py: 0.25, borderRadius: '6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            title={p.ten}
+            sx={{ color: '#0d47a1', fontWeight: 800, fontSize: '1.35rem', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
           >
             {p.ten}
           </Typography>
+          {(p.nhan || p.moTa) && (
+            <Typography variant="body2" sx={{ color: '#37474f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {p.nhan && <b>{p.nhan}</b>}
+              {p.nhan && p.moTa && ' · '}
+              {p.moTa}
+            </Typography>
+          )}
         </Box>
-      </Box>
-      {p.moTa && (
-        <Typography variant="body2" color="text.secondary" sx={{ px: 2, pt: 1.5 }}>{p.moTa}</Typography>
+      </Stack>
+      {p.chipNoiBat && (
+        <Chip
+          size="small"
+          label={`● ${p.chipNoiBat.chu}`}
+          {...(p.chipNoiBat.href ? { component: 'a', href: p.chipNoiBat.href, clickable: true } : {})}
+          sx={{ mx: 2, mt: 1.5, alignSelf: 'flex-start', bgcolor: '#d32f2f', color: '#fff', fontWeight: 700, '&:hover': { bgcolor: '#b71c1c' } }}
+        />
       )}
       <Box sx={{ px: 2, pt: 1.5, pb: p.nutPhu ? 0.5 : 2, mt: 'auto' }}>
         <Button
@@ -173,12 +190,12 @@ export function The(p: {
           variant="contained"
           startIcon={p.nutChinh.icon}
           onClick={p.nutChinh.onClick}
-          sx={{ background: mau, fontWeight: 700, borderRadius: '8px', boxShadow: '0 4px 10px rgba(102,126,234,0.3)', '&:hover': { background: mau, filter: 'brightness(0.92)' } }}
+          sx={{ background: mau, fontWeight: 700, borderRadius: '8px', '&:hover': { background: mau, filter: 'brightness(0.92)' } }}
         >
           {p.nutChinh.chu}
         </Button>
       </Box>
-      {p.nutPhu && <Stack direction="row" spacing={0.5} sx={{ px: 1.5, pb: 1, flexWrap: 'wrap' }}>{p.nutPhu}</Stack>}
+      {p.nutPhu && <Stack direction="row" spacing={0.5} sx={{ px: 1, pb: 0.5, flexWrap: 'wrap' }}>{p.nutPhu}</Stack>}
     </Card>
   );
 }

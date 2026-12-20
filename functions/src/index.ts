@@ -1,3 +1,3 @@
-// Lối vào Cloud Functions. Tên hàm khớp HAM trong src/core/types/api.ts.
+// Lối vào Cloud Functions. Tên hàm gọi được khớp HAM trong src/core/types/api.ts; tuKetThucCa chạy theo hẹn giờ.
 export { vaoPhong, luuBai, nopBai } from './hocSinh';
-export { moCa, moKhoa, ketThucCa, themDapAn, chamCa, xoaLop } from './giaoVien';
+export { moCa, moKhoa, ketThucCa, themDapAn, chamCa, xoaLop, tuKetThucCa } from './giaoVien';

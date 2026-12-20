@@ -29,6 +29,23 @@ describe('tiêu đề đề giấy', () => {
     expect(t).toEqual({ truong: 'Trường THCS Mẫu', kyThi: 'ĐỀ KIỂM TRA GIỮA KÌ II NĂM HỌC 2026 – 2027', mon: 'Môn: Toán 8', thoiGian: 'Thời gian: 90 phút', maDe: '' });
     expect(docTieuDe([dong('Em đến trường mỗi ngày.')])).toBeUndefined();
   });
+  it('file giaoviendoimoi.com: bỏ qua ma trận/đặc tả trước tiêu đề, bỏ đường kẻ', () => {
+    const r = tachDe([
+      dong('Ma trận đề kiểm tra'), dong('- Nội dung nửa đầu học kì: 30% (3 điểm)'),
+      dong('TT\tChủ đề / Chương\tNội dung / đơn vị kiến thức\tSố tiết\t% Thời lượng', true),
+      dong('Bảng đặc tả đề kiểm tra'),
+      dong('TRƯỜNG PTDTBT TH&THCS YÊN THUẬN ────────── ĐỀ SỐ 1\tKIỂM TRA CUỐI HỌC KÌ I NĂM HỌC 2026 - 2027 MÔN: TIN HỌC – LỚP 9 Thời gian làm bài: 45 phút (không kể thời gian giao đề)', true),
+      dong('PHẦN I. Trắc nghiệm nhiều phương án lựa chọn (3,0 điểm)'),
+      ...cau(1),
+    ]).noiDung;
+    expect(r.tieuDe).toEqual({
+      truong: 'TRƯỜNG PTDTBT TH&THCS YÊN THUẬN',
+      kyThi: 'KIỂM TRA CUỐI HỌC KÌ I NĂM HỌC 2026 - 2027',
+      mon: 'MÔN: TIN HỌC – LỚP 9',
+      thoiGian: 'Thời gian làm bài: 45 phút (không kể thời gian giao đề)',
+      maDe: '',
+    });
+  });
   it('tên phần bỏ số thứ tự và điểm', () => {
     expect(tenPhanWord('I. PHẦN TRẮC NGHIỆM (7 điểm)')).toBe('PHẦN TRẮC NGHIỆM');
     expect(tenPhanWord('PHẦN II. Câu trắc nghiệm đúng sai')).toBe('Câu trắc nghiệm đúng sai');

@@ -19,7 +19,10 @@ import Typography from '@mui/material/Typography';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import ContentCopy from '@mui/icons-material/ContentCopy';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
+import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import Visibility from '@mui/icons-material/VisibilityOutlined';
 import { cauLoi } from '../../../core/utils/loi';
 import { TIEU_DE_TRONG, dsDe, nhanBanDe, soLaMa, taoDeMau, tongDiem, xoaDe, type CauGoc, type DeCuaToi } from '../../../features/kho-de';
@@ -102,14 +105,17 @@ export function TrangDe({ gvId, deId, che }: { gvId: string; deId?: string; che?
     }
     setDangTao(false);
   };
+  // Cùng thứ tự với dòng mô tả: Word (cách chính, nút đậm) → soạn trong app → lấy từ GVĐM; đề mẫu chỉ để thử nên nhạt nhất.
   const nutTao = (
     <>
-      <Button variant="outlined" onClick={taoMau} disabled={dangTao}>
+      <Button variant="contained" href="#de/word" startIcon={<UploadFileOutlined />} sx={{ background: NEN_DAU }}>
+        Tạo đề từ file Word
+      </Button>
+      <Button variant="outlined" href="#de/moi" startIcon={<EditNoteOutlined />}>Soạn đề mới</Button>
+      <NutLayTuGvdm />
+      <Button color="inherit" onClick={taoMau} disabled={dangTao} startIcon={<ScienceOutlined />} sx={{ color: 'text.secondary' }}>
         {dangTao ? 'Đang tạo…' : 'Tạo đề mẫu'}
       </Button>
-      <Button variant="outlined" href="#de/moi">Soạn đề mới</Button>
-      <NutLayTuGvdm />
-      <Button variant="contained" href="#de/word" sx={{ background: NEN_DAU }}>Tạo đề từ file Word</Button>
     </>
   );
 

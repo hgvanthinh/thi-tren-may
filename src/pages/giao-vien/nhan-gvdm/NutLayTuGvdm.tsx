@@ -2,6 +2,8 @@
 // bên đó rồi bấm "Thi trên máy": gói gửi thẳng về tab này, hộp "Nhận đề" hiện ra (useGoiTuGvdm), không mở thêm tab.
 import { useState } from 'react';
 import Button from '@mui/material/Button';
+import CloudDownloadOutlined from '@mui/icons-material/CloudDownloadOutlined';
+import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
 import Divider from '@mui/material/Divider';
 import ListItemText from '@mui/material/ListItemText';
 import ListSubheader from '@mui/material/ListSubheader';
@@ -28,7 +30,14 @@ export function NutLayTuGvdm() {
   };
   return (
     <>
-      <Button variant="outlined" onClick={(e) => setMoTai(e.currentTarget)}>Lấy từ Giáo Viên Đổi Mới</Button>
+      <Button
+        variant="outlined"
+        onClick={(e) => setMoTai(e.currentTarget)}
+        startIcon={<CloudDownloadOutlined />}
+        endIcon={<KeyboardArrowDown />}
+      >
+        Lấy từ Giáo Viên Đổi Mới
+      </Button>
       <Menu anchorEl={moTai} open={!!moTai} onClose={() => setMoTai(null)} slotProps={{ paper: { sx: { maxWidth: 360 } } }}>
         <ListSubheader sx={{ lineHeight: 1.45, py: 1, whiteSpace: 'normal', color: MAU.dam }}>
           Chọn chỗ lấy đề. Trang giaoviendoimoi.com mở ở tab mới; làm theo dòng hướng dẫn nhỏ, đề tự chuyển về tab này để

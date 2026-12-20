@@ -2,8 +2,10 @@
 import type { BaiLamDoc, CaThiDoc } from '../../core/types/firestore';
 import { dsBaiLam, dsCaCuaLop } from '../ca-thi';
 import { dsHocSinh } from '../lop-hoc';
-import { bangDiem, bangSbd, RONG_COT, RONG_COT_SBD, tenTepCa, tenTepHopLe } from './bangDiem';
+import { bangDiem, bangMauLop, bangSbd, RONG_COT, RONG_COT_MAU, RONG_COT_SBD, tenTepCa, tenTepHopLe } from './bangDiem';
 import { taoXlsx, taoZip } from './xlsx';
+
+export { docXlsx } from './docXlsx';
 
 type HsXuat = { id: string; maHs: string; hoTen: string };
 
@@ -42,4 +44,10 @@ export async function taiBangDiemLop(gvId: string, lop: { id: string; ten: strin
 export function taiDanhSachSbd(lop: { ten: string; namHoc: string }, hs: { maHs: string; hoTen: string }[]) {
   const tieuDe = ['DANH SÁCH HỌC SINH THAM GIA THI', `Lớp ${lop.ten} - Năm học ${lop.namHoc}`];
   taiVe(tenTepHopLe(`Số báo danh ${lop.ten} ${lop.namHoc}`) + '.xlsx', taoXlsx('Số báo danh', bangSbd(hs), RONG_COT_SBD, { tieuDe, khung: true }), XLSX);
+}
+
+/** Tải file mẫu danh sách lớp (STT, Số báo danh, Họ và tên) để điền rồi chọn lại khi tạo lớp. */
+export function taiMauLop() {
+  const tieuDe = ['DANH SÁCH HỌC SINH', 'Số báo danh để trống thì tự đánh theo tiền tố'];
+  taiVe('Mẫu danh sách lớp.xlsx', taoXlsx('Danh sách lớp', bangMauLop(), RONG_COT_MAU, { tieuDe, khung: true }), XLSX);
 }

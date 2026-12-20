@@ -5,7 +5,7 @@ import { DE_THU } from '../../tests/deThu';
 import { AN_HAN_NOP_PHUT } from '../../src/core/constants/hangSo';
 import { dongBangDe, type DeDongBang } from '../../src/features/de-thi';
 import {
-  AN_HAN_MS, baiMoi, kiemCaMo, ketQuaSbd, kiemGoi, kiemMoCa, kiemXoaLop, thongTinPhong, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
+  AN_HAN_MS, baiMoi, canTuKetThuc, kiemCaMo, ketQuaSbd, kiemGoi, kiemMoCa, kiemXoaLop, thongTinPhong, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
 } from './xuLy';
 
 const MAY = '11111111-2222-4333-8444-555555555555';
@@ -198,6 +198,12 @@ describe('giáo viên: kết thúc ca, mở khoá', () => {
     const tre = xuLyNop(sau, goi(6, { q1: tn(0) }), { maPhong: '123456', choXemDiem: false }, dong.ds_cau, d, tChot + AN_HAN_MS + 1, () => 'X');
     expect(tre.capNhat).toBeNull();
     expect(tre.ra.bienNhan).toBe('BN-123456-C0C0C0');
+  });
+  it('tự kết thúc ca chỉ khi đang mở và đã quá hạn nộp + ân hạn', () => {
+    expect(canTuKetThuc(ca(), HAN)).toBe(false);
+    expect(canTuKetThuc(ca(), HAN + AN_HAN_MS)).toBe(false);
+    expect(canTuKetThuc(ca(), HAN + AN_HAN_MS + 1)).toBe(true);
+    expect(canTuKetThuc(ca({ trangThai: 'ket_thuc' }), HAN + AN_HAN_MS + 1)).toBe(false);
   });
   it('kết thúc ca không đụng bài chưa từng vào hoặc đã nộp', () => {
     expect(xuLyKetThuc(bai(), '123456', d, T0, () => 'X').capNhat).toBeNull();

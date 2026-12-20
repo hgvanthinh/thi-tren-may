@@ -34,6 +34,11 @@ export function kiemXoaLop(dsCa: Pick<CaThiDoc, 'trangThai' | 'hanNop'>[], bayGi
   if (dsCa.some((c) => c.trangThai === 'mo' && bayGio <= c.hanNop + AN_HAN_MS)) throw loi('CA_DANG_MO');
 }
 
+/** Hàm hẹn giờ tự kết thúc ca: đang mở và đã quá hạn nộp + ân hạn (máy học sinh không gửi gì được nữa). */
+export function canTuKetThuc(ca: Pick<CaThiDoc, 'trangThai' | 'hanNop'>, bayGio: number): boolean {
+  return ca.trangThai === 'mo' && bayGio > ca.hanNop + AN_HAN_MS;
+}
+
 /** Trang vào phòng: lớp, bài thi, giờ bắt đầu. Ca cũ chưa có tenDe/tenLop thì lấy tên ca ("đề · lớp"). */
 export function thongTinPhong(ca: CaThiDoc): ThongTinPhong {
   return { tenLop: ca.tenLop ?? '', tenDe: ca.tenDe ?? ca.ten, batDau: ca.batDau, thoiLuongPhut: ca.thoiLuongPhut };

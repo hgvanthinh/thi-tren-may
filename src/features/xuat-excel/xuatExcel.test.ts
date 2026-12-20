@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { BaiLamDoc } from '../../core/types/firestore';
-import { bangDiem, bangSbd, tenTepCa } from './bangDiem';
+import { bangDiem, bangMauLop, bangSbd, tenTepCa } from './bangDiem';
+import { docXlsx } from './docXlsx';
 import { taoXlsx, taoZip } from './xlsx';
 
 const hs = [
@@ -74,5 +75,29 @@ describe('danh sách số báo danh', () => {
       [3, 'HSGIA003', 'Nguyễn Văn Chưa'],
     ]);
     expect(JSON.stringify(b)).not.toMatch(/4826|1357|2468/);
+  });
+});
+
+describe('đọc file Excel', () => {
+  const ab = (u: Uint8Array) => u.slice().buffer;
+  it('đọc lại file mẫu tạo lớp: dòng đầu trang, tiêu đề cột, ô trống', () => {
+    const bang = docXlsx(ab(taoXlsx('Danh sách lớp', bangMauLop().slice(0, 3), [], { tieuDe: ['DANH SÁCH HỌC SINH'], khung: true })));
+    expect(bang[0]).toEqual(['DANH SÁCH HỌC SINH']);
+    expect(bang[1]).toEqual([]);
+    expect(bang[2]).toEqual(['STT', 'Số báo danh', 'Họ và tên']);
+    expect(bang[3]).toEqual(['1', '', '']);
+  });
+  it('file lưu từ Excel: chữ dùng chung (sharedStrings, nhiều định dạng), số, trang tính đầu theo workbook', () => {
+    const tep = {
+      'xl/workbook.xml': '<workbook xmlns:r="r"><sheets><sheet name="Lớp" sheetId="1" r:id="rId3"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId3" Target="worksheets/sheet2.xml"/></Relationships>',
+      'xl/sharedStrings.xml': '<sst><si><t>Họ và tên</t></si><si><r><t>Nguyễn </t></r><r><rPr><b/></rPr><t>Minh &amp; Anh</t></r><rPh><t>x</t></rPh></si></sst>',
+      'xl/worksheets/sheet2.xml': '<worksheet><sheetData><row r="2"><c r="B2" t="s"><v>0</v></c></row><row r="3"><c r="A3"><v>15</v></c><c r="B3" t="s"><v>1</v></c></row></sheetData></worksheet>',
+    };
+    const u = zipSync(Object.fromEntries(Object.entries(tep).map(([k, v]) => [k, strToU8(v)])));
+    expect(docXlsx(ab(u))).toEqual([[], ['', 'Họ và tên'], ['15', 'Nguyễn Minh & Anh']]);
+  });
+  it('không phải .xlsx thì báo lỗi tiếng Việt', () => {
+    expect(() => docXlsx(new Uint8Array([1, 2, 3]).buffer)).toThrow(/xlsx/);
   });
 });

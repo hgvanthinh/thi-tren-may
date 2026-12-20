@@ -1,7 +1,7 @@
 // Ca thi phía giáo viên, theo cách vận hành của Chấm bài trên giấy (GVĐM):
 // - HopBatDau: bấm "Bắt đầu" trên thẻ lớp → chọn đề + cài đặt → hàm moCa đóng băng đề ở máy chủ → vào thẳng màn theo dõi.
 // - DanhSachCa: các ca gần đây, mỗi dòng có nút Theo dõi / Xem điểm; ca đang mở có thêm nút Kết thúc ca.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -11,7 +11,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import FormLabel from '@mui/material/FormLabel';
+import InputAdornment from '@mui/material/InputAdornment';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
@@ -28,7 +28,7 @@ import { cauLoi } from '../../../core/utils/loi';
 import { DANG_NGOAI_MAY, choPhepHienDiem, deCoNghe } from '../../../core/utils/tinhChatDe';
 import { dsDe, type DeCuaToi } from '../../../features/kho-de';
 import type { Lop } from '../../../features/lop-hoc';
-import { dsCa, ketThucCa, moCa, type CaThi } from '../../../features/ca-thi';
+import { dsCa, giaiDoanCa, ketThucCa, moCa, type CaThi, type GiaiDoanCa } from '../../../features/ca-thi';
 import { DauTrang, HopXacNhan, LOI_GV, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
 import { MAU, NEN_DAU } from '../chuDe';
 
@@ -37,6 +37,14 @@ const NHO_DE = 'ttm_de_gan_nhat';
 const NHO_CAI_DAT = 'ttm_cai_dat_ca';
 const CAI_DAT_DAU = { phut: 45, khoaSau: 3, soLanNghe: 2, choXemDiem: false };
 type CaiDat = typeof CAI_DAT_DAU;
+
+/** Nhãn ca trong danh sách. Hết giờ mà chưa kết thúc: máy chủ tự kết thúc trong ít phút, giáo viên bấm luôn cũng được. */
+const CHIP_CA: Record<GiaiDoanCa, { mau: 'success' | 'warning' | 'default'; nhan: string }> = {
+  dang_thi: { mau: 'success', nhan: 'Đang mở' },
+  an_han: { mau: 'warning', nhan: 'Hết giờ' },
+  cho_ket_thuc: { mau: 'warning', nhan: 'Hết giờ' },
+  ket_thuc: { mau: 'default', nhan: 'Đã kết thúc' },
+};
 
 function docCaiDat(): CaiDat {
   try {
@@ -48,6 +56,31 @@ function docCaiDat(): CaiDat {
 }
 
 const cauCua = (d: DeCuaToi) => d.noiDung.nhom.reduce((t, n) => t + n.cau.length, 0);
+
+/** Thời lượng hay dùng (một tiết, hai tiết…): bấm một lần thay vì gõ. */
+const PHUT_NHANH = [15, 45, 60, 90];
+
+function NhanCaiDat({ children, mb = 0.75 }: { children: ReactNode; mb?: number }) {
+  return <Typography variant="body2" sx={{ fontWeight: 600, mb }}>{children}</Typography>;
+}
+
+/** Ô số gọn (không chiếm cả hàng), đơn vị ghi ngay trong ô. */
+function OSo(p: { value: number; donVi: string; nhan: string; min: number; max: number; loi?: boolean; onDoi(n: number): void }) {
+  return (
+    <TextField
+      type="number"
+      value={p.value}
+      error={p.loi}
+      fullWidth={false}
+      onChange={(e) => p.onDoi(Number(e.target.value))}
+      sx={{ width: 112, bgcolor: '#fff' }}
+      slotProps={{
+        htmlInput: { min: p.min, max: p.max, 'aria-label': p.nhan },
+        input: { endAdornment: <InputAdornment position="end">{p.donVi}</InputAdornment> },
+      }}
+    />
+  );
+}
 
 /** Hộp "Bắt đầu thi" cho một lớp. Hộp này cũng là bước xác nhận: nói rõ đề sẽ bị đóng băng và giờ tính từ lúc bấm. */
 export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDong(): void }) {
@@ -92,86 +125,109 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
   };
 
   return (
-    <Dialog open onClose={dangMo ? undefined : onDong} maxWidth="md" fullWidth>
+    <Dialog open onClose={dangMo ? undefined : onDong} maxWidth="lg" fullWidth>
       <DialogTitle sx={{ fontWeight: 700, color: MAU.chinh }}>
         Bắt đầu thi · Lớp {lop.ten} ({lop.soHs} em)
       </DialogTitle>
       <DialogContent dividers>
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Chọn đề</Typography>
-          <Button size="small" href="#de" onClick={onDong}>Thêm/Sửa đề</Button>
-        </Stack>
-        <TrangThaiTai dangTai={!de && !loi} loi={loi}>
-          {de?.length === 0 ? (
-            <Alert severity="warning" action={<Button size="small" href="#de" onClick={onDong}>Tạo ngay</Button>}>
-              Chưa có đề nào.
-            </Alert>
-          ) : (
-            <RadioGroup value={deId} onChange={(e) => setDeId(e.target.value)}>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0,1fr))', md: 'repeat(3, minmax(0,1fr))' }, gap: 1 }}>
-                {de?.map((d) => (
-                  <FormControlLabel
-                    key={d.id}
-                    value={d.id}
-                    control={<Radio size="small" />}
-                    sx={{ mr: 0, minWidth: 0, border: '1px solid', borderColor: deId === d.id ? MAU.chinh : 'divider', borderRadius: 2, pr: 1 }}
-                    label={
-                      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-                        <Typography variant="body2" title={d.ten} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{d.ten}</Typography>
-                        <Chip size="small" label={`${cauCua(d)} câu`} sx={{ fontSize: '0.7rem', height: 18, flexShrink: 0 }} />
-                      </Stack>
-                    }
-                  />
-                ))}
-              </Box>
-            </RadioGroup>
-          )}
-        </TrangThaiTai>
+        {/* Màn rộng: trái chọn đề, phải cài đặt; màn hẹp: xếp chồng. */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 380px' }, gap: 3, alignItems: 'start' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Chọn đề</Typography>
+              <Button size="small" href="#de" onClick={onDong}>Thêm/Sửa đề</Button>
+            </Stack>
+            <TrangThaiTai dangTai={!de && !loi} loi={loi}>
+              {de?.length === 0 ? (
+                <Alert severity="warning" action={<Button size="small" href="#de" onClick={onDong}>Tạo ngay</Button>}>
+                  Chưa có đề nào.
+                </Alert>
+              ) : (
+                <RadioGroup value={deId} onChange={(e) => setDeId(e.target.value)}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0,1fr))' }, gap: 1, maxHeight: { md: '55vh' }, overflowY: 'auto', p: 0.25 }}>
+                    {de?.map((d) => (
+                      <FormControlLabel
+                        key={d.id}
+                        value={d.id}
+                        control={<Radio size="small" />}
+                        sx={{
+                          mr: 0,
+                          ml: 0,
+                          minWidth: 0,
+                          border: '1px solid',
+                          borderColor: deId === d.id ? MAU.chinh : 'divider',
+                          bgcolor: deId === d.id ? 'rgba(102,126,234,0.08)' : 'transparent',
+                          borderRadius: 2,
+                          pr: 1,
+                        }}
+                        label={
+                          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+                            <Typography variant="body2" title={d.ten} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, fontWeight: deId === d.id ? 700 : 400 }}>
+                              {d.ten}
+                            </Typography>
+                            <Chip size="small" label={`${cauCua(d)} câu`} sx={{ fontSize: '0.7rem', height: 18, flexShrink: 0 }} />
+                          </Stack>
+                        }
+                      />
+                    ))}
+                  </Box>
+                </RadioGroup>
+              )}
+            </TrangThaiTai>
+          </Box>
 
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mt: 3, mb: 1.5 }}>Cài đặt ca thi</Typography>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField
-            type="number"
-            label="Thời gian (phút)"
-            value={cd.phut}
-            error={!phutHopLe}
-            helperText={!phutHopLe ? 'Từ 5 đến 240 phút' : ' '}
-            onChange={(e) => setCd({ ...cd, phut: Number(e.target.value) })}
-            slotProps={{ htmlInput: { min: 5, max: 240 } }}
-          />
-          {coNghe && (
-            <TextField
-              type="number"
-              label="Số lần được nghe"
-              value={cd.soLanNghe}
-              helperText=" "
-              onChange={(e) => setCd({ ...cd, soLanNghe: Math.max(0, Math.min(5, Number(e.target.value))) })}
-              slotProps={{ htmlInput: { min: 0, max: 5 } }}
-            />
-          )}
-        </Stack>
-        <FormLabel component="legend" sx={{ mb: 1 }}>Học sinh rời màn hình</FormLabel>
-        <ToggleButtonGroup exclusive size="small" color="primary" value={cd.khoaSau} onChange={(_, v) => v !== null && setCd({ ...cd, khoaSau: v })} sx={{ flexWrap: 'wrap' }}>
-          <ToggleButton value={3}>Khoá sau 3 lần</ToggleButton>
-          <ToggleButton value={5}>Khoá sau 5 lần</ToggleButton>
-          <ToggleButton value={0}>Chỉ cảnh báo</ToggleButton>
-        </ToggleButtonGroup>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          {cd.khoaSau
-            ? `Mỗi lần rời màn hình (đổi tab, đổi cửa sổ, thoát toàn màn hình) được ghi lại và thầy cô thấy ngay. Rời ${cd.khoaSau} lần thì bài bị khoá: học sinh không làm tiếp được cho đến khi thầy cô mở khoá. Bài đã làm vẫn giữ nguyên.`
-            : 'Mỗi lần rời màn hình được ghi lại và thầy cô thấy số lần; học sinh nhận cảnh báo nhưng bài không bị khoá.'}
-        </Typography>
-        <Box>
-          <FormControlLabel
-            sx={{ mt: 1 }}
-            control={<Switch checked={cd.choXemDiem && hienDiemDuoc} disabled={!hienDiemDuoc} onChange={(e) => setCd({ ...cd, choXemDiem: e.target.checked })} />}
-            label="Cho học sinh xem điểm sau khi nộp"
-          />
-          {!hienDiemDuoc && (
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 1 }}>
-              Chỉ dùng được với đề toàn trắc nghiệm và đúng/sai. Đề có câu trả lời ngắn thì điểm có thể đổi sau khi thầy cô thêm cách viết chấp nhận.
-            </Typography>
-          )}
+          <Stack spacing={2} sx={{ p: 2, borderRadius: 2, bgcolor: MAU.nen, border: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Cài đặt ca thi</Typography>
+            <Box>
+              <NhanCaiDat>Thời gian làm bài</NhanCaiDat>
+              <Stack direction="row" useFlexGap sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  color="primary"
+                  value={PHUT_NHANH.includes(cd.phut) ? cd.phut : null}
+                  onChange={(_, v) => v !== null && setCd({ ...cd, phut: v })}
+                  aria-label="Chọn nhanh thời gian"
+                  sx={{ bgcolor: '#fff' }}
+                >
+                  {PHUT_NHANH.map((p) => <ToggleButton key={p} value={p} sx={{ px: 1.5 }}>{p}</ToggleButton>)}
+                </ToggleButtonGroup>
+                <OSo value={cd.phut} donVi="phút" nhan="Thời gian (phút)" min={5} max={240} loi={!phutHopLe} onDoi={(n) => setCd({ ...cd, phut: n })} />
+              </Stack>
+              {!phutHopLe && <Typography variant="caption" color="error">Từ 5 đến 240 phút</Typography>}
+            </Box>
+            {coNghe && (
+              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                <NhanCaiDat mb={0}>Số lần được nghe</NhanCaiDat>
+                <OSo value={cd.soLanNghe} donVi="lần" nhan="Số lần được nghe" min={0} max={5} onDoi={(n) => setCd({ ...cd, soLanNghe: Math.max(0, Math.min(5, n)) })} />
+              </Stack>
+            )}
+            <Box>
+              <NhanCaiDat>Học sinh rời màn hình</NhanCaiDat>
+              <ToggleButtonGroup exclusive fullWidth size="small" color="primary" value={cd.khoaSau} onChange={(_, v) => v !== null && setCd({ ...cd, khoaSau: v })} sx={{ bgcolor: '#fff' }}>
+                <ToggleButton value={3}>Khoá sau 3 lần</ToggleButton>
+                <ToggleButton value={5}>Khoá sau 5 lần</ToggleButton>
+                <ToggleButton value={0}>Chỉ cảnh báo</ToggleButton>
+              </ToggleButtonGroup>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, lineHeight: 1.45 }}>
+                {cd.khoaSau
+                  ? `Mỗi lần rời màn hình (đổi tab, đổi cửa sổ, thoát toàn màn hình) được ghi lại, thầy cô thấy ngay. Rời ${cd.khoaSau} lần thì bài bị khoá cho đến khi thầy cô mở khoá; bài đã làm vẫn giữ.`
+                  : 'Mỗi lần rời màn hình được ghi lại, thầy cô thấy số lần; học sinh nhận cảnh báo nhưng bài không bị khoá.'}
+              </Typography>
+            </Box>
+            <Box>
+              <FormControlLabel
+                sx={{ m: 0 }}
+                control={<Switch checked={cd.choXemDiem && hienDiemDuoc} disabled={!hienDiemDuoc} onChange={(e) => setCd({ ...cd, choXemDiem: e.target.checked })} />}
+                label="Cho học sinh xem điểm sau khi nộp"
+              />
+              {!hienDiemDuoc && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.45 }}>
+                  Chỉ dùng được với đề toàn trắc nghiệm và đúng/sai. Đề có câu trả lời ngắn thì điểm có thể đổi sau khi thầy cô thêm cách viết chấp nhận.
+                </Typography>
+              )}
+            </Box>
+          </Stack>
         </Box>
         {khongCauMay ? (
           <Alert severity="error" sx={{ mt: 2 }}>Đề này chỉ có câu tự luận/thực hành, không có câu nào làm trên máy. Chọn đề khác.</Alert>
@@ -235,7 +291,8 @@ export function DanhSachCa({ gvId }: { gvId: string }) {
           <Stack spacing={1.25}>
             {ca?.map((c) => {
               const [tenDe, tenLop] = tachTen(c.ten);
-              const mo = c.trangThai === 'mo';
+              const giaiDoan = giaiDoanCa(c);
+              const mo = giaiDoan !== 'ket_thuc';
               return (
                 <Box
                   key={c.id}
@@ -265,7 +322,7 @@ export function DanhSachCa({ gvId }: { gvId: string }) {
                     </Typography>
                   </Box>
                   <Stack direction="row" spacing={1} sx={{ flexShrink: 0, alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
-                    <Chip size="small" color={mo ? 'success' : 'default'} label={mo ? 'Đang mở' : 'Đã kết thúc'} />
+                    <Chip size="small" color={CHIP_CA[giaiDoan].mau} label={CHIP_CA[giaiDoan].nhan} />
                     {mo && (
                       <Button size="small" variant="contained" startIcon={<DesktopWindowsOutlined />} href={'#theo-doi/' + c.id} sx={{ background: NEN_DAU }}>
                         Theo dõi

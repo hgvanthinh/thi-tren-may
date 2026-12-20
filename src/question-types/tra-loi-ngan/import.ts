@@ -18,8 +18,9 @@ export const nhap: DangCauNhap = {
     return { src: { de: c.question, dap_an: [...new Set([chinh, ...phu])] } };
   },
   tuWord(k) {
-    if (k.pa.length) return null;
-    const da = [...new Set((k.dapAn ?? '').split(/\s*(?:\/|;|\||hoặc)\s*/iu).map((s) => s.trim().replace(/[.,]+$/, '')).filter(Boolean))];
+    // File giaoviendoimoi.com ghi đáp án trả lời ngắn thành một dòng "A. CPU" dưới câu: một phương án duy nhất là đáp án.
+    if (k.pa.length > 1) return null;
+    const da = [...new Set((k.dapAn ?? k.pa[0]?.chu ?? '').split(/\s*(?:\/|;|\||hoặc)\s*/iu).map((s) => s.trim().replace(/[.,]+$/, '')).filter(Boolean))];
     const dai = da.some((d) => d.length > DO_DAI_TRA_LOI_NGAN);
     return {
       src: { de: k.de, dap_an: da.length ? da : [''] },

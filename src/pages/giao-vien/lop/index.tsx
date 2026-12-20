@@ -1,6 +1,6 @@
 // Trang Lớp học, theo trang Lớp học của Chấm bài trên giấy (GVĐM): mỗi lớp một thẻ, nút chính "Bắt đầu" mở ca thi cho lớp đó.
-// Tạo lớp bằng cách dán danh sách họ tên; số báo danh tự đánh theo tiền tố (HS001, HS002…), xem và sửa tay từng em ngay khi tạo; hộp Sửa lớp sửa tiền tố và danh sách (sửa họ tên, thêm, xoá em).
-import { useCallback, useEffect, useState } from 'react';
+// Tạo lớp bằng cách dán danh sách họ tên hoặc chọn file Excel (có file mẫu, cột SBD tuỳ chọn); số báo danh tự đánh theo tiền tố (HS001, HS002…), xem và sửa tay từng em ngay khi tạo; hộp Sửa lớp sửa tiền tố và danh sách (sửa họ tên, thêm, xoá em).
+import { useCallback, useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -8,6 +8,7 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import FormHelperText from '@mui/material/FormHelperText';
 import InputBase from '@mui/material/InputBase';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -23,20 +24,22 @@ import Badge from '@mui/icons-material/BadgeOutlined';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
+import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
 import Undo from '@mui/icons-material/Undo';
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import { cauLoi } from '../../../core/utils/loi';
 import { caDangMo, dsCaCuaLop, dsCaDangMo, type CaThi } from '../../../features/ca-thi';
-import { taiBangDiemLop, taiDanhSachSbd } from '../../../features/xuat-excel';
+import { docXlsx, taiBangDiemLop, taiDanhSachSbd, taiMauLop } from '../../../features/xuat-excel';
 import {
-  apSbd, chuanSbd, chuanTienTo, docDanhSach, dsHocSinh, dsLop, laTienTo, sbd, soThaoTacSua, suaDanhSach, suaLop, taoLop, tienToCua, viTriSbdLoi, xoaLop,
+  apSbd, chuanSbd, chuanSoDau, chuanTienTo, docDanhSach, dsHocSinh, dsLop, laTienTo, loiSoDau, sbd, soThaoTacSua, suaDanhSach, suaLop, taoLop, tienToCua, tuBangExcel, viTriSbdLoi, xoaLop,
   LOP_TOI_DA, TIEN_TO_MAC_DINH, type HocSinh, type HocSinhMoi, type KetQuaDoc, type Lop,
 } from '../../../features/lop-hoc';
 import { DauTrang, HopXacNhan, LOI_GV, LUOI_THE, The, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
 import { MAU, NEN_DAU, NEN_NUT_XANH } from '../chuDe';
 import { HopBatDau } from '../ca-thi';
 
-const LOP_GIA = ['Nguyễn Văn An', 'Trần Thị Bình', 'Lò Văn Chung', 'Giàng Thị Dung', 'Ma Văn Em'].join('\n');
+const LOP_GIA = ['Nguyễn Minh Anh', 'Trần Gia Bảo', 'Lê Ngọc Hân', 'Phạm Đức Huy', 'Hoàng Thu Trang'].join('\n');
 
 export function TrangLop({ gvId }: { gvId: string }) {
   const [ds, setDs] = useState<Lop[]>();
@@ -58,7 +61,7 @@ export function TrangLop({ gvId }: { gvId: string }) {
   }, [tai]);
 
   const nutTao = (chu: string) => (
-    <Button variant="contained" onClick={() => setTaoMoi(true)} sx={{ background: NEN_DAU }}>{chu}</Button>
+    <Button variant="contained" startIcon={<GroupAddOutlined />} onClick={() => setTaoMoi(true)} sx={{ background: NEN_DAU }}>{chu}</Button>
   );
 
   return (
@@ -66,7 +69,7 @@ export function TrangLop({ gvId }: { gvId: string }) {
       <DauTrang
         tieuDe="Lớp học"
         phu={<>Bấm <b>Bắt đầu</b> trên thẻ lớp để mở ca thi. Chỉ lưu số báo danh và họ tên; dùng tên giả khi thử.</>}
-        nut={nutTao('Tạo lớp mới')}
+        nutPhai={(!!ds?.length || !!loi) && nutTao('Tạo lớp mới')}
       />
       <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
         {ds?.length === 0 ? (
@@ -80,8 +83,8 @@ export function TrangLop({ gvId }: { gvId: string }) {
                 bieuTuong="🏫"
                 nhan={`${l.soHs} học sinh`}
                 chipNoiBat={caMo.has(l.id) ? { chu: 'Đang mở ca thi', href: '#theo-doi/' + caMo.get(l.id)!.id } : undefined}
-                nenAnh="linear-gradient(135deg, #bbdefb 0%, #90caf9 100%)"
-                moTa={`Năm học ${l.namHoc}`}
+                nenAnh="linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%)"
+                moTa={l.namHoc}
                 nutChinh={{ chu: 'Bắt đầu', icon: <PlayArrow />, mau: NEN_NUT_XANH, onClick: () => setBatDau(l) }}
                 nutPhu={
                   <>
@@ -193,18 +196,38 @@ function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onX
   const [ten, setTen] = useState('8A');
   const [namHoc, setNamHoc] = useState('2026-2027');
   const [tienTo, setTienTo] = useState(TIEN_TO_MAC_DINH);
+  const [soDau, setSoDau] = useState('001');
   const [chu, setChu] = useState('');
   /** SBD sửa tay, theo vị trí em trong danh sách. */
   const [sua, setSua] = useState<Record<number, string>>({});
   const [xacNhan, setXacNhan] = useState<KetQuaDoc>();
   const [dangLuu, setDangLuu] = useState(false);
+  const [loiExcel, setLoiExcel] = useState('');
 
-  const doc = docDanhSach(chu, tienTo);
+  const doc = docDanhSach(chu, tienTo, Number(soDau) || 1);
+  const soDauLoi = loiSoDau(soDau, doc.hocSinh.length);
   const hocSinh = apSbd(doc.hocSinh, sua);
   const sbdLoi = viTriSbdLoi(hocSinh);
   const quaNhieu = hocSinh.length > LOP_TOI_DA;
   const namHocDung = /^\d{4}-\d{4}$/.test(namHoc);
   const daSua = Object.keys(sua).some((i) => Number(i) < hocSinh.length);
+
+  /** File Excel: họ tên đổ vào ô danh sách, SBD có trong file thành SBD sửa tay (ô SBD trống thì tự đánh theo tiền tố). */
+  async function nhapExcel(e: ChangeEvent<HTMLInputElement>) {
+    const tep = e.target.files?.[0];
+    e.target.value = '';
+    if (!tep) return;
+    setLoiExcel('');
+    try {
+      const kq = tuBangExcel(docXlsx(await tep.arrayBuffer()));
+      if ('loi' in kq) return setLoiExcel(kq.loi);
+      setChu(kq.ten.join('\n'));
+      setSua(Object.fromEntries(kq.sbd.flatMap((s, i) => (s ? [[i, s]] : []))));
+      baoNhanh(`Đã đọc ${kq.ten.length} học sinh từ ${tep.name}`);
+    } catch (loi) {
+      setLoiExcel(loi instanceof Error ? loi.message : 'Không đọc được file.');
+    }
+  }
 
   return (
     <Dialog
@@ -219,10 +242,29 @@ function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onX
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ pt: 1, alignItems: 'flex-start' }}>
           <TextField label="Tên lớp" value={ten} autoFocus onChange={(e) => setTen(e.target.value)} slotProps={{ htmlInput: { maxLength: 50 } }} />
           <TextField label="Năm học" value={namHoc} onChange={(e) => setNamHoc(e.target.value)} placeholder="2026-2027" error={!namHocDung} />
-          <OTienTo tienTo={tienTo} onDoi={setTienTo} />
+          <OTienTo tienTo={tienTo} onDoi={setTienTo} soDau={Number(soDau) || 1} loiThem={soDauLoi}>
+            <TextField
+              label="SBD bắt đầu"
+              value={soDau}
+              onChange={(e) => setSoDau(chuanSoDau(e.target.value))}
+              onBlur={() => soDau && setSoDau(soDau.padStart(3, '0'))}
+              error={!!soDauLoi}
+              sx={{ width: 130, flexShrink: 0 }}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: 'numeric', maxLength: 3, style: { fontFamily: 'monospace', fontWeight: 700, letterSpacing: 2 } } }}
+            />
+          </OTienTo>
         </Stack>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ flex: 1, minHeight: 0 }}>
           <Stack spacing={1} sx={{ flex: 1, minHeight: 0 }}>
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+              <Button variant="outlined" size="small" component="label" startIcon={<UploadFileOutlined />}>
+                Chọn file Excel
+                <input type="file" accept=".xlsx" hidden onChange={nhapExcel} />
+              </Button>
+              <Button size="small" startIcon={<FileDownloadOutlined />} onClick={taiMauLop}>Tải mẫu Excel</Button>
+              <Typography variant="caption" color="text.secondary">hoặc dán danh sách vào ô dưới</Typography>
+            </Stack>
+            {loiExcel && <Alert severity="error" onClose={() => setLoiExcel('')}>{loiExcel}</Alert>}
             <TextField
               label="Danh sách họ tên (dán từ Excel)"
               value={chu}
@@ -251,7 +293,7 @@ function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onX
         <Button onClick={onDong}>Huỷ</Button>
         <Button
           variant="contained"
-          disabled={!hocSinh.length || doc.loi.length > 0 || sbdLoi.size > 0 || quaNhieu || !namHocDung || !ten.trim() || !laTienTo(tienTo)}
+          disabled={!hocSinh.length || doc.loi.length > 0 || sbdLoi.size > 0 || !!soDauLoi || quaNhieu || !namHocDung || !ten.trim() || !laTienTo(tienTo)}
           onClick={() => setXacNhan({ hocSinh, loi: doc.loi })}
           sx={{ background: NEN_DAU }}
         >
@@ -367,26 +409,43 @@ function BangSbdMoi({ ten, namHoc, hocSinh, sbdLoi, daSua, onSua, onDanhLai }: {
   );
 }
 
-const baSbd = (tienTo: string) => `${sbd(tienTo, 1)}, ${sbd(tienTo, 2)}, ${sbd(tienTo, 3)}…`;
+const baSbd = (tienTo: string, dau = 1) => `${sbd(tienTo, dau)}, ${sbd(tienTo, dau + 1)}, ${sbd(tienTo, dau + 2)}…`;
 
-/** Ô tiền tố số báo danh, luôn ghi rõ SBD sẽ ra sao. `sbdCu`: lớp cũ chưa có tiền tố (SBD 01, 02…), để trống là giữ nguyên. */
-function OTienTo({ tienTo, onDoi, sbdCu }: { tienTo: string; onDoi(t: string): void; sbdCu?: string[] }) {
+/** Ô tiền tố số báo danh, luôn ghi rõ SBD sẽ ra sao. `sbdCu`: lớp cũ chưa có tiền tố (SBD 01, 02…), để trống là giữ nguyên.
+ *  Khi tạo lớp: `children` là ô "SBD bắt đầu" (`soDau`) đứng cạnh, dòng nhắc nằm chung dưới cả hai ô cho khỏi xuống dòng; `loiThem` là lỗi của ô đó. */
+function OTienTo({ tienTo, onDoi, sbdCu, soDau = 1, loiThem, children }: {
+  tienTo: string;
+  onDoi(t: string): void;
+  sbdCu?: string[];
+  soDau?: number;
+  loiThem?: string;
+  children?: ReactNode;
+}) {
   const giuCu = !!sbdCu && !tienTo;
+  const loiTienTo = !giuCu && !laTienTo(tienTo);
   const nhac = giuCu
     ? `Lớp này chưa có tiền tố, số báo danh đang là ${sbdCu.slice(0, 3).join(', ')}… Để trống: giữ như cũ. Gõ tiền tố (ví dụ ${TIEN_TO_MAC_DINH}) để đổi thành ${baSbd(TIEN_TO_MAC_DINH)}`
-    : laTienTo(tienTo)
-      ? `Số báo danh sẽ là ${baSbd(tienTo)}`
-      : `Tiền tố cần 2–4 chữ hoặc số, ví dụ ${TIEN_TO_MAC_DINH} → ${baSbd(TIEN_TO_MAC_DINH)}`;
-  return (
+    : loiTienTo
+      ? `Tiền tố cần 2–4 chữ hoặc số, ví dụ ${TIEN_TO_MAC_DINH} → ${baSbd(TIEN_TO_MAC_DINH)}`
+      : loiThem ?? `Số báo danh sẽ là ${baSbd(tienTo, soDau)}`;
+  const o = (
     <TextField
       label="Tiền tố số báo danh"
       value={tienTo}
       placeholder={`Ví dụ: ${TIEN_TO_MAC_DINH}`}
       onChange={(e) => onDoi(chuanTienTo(e.target.value))}
-      error={!giuCu && !laTienTo(tienTo)}
-      helperText={nhac}
+      error={loiTienTo}
+      helperText={children ? undefined : nhac}
+      sx={children ? { width: 180, flexShrink: 0 } : undefined}
       slotProps={{ inputLabel: { shrink: true }, htmlInput: { maxLength: 4, style: { fontFamily: 'monospace', fontWeight: 700, letterSpacing: 2 } } }}
     />
+  );
+  if (!children) return o;
+  return (
+    <Box sx={{ flexShrink: 0 }}>
+      <Stack direction="row" spacing={2}>{o}{children}</Stack>
+      <FormHelperText error={loiTienTo || !!loiThem} sx={{ mx: 1.75 }}>{nhac}</FormHelperText>
+    </Box>
   );
 }
 

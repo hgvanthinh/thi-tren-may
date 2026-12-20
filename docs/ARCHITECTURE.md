@@ -64,7 +64,7 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
         │ vaoPhong (kèm đề) · luuBai · nopBai       │ đọc dữ liệu của mình (luật Firestore),
         ▼                                           │ onSnapshot ca + bài làm; ghi qua hàm
   ┌──── Cloud Functions (asia-southeast1) ────┐     ▼
-  │ học sinh: vé HMAC, giao dịch Firestore    │◄── moCa · moKhoa · ketThucCa · chamCa · themDapAn · xoaLop
+  │ học sinh: vé HMAC, giao dịch Firestore    │◄── moCa · moKhoa · ketThucCa · chamCa · themDapAn · xoaLop · tuKetThucCa (hẹn giờ)
   │ giáo viên: kiểm chủ, đóng băng, chấm      │     (đăng nhập Google: Firebase Auth của chính project)
   └──────────────┬────────────────────────────┘
                  ▼
@@ -252,7 +252,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 
 ### 7.2 Vào phòng
 
-1. Học sinh mở link ca thi `/hs/#<mã phòng>` (hoặc `/hs/` rồi nhập mã phòng 6 số). Có mã phòng là trang hiện ngay **lớp, bài thi, giờ bắt đầu ca** (`vaoPhong` bước `phong`, đọc `tenLop`/`tenDe` lưu trong ca lúc mở; mã phòng sai báo ngay). Học sinh nhập **số báo danh** (SBD). Máy chủ trả đúng **một họ tên** của SBD đó để học sinh xác nhận; không còn danh sách tên cả lớp. SBD là trường `maHs`, dạng tiền tố 2–4 chữ/số + 3 chữ số (mặc định `HS001`, giáo viên đổi tiền tố ở hộp Tạo/Sửa lớp; lớp cũ có thể là `01`, `02`…), chỉ cần duy nhất trong lớp (link/mã phòng đã xác định lớp), nên hàng trăm trường dùng chung không đụng nhau.
+1. Học sinh mở link ca thi dạng ngắn `/<mã phòng>` (quét QR trên trang Theo dõi, hoặc gõ; script đầu `index.html` chuyển sang `/hs/#<mã phòng>`), hoặc `/hs/` rồi nhập mã phòng 6 số. Có mã phòng là trang hiện ngay **lớp, bài thi, giờ bắt đầu ca** (`vaoPhong` bước `phong`, đọc `tenLop`/`tenDe` lưu trong ca lúc mở; mã phòng sai báo ngay). Học sinh nhập **số báo danh** (SBD). Máy chủ trả đúng **một họ tên** của SBD đó để học sinh xác nhận; không còn danh sách tên cả lớp. SBD là trường `maHs`, dạng tiền tố 2–4 chữ/số + 3 chữ số (mặc định `HS001`, giáo viên đổi tiền tố ở hộp Tạo/Sửa lớp; lớp cũ có thể là `01`, `02`…), chỉ cần duy nhất trong lớp (link/mã phòng đã xác định lớp), nên hàng trăm trường dùng chung không đụng nhau.
 2. Học sinh bấm "Đúng là em, vào thi". Không có mã chung của ca (thầy Thịnh quyết 18/12/2026 bỏ PIN ca / mật khẩu phòng cho gọn; trường `pinCa` của ca cũ để nguyên, không dùng). Hàm `vaoPhong` chạy một giao dịch trên `baiLam/{caId}_{hsId}`:
    - tên đã có máy khác giữ → báo "đang thi ở máy khác", giáo viên mở khoá;
    - bài đang khoá (rời màn hình quá số lần) → báo khoá, giáo viên mở;
@@ -282,6 +282,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
    - Máy chủ vẫn nhận bài muộn đến hạn + 5 phút, cho máy vừa có mạng lại.
    - Máy chủ chỉ ghi các câu trả lời có dấu thời gian trước hạn nộp.
 3. **Giáo viên bấm "Kết thúc ca":** máy chủ chốt mọi bài đang làm bằng lần lưu gần nhất. Máy nào chưa gửi được thì hiện "Chờ máy gửi bài".
+   - Giáo viên quên bấm: hàm hẹn giờ `tuKetThucCa` (5 phút một lần) tự kết thúc ca đã quá hạn + 5 phút, chốt và chấm bài như trên.
 4. **Chấm:** ngay trong `nopBai` (và khi kết thúc ca, với các bài bị chốt). Đáp án của ca giữ trong bộ nhớ phiên bản hàm. Chấm lỗi thì bài vẫn nộp, điểm để trống; giáo viên bấm "Chấm lại cả ca" (`chamCa`). Chấp nhận thêm cách viết (`themDapAn`) thì chấm lại cả ca.
 
 ### 7.5 Theo dõi

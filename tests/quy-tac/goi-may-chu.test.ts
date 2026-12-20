@@ -1,4 +1,4 @@
-// Gói Cloud Functions (functions/lib/index.js) đóng gói được, có đủ 9 hàm, và mã dùng chung trong gói
+// Gói Cloud Functions (functions/lib/index.js) đóng gói được, có đủ các hàm gọi được + hàm hẹn giờ, và mã dùng chung trong gói
 // cho kết quả giống mã gốc (đóng băng đề + chấm).
 import { it, expect, beforeAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
@@ -20,9 +20,11 @@ beforeAll(() => {
 
 it.skipIf(!daCaiHam)('gói có đủ các hàm, đặt ở asia-southeast1', () => {
   const req = createRequire(join(goc, 'functions/package.json'));
-  const goi = req(tep) as Record<string, { __endpoint?: { region?: string[] } }>;
-  expect(Object.keys(goi).sort()).toEqual(Object.values(HAM).sort());
-  for (const ten of Object.values(HAM)) expect(goi[ten].__endpoint?.region).toEqual(['asia-southeast1']);
+  const goi = req(tep) as Record<string, { __endpoint?: { region?: string[]; scheduleTrigger?: { schedule?: string } } }>;
+  const ds = [...Object.values(HAM), 'tuKetThucCa'];
+  expect(Object.keys(goi).sort()).toEqual(ds.sort());
+  for (const ten of ds) expect(goi[ten].__endpoint?.region).toEqual(['asia-southeast1']);
+  expect(goi.tuKetThucCa.__endpoint?.scheduleTrigger?.schedule).toBe('every 5 minutes');
 });
 
 it('gói không mang Firebase Admin vào trong (để ngoài, cài ở functions/node_modules)', () => {

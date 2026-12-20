@@ -6,6 +6,11 @@
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
     <title>Phòng Thi Đổi Mới · Giáo viên</title>
+    <!-- Link ngắn cho học sinh: /123456 (mã phòng 6 số) → trang học sinh /hs/#123456, chạy trước khi tải mã giáo viên.
+         Cloudflare Pages trả index.html này cho mọi địa chỉ lạ vì kho không có 404.html. Có test: tests/quy-tac/link-ngan.test.ts -->
+    <script id="link-ngan">
+      (function (l) { var m = /^\/(\d{6})\/?$/.exec(l.pathname); if (m) l.replace('/hs/#' + m[1]); })(location);
+    </script>
   </head>
   <body>
     <div id="app"></div>

@@ -14,7 +14,8 @@ export const server: DangCauServer<Src, Pub, Key, Ans> = {
     const p = answerSchema.safeParse(ans);
     if (!p.success) return { tiLe: 0 };
     const viet = chuanHoa(p.data.viet);
-    const ok = viet !== '' && (key.dap_an.includes(viet) || accepted.map(chuanHoa).includes(viet));
+    // Chuẩn hoá lại đáp án: đề tạo trước khi thêm bước bỏ dấu câu cuối vẫn lưu đáp án kiểu cũ.
+    const ok = viet !== '' && [...key.dap_an, ...accepted].map(chuanHoa).includes(viet);
     return { tiLe: ok ? 1 : 0, chiTiet: viet };
   },
 };
