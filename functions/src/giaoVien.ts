@@ -10,7 +10,7 @@ import { dongBangDe, LoiDe } from '../../src/features/de-thi';
 import { choPhepHienDiem } from '../../src/core/utils/tinhChatDe';
 import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
 import { LoiNghiepVu } from './loi';
-import { AN_HAN_MS, canTuKetThuc, cham, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
+import { AN_HAN_MS, canTuKetThuc, cham, hanNopCa, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
 
 const GV: CallableOptions = { enforceAppCheck: BAT_APP_CHECK };
 const LA_BAI = /^[A-Za-z0-9]{1,40}_[A-Za-z0-9]{1,40}$/;
@@ -48,12 +48,12 @@ export const moCa = onCall(GV, (req) =>
     await lo.commit();
 
     const caRef = db.collection(BST.caThi).doc();
-    const hanNop = bayGio + v.thoiLuongPhut * 60_000;
+    const hanNop = hanNopCa(bayGio, v);
     const ca: CaThiDoc = {
       gvId: uid, deId: v.deId, lopId: v.lopId, snapId: snapRef.id,
       ten: `${String(deS.get('ten'))} · ${String(lopS.get('ten'))}`.slice(0, 260),
       tenDe: String(deS.get('ten')), tenLop: String(lopS.get('ten')),
-      maPhong: '', batDau: bayGio, thoiLuongPhut: v.thoiLuongPhut, hanNop,
+      maPhong: '', batDau: bayGio, thoiLuongPhut: v.thoiLuongPhut, vaoMuonPhut: v.vaoMuonPhut, hanNop,
       caiDat: { khoaSau: v.khoaSau, soLanNghe: v.soLanNghe, choXemDiem: v.choXemDiem },
       trangThai: 'mo', soCau: Object.keys(dong.ds_cau).length, diemToiDa: dong.diem_toi_da, diemNgoaiMay: dong.diem_ngoai_may, chapNhan: {}, taoLuc: bayGio,
     };

@@ -148,7 +148,8 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
   const conPhut = Math.max(0, Math.ceil((ca.hanNop - bayGio) / 60000));
   const giaiDoan = giaiDoanCa(ca, bayGio);
   const moTaGio = {
-    dang_thi: `còn khoảng ${conPhut} phút`,
+    // Giờ tính riêng từng em: hạn của ca là hạn của em vào muộn nhất.
+    dang_thi: ca.vaoMuonPhut ? `giờ tính riêng từng em, ca đóng sau khoảng ${conPhut} phút` : `còn khoảng ${conPhut} phút`,
     an_han: 'đã hết giờ, đang nhận bài nộp cuối từ các máy',
     cho_ket_thuc: 'đã hết giờ, máy chủ sẽ tự kết thúc ca và chốt bài còn dở trong ít phút',
     ket_thuc: 'đã kết thúc',

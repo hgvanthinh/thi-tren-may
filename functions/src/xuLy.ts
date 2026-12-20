@@ -5,7 +5,7 @@ import type { BaiLamDoc, CaThiDoc, HocSinhDoc, LoaiSuKien } from '../../src/core
 import type { DapAnCau, TraLoiCau } from '../../src/core/types/deThi';
 import type { BienNhan, KetQuaLuu, KetQuaSbd, MoCaVao, ThongTinPhong } from '../../src/core/types/api';
 import {
-  AN_HAN_NOP_PHUT, CAU_TOI_DA_BYTE, GOI_TOI_DA_BYTE, GOI_TOI_DA_CAU, LUU_MOI_GIAY, SU_VIEC_TOI_DA,
+  AN_HAN_NOP_PHUT, CAU_TOI_DA_BYTE, GOI_TOI_DA_BYTE, GOI_TOI_DA_CAU, LUU_MOI_GIAY, SU_VIEC_TOI_DA, VAO_MUON_TOI_DA_PHUT,
 } from '../../src/core/constants/hangSo';
 import { chamBai } from '../../src/features/cham-diem';
 import { LoiNghiepVu } from './loi';
@@ -21,6 +21,11 @@ const loi = (ma: string, them?: Record<string, unknown>) => new LoiNghiepVu(ma, 
 const doDai = (x: unknown) => Buffer.byteLength(JSON.stringify(x) ?? '', 'utf8');
 
 // ---------- Ca và phòng ----------
+
+/** Hạn cuối của ca: em vào muộn nhất (trong số phút vào muộn) vẫn đủ thời lượng. */
+export function hanNopCa(batDau: number, v: Pick<MoCaVao, 'thoiLuongPhut' | 'vaoMuonPhut'>): number {
+  return batDau + (v.thoiLuongPhut + v.vaoMuonPhut) * 60_000;
+}
 
 /** Ca còn nhận học sinh vào: đang mở và chưa quá hạn nộp + ân hạn. */
 export function kiemCaMo(ca: CaThiDoc | undefined, bayGio: number): CaThiDoc {
@@ -73,15 +78,19 @@ export interface KetQuaXuLy {
   loi?: LoiNghiepVu;
 }
 
-/** Vào bằng mã phòng + số báo danh, không còn mã chung: lớp rào là khoá theo máy (máy đầu tiên vào giữ tên). */
-export function xuLyVao(bai: BaiLamDoc, may: string, bayGio: number): KetQuaXuLy {
+/**
+ * Vào bằng mã phòng + số báo danh, không còn mã chung: lớp rào là khoá theo máy (máy đầu tiên vào giữ tên).
+ * Giờ tính riêng từng em: lần vào đầu tiên đặt hạn = lúc vào + thời lượng, không quá hạn ca. Vào lại (đổi máy) giữ hạn cũ.
+ */
+export function xuLyVao(bai: BaiLamDoc, may: string, bayGio: number, ca: Pick<CaThiDoc, 'thoiLuongPhut' | 'hanNop'>): KetQuaXuLy {
   // Bài đang gắn máy khác: báo ngay; giáo viên cho đổi máy ở màn theo dõi.
   if (bai.may && bai.may !== may && bai.trangThai !== 'da_nop') {
     return { capNhat: null, suKien: [{ loai: 'may_khac' }], loi: loi('MAY_KHAC') };
   }
   if (bai.trangThai === 'khoa') return { capNhat: null, suKien: [], loi: loi('BI_KHOA') };
   if (bai.trangThai === 'da_nop') return { capNhat: null, suKien: [], loi: loi('DA_NOP', { bienNhan: bai.bienNhan }) };
-  return { capNhat: { may, trangThai: 'dang_lam', saiMa: 0, vaoLuc: bai.vaoLuc ?? bayGio, lanCuoi: bayGio }, suKien: [] };
+  const lanDau = bai.vaoLuc === null ? { hanNop: Math.min(bayGio + ca.thoiLuongPhut * 60_000, ca.hanNop) } : {};
+  return { capNhat: { may, trangThai: 'dang_lam', saiMa: 0, vaoLuc: bai.vaoLuc ?? bayGio, lanCuoi: bayGio, ...lanDau }, suKien: [] };
 }
 
 // ---------- Gói câu trả lời ----------
@@ -249,9 +258,11 @@ export function kiemMoCa(v: Partial<MoCaVao> | null | undefined): MoCaVao {
   const tl = Number(v?.thoiLuongPhut);
   const khoaSau = Number(v?.khoaSau ?? 0);
   const soLanNghe = Number(v?.soLanNghe ?? 2);
+  const vaoMuon = Number(v?.vaoMuonPhut ?? 0);
   if (!v || !laMa(v.deId) || !laMa(v.lopId) || !Number.isInteger(tl) || tl < 5 || tl > 240
-      || ![0, 3, 5].includes(khoaSau) || !Number.isInteger(soLanNghe) || soLanNghe < 0 || soLanNghe > 5) {
+      || ![0, 3, 5].includes(khoaSau) || !Number.isInteger(soLanNghe) || soLanNghe < 0 || soLanNghe > 5
+      || !Number.isInteger(vaoMuon) || vaoMuon < 0 || vaoMuon > VAO_MUON_TOI_DA_PHUT) {
     throw loi('DU_LIEU_SAI');
   }
-  return { deId: v.deId, lopId: v.lopId, thoiLuongPhut: tl, khoaSau, soLanNghe, choXemDiem: v.choXemDiem === true };
+  return { deId: v.deId, lopId: v.lopId, thoiLuongPhut: tl, vaoMuonPhut: vaoMuon, khoaSau, soLanNghe, choXemDiem: v.choXemDiem === true };
 }

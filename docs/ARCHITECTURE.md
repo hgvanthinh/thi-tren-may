@@ -225,7 +225,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 | `giaoVien/{uid}/de/{deId}` | 1 đề | tên, nguồn (mẫu/gvdm/word), nội dung (`nhom`; tuỳ chọn `tieuDe` và `nhom[].ten` để trình bày như đề giấy, đóng băng đề bỏ qua) | chủ đọc/ghi |
 | `deDongBang/{snapId}` | 1 đề đã đóng băng | bản học sinh, danh sách câu, điểm tối đa, mã băm | hàm ghi; chủ đọc. Không đổi sau khi tạo |
 | `dapAn/{snapId}` | bản đáp án của 1 đề đóng băng | bản đáp án | CHỈ hàm (không luật nào mở) |
-| `caThi/{caId}` | 1 ca thi | gvId, đề, lớp, mã phòng, bắt đầu, hạn nộp, cài đặt, trạng thái, cách viết được chấp nhận | hàm ghi; chủ đọc. Không có bộ đếm (mục 8, dòng 4) |
+| `caThi/{caId}` | 1 ca thi | gvId, đề, lớp, mã phòng, bắt đầu, số phút vào muộn, hạn nộp cuối của ca, cài đặt, trạng thái, cách viết được chấp nhận | hàm ghi; chủ đọc. Không có bộ đếm (mục 8, dòng 4) |
 | `phong/{maPhong}` | 1 mã phòng đang dùng | caId, hết hạn | CHỈ hàm; tạo trong cùng giao dịch mở ca nên mã phòng không trùng |
 | `baiLam/{caId}_{hsId}` | 1 học sinh trong 1 ca | máy, đời vé, hạt giống, hạn nộp, bài làm (`{q12: {type, v, a}}`), `rev`, trạng thái, số lần sai mã/rời màn hình, biên nhận, điểm, chi tiết chấm | hàm ghi (giao dịch); chủ đọc. Mã tài liệu ghép nên (ca, học sinh) không trùng |
 | `baiLam/{id}/suKien/{id}` | 1 sự việc | rời màn hình, mất mạng, mở khoá, đổi máy, sai mã | hàm ghi (chỉ thêm); chủ đọc |
@@ -257,6 +257,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
    - tên đã có máy khác giữ → báo "đang thi ở máy khác", giáo viên mở khoá;
    - bài đang khoá (rời màn hình quá số lần) → báo khoá, giáo viên mở;
    - thành công → trả vé HMAC (bài, hạn vé, máy, đời vé), hạn nộp, giờ máy chủ.
+   - **Giờ tính riêng từng em** (thầy Thịnh quyết 20/12/2026): lần vào đầu tiên đặt hạn nộp của bài = lúc vào + thời lượng, không quá hạn ca. Giáo viên chọn "cho vào muộn tối đa" khi mở ca (0/5/10/15 phút, trường `vaoMuonPhut` của ca); hạn ca = bắt đầu + thời lượng + số phút vào muộn. Em vào muộn hơn mức đó vẫn được vào, làm đến hết ca. Vào lại (đổi máy, mở khoá) giữ hạn cũ. Ca cũ không có `vaoMuonPhut`: như trước, cả lớp chung một hạn.
    - Rủi ro đã chấp nhận: SBD dễ đoán, nên ai có link ca thi (kể cả ngoài phòng) là vào được tên một bạn chưa vào. Lớp rào: máy đầu tiên vào giữ tên, bạn thật sẽ thấy "đang thi ở máy khác" và gọi giáo viên; sơ đồ phòng máy và sự kiện đổi máy trên màn theo dõi. Trường `maCaNhan`, `saiMa` còn trong dữ liệu nhưng không dùng nữa.
 3. Cùng phản hồi đó trả bản học sinh của đề nếu máy chưa có đúng bản (so mã băm); máy giữ đề trong IndexedDB. File nghe được tải trước ở bước "kiểm tra tai nghe".
 4. Từ đây đến lúc nộp, máy học sinh **không cần máy chủ để làm bài**.

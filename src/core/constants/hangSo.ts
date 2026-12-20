@@ -8,6 +8,8 @@ export const TRE_TU_NOP_TOI_DA_GIAY = 30;
 /** Còn để đọc bài làm cũ (thời còn PIN ca): bài sai mã bấy nhiêu lần đã bị khoá. Vào phòng nay không còn mã nào để sai. */
 export const SO_LAN_SAI_MA = 5;
 export const AN_HAN_NOP_PHUT = 5;
+/** Học sinh vào muộn trong bấy nhiêu phút đầu (giáo viên chọn khi mở ca) vẫn được đủ thời gian làm bài. */
+export const VAO_MUON_TOI_DA_PHUT = 30;
 export const THEO_DOI_MOI_GIAY = 10;
 export const MAT_KET_NOI_SAU_GIAY = 60;
 /** Trang Theo dõi: ca không đặt "khoá sau" thì rời màn hình từ bấy nhiêu lần là báo đỏ. */
