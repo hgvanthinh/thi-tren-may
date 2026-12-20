@@ -3,7 +3,7 @@ import { tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat } from '.';
 import type { BaiLamDoc } from '../../core/types/firestore';
 
 const d = (x: Partial<DongTomTat>): DongTomTat => ({
-  hocSinhId: 'x', hoTen: 'Tên Giả', baiId: null, trangThai: 'chua_vao', soCau: 0, roiManHinh: 0, saiMa: 0,
+  hocSinhId: 'x', maHs: 'HS001', hoTen: 'Tên Giả', baiId: null, trangThai: 'chua_vao', soCau: 0, roiManHinh: 0, saiMa: 0,
   matKetNoi: false, choMayGui: false, bienNhan: null, diem: null, diemToiDa: null, daCham: false, ...x,
 });
 
@@ -28,7 +28,7 @@ describe('ghép danh sách lớp với bài làm', () => {
     ({ trangThai: 'dang_lam', baiLam: {}, roiManHinh: 0, saiMa: 0, lanCuoi: 1_000_000, chotBoiGv: false, bienNhan: null, diem: null, diemToiDa: null, chamLuc: null, ...x }) as BaiLamDoc & { id: string };
   it('học sinh chưa vào vẫn có dòng; mất kết nối sau 60 giây; điểm chỉ hiện khi đã chấm', () => {
     const ds = tomTat(
-      [{ id: 'h2', hoTen: 'Trần B' }, { id: 'h1', hoTen: 'Lò A' }, { id: 'h3', hoTen: 'Ma C' }],
+      [{ id: 'h2', hoTen: 'Trần B', maHs: 'HS003' }, { id: 'h1', hoTen: 'Lò A', maHs: 'HS001' }, { id: 'h3', hoTen: 'Ma C', maHs: 'HS002' }],
       [
         bai({ id: 'c_h1', hsId: 'h1', baiLam: { q1: { type: 'x', v: 1, a: 1 } }, lanCuoi: 1_000_000 }),
         bai({ id: 'c_h2', hsId: 'h2', trangThai: 'da_nop', diem: 7, diemToiDa: 10, chamLuc: 5 }),
@@ -42,11 +42,19 @@ describe('ghép danh sách lớp với bài làm', () => {
   });
   it('em đã xoá khỏi lớp mà có bài vẫn có dòng, họ tên lấy từ bài', () => {
     const ds = tomTat(
-      [{ id: 'h1', hoTen: 'Lò A' }],
+      [{ id: 'h1', hoTen: 'Lò A', maHs: 'HS001' }],
       [bai({ id: 'c_h9', hsId: 'h9', hoTen: 'Đã Xoá', trangThai: 'da_nop', diem: 5, diemToiDa: 10, chamLuc: 5 })],
       0,
     );
-    expect(ds.map((x) => [x.hoTen, x.baiId])).toEqual([['Đã Xoá', 'c_h9'], ['Lò A', null]]);
+    expect(ds.map((x) => [x.hoTen, x.baiId, x.maHs])).toEqual([['Lò A', null, 'HS001'], ['Đã Xoá', 'c_h9', '']]);
+  });
+  it('xếp theo số báo danh (thứ tự danh sách lớp), không theo họ tên; HS2 trước HS10', () => {
+    const ds = tomTat(
+      [{ id: 'a', hoTen: 'Bàn Chí Thành', maHs: 'HS10' }, { id: 'b', hoTen: 'Lò Văn An', maHs: 'HS2' }, { id: 'c', hoTen: 'Vi Thị Ánh', maHs: 'HS1' }],
+      [],
+      0,
+    );
+    expect(ds.map((x) => x.maHs)).toEqual(['HS1', 'HS2', 'HS10']);
   });
 });
 

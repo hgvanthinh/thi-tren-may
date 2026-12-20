@@ -1,6 +1,7 @@
 // Đọc file .docx thành các dòng chữ kèm dấu "được tô" (gạch chân / màu / tô nền / in đậm). Không dính Firebase, không cần DOM.
 import { unzipSync } from 'fflate';
 import { docHtml, htmlTuMht } from './docHtml';
+import { ommlSangMathml } from './omml';
 import { DAU_DAM, DAU_NOI, type DongWord } from './dongWord';
 
 export { DAU_DAM, DAU_NOI, type DongWord };
@@ -103,7 +104,20 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[]): Ket
       const id = thuocTinh(tt, 'r:id');
       if (id && khoiHtml && !trongBang) dong.push(...khoiHtml(id));
     }
-    else if (/^w:(drawing|pict|object)$/.test(ten) || ten === 'm:oMath') {
+    else if (ten === 'm:oMath' && !dong_ && !m[4]) {
+      // Công thức Equation: chuyển cả khối sang MathML, dấu tô/gạch chân/in đậm lấy theo chữ trong công thức.
+      const het = xml.indexOf('</m:oMath>', re.lastIndex);
+      const khoi = xml.slice(m.index, het < 0 ? xml.length : het + 10);
+      re.lastIndex = m.index + khoi.length;
+      const ct = ommlSangMathml(khoi);
+      let d = 0;
+      for (const x of khoi.matchAll(/<w:(b|u|highlight|color)\b([^>]*?)\/?>/g)) {
+        if (x[1] === 'b' && bat(x[2])) d |= DAU_DAM;
+        else if ((x[1] === 'color' ? mauNoi(thuocTinh(x[2], 'w:val')) : bat(x[2]))) d |= DAU_NOI;
+      }
+      text += ct;
+      for (let i = 0; i < ct.length; i++) dau.push(d);
+    } else if (/^w:(drawing|pict|object)$/.test(ten)) {
       if (!dong_) hinh = true;
     } else if (trongRun && !dong_) {
       if (ten === 'w:b' && bat(tt)) dam = true;

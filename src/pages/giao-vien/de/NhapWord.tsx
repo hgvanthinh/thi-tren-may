@@ -13,7 +13,7 @@ import { docFileWord, taiFileMau } from '../../../features/nhap-word';
 import { NEN_DAU } from '../chuDe';
 import { SoanDe, type Nhap } from './SoanDe';
 
-export function NhapWord({ gvId, truong = '' }: { gvId: string; truong?: string }) {
+export function NhapWord({ gvId, truong = '', onDaLuu }: { gvId: string; truong?: string; onDaLuu?(): Promise<unknown> }) {
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
   const [kq, setKq] = useState<{ khoi: Nhap & { canhBao: string[] }; lan: number }>();
@@ -35,7 +35,7 @@ export function NhapWord({ gvId, truong = '' }: { gvId: string; truong?: string 
     setDang(false);
   };
 
-  if (kq) return <SoanDe key={kq.lan} gvId={gvId} khoiDau={kq.khoi} />;
+  if (kq) return <SoanDe key={kq.lan} gvId={gvId} khoiDau={kq.khoi} onDaLuu={onDaLuu} />;
 
   return (
     <Box sx={{ maxWidth: 720 }}>
@@ -62,7 +62,7 @@ export function NhapWord({ gvId, truong = '' }: { gvId: string; truong?: string 
         <li>Đúng/Sai: bốn ý <b>a) b) c) d)</b></li>
         <li>Trả lời ngắn: chỉ có câu hỏi, không có phương án.</li>
         <li>Đáp án: ghi ở cuối đề, dưới dòng <b>ĐÁP ÁN</b>. Hoặc gạch chân / tô màu ngay phương án đúng.</li>
-        <li>Hình ảnh, công thức chưa đọc được: thêm lại sau khi mở đề.</li>
+        <li>Công thức Equation của Word đọc được. Hình ảnh và công thức MathType chưa đọc được (MathType: chuyển sang Equation rồi tải lại).</li>
       </Box>
     </Box>
   );

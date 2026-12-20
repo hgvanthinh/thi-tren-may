@@ -219,7 +219,7 @@ export function tachDe(dong: DongWord[], danhSoTuDong = false): KetQuaTach {
       if (trungSo.has(k.so)) canhBao.push(`${nhan}: số câu bị trùng, đáp án ở cuối đề có thể bị lệch`);
       trungSo.add(k.so);
     }
-    if (hinh) canhBao.push(`${nhan}: có hình hoặc công thức, em chưa đọc được phần đó`);
+    if (hinh) canhBao.push(`${nhan}: có hình ảnh hoặc công thức em chưa đọc được (công thức MathType: chuyển sang Equation của Word rồi tải lại)`);
     let kq = null as ReturnType<(typeof dangCauNhap)[number]['tuWord']>;
     let dang: (typeof dangCauNhap)[number] | undefined;
     for (const d of dangCauNhap) {

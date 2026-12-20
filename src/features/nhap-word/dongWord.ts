@@ -8,6 +8,6 @@ export interface DongWord {
   dau: number[];
   /** Dòng của bảng (các ô cách nhau bằng \t). */
   bang: boolean;
-  /** Có hình, công thức hay khung chữ mà ta không đọc được. */
+  /** Có hình, công thức MathType hay khung chữ mà ta không đọc được (công thức Equation thì đọc được, nằm trong text dạng MathML). */
   hinh: boolean;
 }

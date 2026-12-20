@@ -1,16 +1,20 @@
 // Khung trang giáo viên (MUI, màu GVĐM): kiểm đăng nhập, thanh bên, điều hướng bằng #hash (không thêm thư viện router).
 // Bố cục theo trang Chấm bài trên giấy của GVĐM: đầu trang trắng, nền tối, thanh bên trắng có biểu tượng, khung nội dung trắng.
 import { useEffect, useState, type ReactNode } from 'react';
-import { ThemeProvider } from '@mui/material/styles';
+import { ThemeProvider, type SxProps, type Theme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import GlobalStyles from '@mui/material/GlobalStyles';
 import Alert from '@mui/material/Alert';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import CircularProgress from '@mui/material/CircularProgress';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Link from '@mui/material/Link';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
+import Computer from '@mui/icons-material/Computer';
 import Google from '@mui/icons-material/Google';
 import School from '@mui/icons-material/School';
 import { useGiaoVien, dangNhapGoogle, dangXuat } from '../../features/dang-nhap';
@@ -24,6 +28,7 @@ import { DanhSachCa } from './ca-thi';
 import { TrangTheoDoi } from './theo-doi';
 import { TrangKetQua } from './ket-qua';
 import { HopNhanGvdm } from './nhan-gvdm';
+import { NutHuongDan } from './HuongDan';
 import { useGoiTuGvdm } from '../../features/nhan-gvdm';
 
 /** Mục thanh bên: [hash, biểu tượng, tên]. Lớp học đứng đầu: giáo viên bấm "Bắt đầu" trên thẻ lớp để mở ca thi. */
@@ -100,7 +105,8 @@ function NoiDung() {
       </DauTrang>
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, maxWidth: 1600, mx: 'auto', minHeight: `calc(100vh - ${CAO_DAU}px)` }}>
         <ThanhBen sang={sang} />
-        <Box key={lanTai} component="main" sx={{ flex: 1, minWidth: 0, bgcolor: 'rgba(255,255,255,0.98)', p: { xs: 2, md: 4 } }}>
+        {/* pb trên điện thoại: chừa chỗ cho nút "Học sinh vào thi" nổi ở góc dưới. */}
+        <Box key={lanTai} component="main" sx={{ flex: 1, minWidth: 0, bgcolor: 'rgba(255,255,255,0.98)', p: { xs: 2, md: 4 }, pb: { xs: 12, md: 4 } }}>
           {nhan.loi && <Alert severity="error" onClose={nhan.xong} sx={{ mb: 2 }}>{nhan.loi}</Alert>}
           {trang === 'de' && <TrangDe gvId={gv.id} deId={thamSo} che={phu} />}
           {(trang === 'lop' || trang === 'ca-thi') && <TrangLop gvId={gv.id} />}
@@ -121,7 +127,36 @@ function NoiDung() {
           />
         )}
       </Box>
+      <NutHocSinhVaoThi sx={{ position: 'fixed', left: 16, bottom: 16, zIndex: 'speedDial', minHeight: 56, px: 3, fontSize: '1.15rem' }} />
     </Box>
+  );
+}
+
+/** Nút to, màu xanh lá (khác tím của nút giáo viên) đưa sang trang học sinh /hs/. */
+function NutHocSinhVaoThi({ sx }: { sx: SxProps<Theme> }) {
+  return (
+    <Button
+      component="a"
+      href="/hs/"
+      variant="contained"
+      size="large"
+      startIcon={<Computer />}
+      sx={[
+        {
+          fontWeight: 800,
+          whiteSpace: 'nowrap',
+          borderRadius: '12px',
+          color: '#fff',
+          bgcolor: '#16a34a',
+          boxShadow: '0 6px 18px rgba(22,163,74,0.45)',
+          '& .MuiButton-startIcon > *:nth-of-type(1)': { fontSize: 26 },
+          '&:hover': { bgcolor: '#15803d', boxShadow: '0 8px 22px rgba(22,163,74,0.55)' },
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+    >
+      Học sinh vào thi
+    </Button>
   );
 }
 
@@ -137,6 +172,8 @@ function ThanhBen({ sang }: { sang: string }) {
         bgcolor: 'rgba(255,255,255,0.95)',
         boxShadow: '2px 0 10px rgba(0,0,0,0.1)',
         p: { xs: 1.5, md: '2rem 1rem' },
+        // Chừa chỗ dưới cùng cho nút "Học sinh vào thi" nổi ở góc dưới bên trái.
+        pb: { md: 12 },
         position: { md: 'sticky' },
         top: { md: CAO_DAU },
         alignSelf: { md: 'flex-start' },
@@ -213,6 +250,7 @@ function DauTrang({ children }: { children?: ReactNode }) {
           Kiểm tra định kì trong phòng máy
         </Typography>
         <Box sx={{ flexGrow: { xs: 1, sm: 0 } }} />
+        <NutHuongDan />
         {children}
       </Toolbar>
     </AppBar>
@@ -276,9 +314,14 @@ function TrangNen({ children }: { children: ReactNode }) {
   return (
     <Box sx={{ minHeight: '100vh', background: NEN_TRANG_CHU, pt: `${CAO_DAU}px`, display: 'flex', flexDirection: 'column' }}>
       <DauTrang>
-        <Button component="a" href="/hs/" variant="outlined" size="small" sx={{ bgcolor: '#fff' }}>
-          Học sinh vào thi
-        </Button>
+        <NutHocSinhVaoThi
+          sx={{
+            minHeight: { xs: 40, sm: 48 },
+            px: { xs: 1.5, sm: 3 },
+            fontSize: { xs: '0.95rem', sm: '1.15rem' },
+            '& .MuiButton-startIcon': { display: { xs: 'none', sm: 'inherit' } },
+          }}
+        />
       </DauTrang>
       <Box component="main" sx={{ flex: 1, width: '100%', maxWidth: 1200, mx: 'auto', px: 2.5, py: { xs: 3, md: 5 } }}>
         {children}
@@ -333,9 +376,30 @@ function CacBuoc() {
   );
 }
 
+/** Điều khoản dùng chung với GVĐM: mở tab mới, không rời trang đăng nhập. */
+const DIEU_KHOAN = 'https://giaoviendoimoi.com/dieu-khoan-su-dung';
+const BAO_MAT = 'https://giaoviendoimoi.com/chinh-sach-bao-mat';
+
+/** Cam kết hiện trước ô đồng ý (giống LoginPage của GVĐM, viết lại cho việc kiểm tra). */
+function CamKet() {
+  return (
+    <Box sx={{ p: '10px 14px', bgcolor: '#fff8e1', borderRadius: '6px', borderLeft: '3px solid #ffb300', fontSize: '0.85rem', color: '#555', textAlign: 'left', '& p': { m: 0 }, '& p + p': { mt: 0.75 } }}>
+      <p>
+        Họ tên, mã học sinh bạn nhập chỉ dùng cho việc kiểm tra của lớp mình. Bạn cam kết đã được phép dùng
+        (học sinh dưới 16 tuổi cần cha, mẹ hoặc người giám hộ đồng ý) và sẽ xoá khi không còn cần.
+      </p>
+      <p>
+        Đề và hình ảnh bạn tải lên: bạn cam kết có quyền sử dụng. Nội dung bị khiếu nại hoặc vi phạm pháp luật,
+        bản quyền có thể bị gỡ ngay, không báo trước.
+      </p>
+    </Box>
+  );
+}
+
 function DangNhap({ coGoiGvdm }: { coGoiGvdm?: boolean }) {
   const [dangVao, setDangVao] = useState(false);
   const [loi, setLoi] = useState('');
+  const [dongY, setDongY] = useState(false);
   return (
     <TrangNen>
       <Box
@@ -367,15 +431,28 @@ function DangNhap({ coGoiGvdm }: { coGoiGvdm?: boolean }) {
               >
                 Đăng nhập
               </Typography>
-              <Typography color="text.secondary" sx={{ mt: 1, mb: 3.5, fontSize: '1.05rem' }}>
+              <Typography color="text.secondary" sx={{ mt: 1, mb: 2.5, fontSize: '1.05rem' }}>
                 Dành cho giáo viên. Dùng tài khoản Google, không cần đăng ký, không mật khẩu riêng.
               </Typography>
+              <CamKet />
+              <FormControlLabel
+                sx={{ mt: 1.5, mb: 2, mx: 0, alignItems: 'flex-start', textAlign: 'left', '& .MuiCheckbox-root': { pt: 0.25 } }}
+                control={<Checkbox checked={dongY} onChange={(e) => setDongY(e.target.checked)} />}
+                label={
+                  <Typography sx={{ fontSize: '0.95rem' }}>
+                    Tôi đã đọc và đồng ý với{' '}
+                    <Link href={DIEU_KHOAN} target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</Link>,{' '}
+                    <Link href={BAO_MAT} target="_blank" rel="noopener noreferrer">Chính sách bảo mật</Link>{' '}
+                    và các cam kết trên.
+                  </Typography>
+                }
+              />
               <Button
                 fullWidth
                 size="large"
                 variant="contained"
                 startIcon={dangVao ? <CircularProgress size={24} color="inherit" /> : <Google />}
-                disabled={dangVao}
+                disabled={dangVao || !dongY}
                 sx={{
                   minHeight: 60,
                   fontSize: '1.15rem',

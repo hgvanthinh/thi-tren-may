@@ -5,6 +5,8 @@ import { MAT_KET_NOI_SAU_GIAY, ROI_BAO_DO_MAC_DINH, SO_LAN_SAI_MA } from '../../
 
 export interface DongTomTat {
   hocSinhId: string;
+  /** Số báo danh; em đã bị xoá khỏi lớp thì rỗng. */
+  maHs: string;
   hoTen: string;
   baiId: string | null;
   trangThai: TrangThaiBai;
@@ -26,17 +28,19 @@ export interface HienThiGhe {
 }
 
 /** Ghép danh sách lớp với bài làm của ca; học sinh chưa vào vẫn có một dòng "Chưa vào".
+ *  Xếp theo số báo danh (= thứ tự danh sách lớp lúc dán vào; HS2 trước HS10), em đã bị xoá khỏi lớp xếp cuối theo tên.
  *  Em đã bị xoá khỏi lớp mà có bài trong ca vẫn có dòng (họ tên lấy từ bài làm), để bảng điểm ca cũ không mất bài. */
-export function tomTat(hocSinh: { id: string; hoTen: string }[], bai: (BaiLamDoc & { id: string })[], bayGio: number): DongTomTat[] {
+export function tomTat(hocSinh: { id: string; hoTen: string; maHs: string }[], bai: (BaiLamDoc & { id: string })[], bayGio: number): DongTomTat[] {
   const theoHs = new Map(bai.map((b) => [b.hsId, b]));
   const conTrongLop = new Set(hocSinh.map((h) => h.id));
-  const daXoa = bai.filter((b) => !conTrongLop.has(b.hsId)).map((b) => ({ id: b.hsId, hoTen: b.hoTen }));
+  const daXoa = bai.filter((b) => !conTrongLop.has(b.hsId)).map((b) => ({ id: b.hsId, hoTen: b.hoTen, maHs: '' }));
   return [...hocSinh, ...daXoa]
     .map((h) => {
       const b = theoHs.get(h.id);
       const daCham = !!b && b.chamLuc !== null;
       return {
         hocSinhId: h.id,
+        maHs: h.maHs,
         hoTen: h.hoTen,
         baiId: b?.id ?? null,
         trangThai: b?.trangThai ?? 'chua_vao',
@@ -51,7 +55,7 @@ export function tomTat(hocSinh: { id: string; hoTen: string }[], bai: (BaiLamDoc
         daCham,
       };
     })
-    .sort((a, b) => a.hoTen.localeCompare(b.hoTen, 'vi'));
+    .sort((a, b) => (!a.maHs !== !b.maHs ? (a.maHs ? -1 : 1) : a.maHs.localeCompare(b.maHs, 'vi', { numeric: true }) || a.hoTen.localeCompare(b.hoTen, 'vi')));
 }
 
 export function trangThaiGhe(d: DongTomTat, soCau: number): HienThiGhe {

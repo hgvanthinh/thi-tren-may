@@ -1,6 +1,7 @@
 // Câu tự luận / thực hành học sinh làm ngoài phần mềm thi: hiện ở cuối bài và trên biên nhận sau khi nộp, kèm ghi chú nổi bật.
 import type { CauHocSinh } from '../../core/types/deThi';
 import { layDangCauClient } from '../../question-types/registry.client';
+import { ChuCongThuc } from '../../core/utils/ChuCongThuc';
 
 export interface CauNgoaiMay {
   stt: number;
@@ -33,7 +34,7 @@ export function PhanNgoaiMay({ ds, sauNop }: { ds: CauNgoaiMay[]; sauNop?: boole
             <div className="qhd">
               <b>Câu {stt} <small>({so(cau.diem)} điểm)</small></b>
             </div>
-            <p className="q" style={{ whiteSpace: 'pre-wrap' }}>{(cau.pub as { de?: string }).de}</p>
+            <p className="q" style={{ whiteSpace: 'pre-wrap' }}><ChuCongThuc chu={(cau.pub as { de?: string }).de ?? ''} /></p>
             {dang && <dang.HienThi pub={cau.pub} ans={undefined} onChange={() => undefined} khoa />}
           </div>
         );

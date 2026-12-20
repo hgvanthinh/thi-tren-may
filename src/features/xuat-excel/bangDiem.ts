@@ -16,15 +16,14 @@ const soVn = (x: number) => String(x).replace('.', ',');
  * cột "Điểm trên máy" và một cột trống để giáo viên ghi điểm phần còn lại.
  */
 export function bangDiem(hocSinh: { id: string; maHs: string; hoTen: string }[], bai: (BaiLamDoc & { id: string })[], diemNgoaiMay = 0): O[][] {
-  const maHs = new Map(hocSinh.map((h) => [h.id, h.maHs]));
   const nop = new Map(bai.map((b) => [b.hsId, b.nopLuc]));
   const dong = tomTat(hocSinh, bai, 0).map((d, i): O[] => {
     const coDiem = d.daCham && d.diemToiDa !== null && d.diem !== null;
     const trangThai = d.trangThai === 'da_nop' ? (d.daCham ? 'Đã nộp' : 'Đã nộp, chưa chấm') : d.trangThai === 'chua_vao' ? 'Không thi' : 'Chưa nộp';
     const luc = d.trangThai === 'da_nop' ? nop.get(d.hocSinhId) : null;
-    if (diemNgoaiMay > 0) return [i + 1, maHs.get(d.hocSinhId) ?? '', d.hoTen, trangThai, coDiem ? Number(d.diem) : null, null, luc ? gio(luc) : null];
+    if (diemNgoaiMay > 0) return [i + 1, d.maHs, d.hoTen, trangThai, coDiem ? Number(d.diem) : null, null, luc ? gio(luc) : null];
     return [
-      i + 1, maHs.get(d.hocSinhId) ?? '', d.hoTen, trangThai,
+      i + 1, d.maHs, d.hoTen, trangThai,
       coDiem ? quyThang10(Number(d.diem), Number(d.diemToiDa)) : null,
       coDiem ? Number(d.diem) : null,
       luc ? gio(luc) : null,

@@ -1,5 +1,6 @@
 import type { DangCauClient } from '../_contract/types';
 import { shared, type Pub, type Ans } from './shared';
+import { ChuCongThuc } from '../../core/utils/ChuCongThuc';
 
 export const client: DangCauClient<Pub, Ans> = {
   ...shared,
@@ -17,7 +18,7 @@ export const client: DangCauClient<Pub, Ans> = {
           onClick={() => onChange({ chon: pa.goc })}
         >
           <b>{'ABCDEF'[i]}</b>
-          <span>{pa.text}</span>
+          <span><ChuCongThuc chu={pa.text} /></span>
         </button>
       ))}
     </div>

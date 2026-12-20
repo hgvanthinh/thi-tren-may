@@ -1,4 +1,5 @@
 // Màn làm bài: đề giữ trên máy (IndexedDB, nhận lúc vào phòng), xáo theo hạt giống, lưu IndexedDB mỗi thay đổi, gửi máy chủ ~20 giây/lần,
+import { ChuCongThuc } from '../../../core/utils/ChuCongThuc';
 // đồng hồ theo giờ máy chủ, ghi rời màn hình, nộp (tự nộp khi hết giờ). ARCHITECTURE 7.3–7.4, 8b.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DeHocSinh, CauHocSinh } from '../../../core/types/deThi';
@@ -358,7 +359,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
               <BieuTuong ten="flag" />Xem lại sau
             </button>
           </div>
-          <p className="q">{(ht.pub as { de?: string }).de}</p>
+          <p className="q"><ChuCongThuc chu={(ht.pub as { de?: string }).de ?? ''} /></p>
           {dang ? (
             <dang.HienThi key={ht.cau.id} pub={ht.pub} ans={tl(ht.cau.id)} khoa={khoa}
               onChange={(a: unknown) => capNhat((x) => ghiTraLoi(x, ht.cau.id, { type: ht.cau.type, v: ht.cau.v, a }))} />

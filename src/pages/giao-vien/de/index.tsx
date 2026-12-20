@@ -34,6 +34,7 @@ import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } fr
 import { NhapWord } from './NhapWord';
 import { NutLayTuGvdm } from '../nhan-gvdm';
 import { SoanDe } from './SoanDe';
+import { ChuCongThuc } from '../../../core/utils/ChuCongThuc';
 
 const DANG = Object.fromEntries(dangCauNhap.map((d) => [d.id, d]));
 type Viec = { loai: 'nhan_ban' | 'xoa'; de: DeCuaToi };
@@ -83,13 +84,13 @@ export function TrangDe({ gvId, deId, che }: { gvId: string; deId?: string; che?
 
   const truong = ds?.find((d) => d.nguon !== 'mau' && d.noiDung.tieuDe?.truong)?.noiDung.tieuDe?.truong;
   // Chờ danh sách đề để điền sẵn tên trường; tải lỗi thì vẫn soạn được.
-  if (deId === 'moi') return <TrangThaiTai dangTai={!ds && !loi} loi=""><SoanDe gvId={gvId} truong={truong} /></TrangThaiTai>;
-  if (deId === 'word') return <NhapWord gvId={gvId} truong={truong} />;
+  if (deId === 'moi') return <TrangThaiTai dangTai={!ds && !loi} loi=""><SoanDe gvId={gvId} truong={truong} onDaLuu={tai} /></TrangThaiTai>;
+  if (deId === 'word') return <NhapWord gvId={gvId} truong={truong} onDaLuu={tai} />;
   if (deId) {
     const de = ds?.find((d) => d.id === deId);
     return (
       <TrangThaiTai dangTai={!ds && !loi} loi={loi}>
-        {che === 'sua' && de ? <SoanDe key={de.id} gvId={gvId} de={de} /> : <XemDe de={de} />}
+        {che === 'sua' && de ? <SoanDe key={de.id} gvId={gvId} de={de} onDaLuu={tai} /> : <XemDe de={de} />}
       </TrangThaiTai>
     );
   }
@@ -255,7 +256,7 @@ function XemDe({ de }: { de?: DeCuaToi }) {
             <p><b>{soLaMa(i + 1)}. {n.ten || tenPhanMacDinh(n)} {diemPhan(n)}</b></p>
             {n.ngu_lieu?.loai === 'audio' && <Box component="p" sx={{ fontStyle: 'italic' }}>(Bài nghe: {n.ngu_lieu.url})</Box>}
             {n.ngu_lieu?.text && (
-              <Box component="p" sx={{ whiteSpace: 'pre-wrap', textAlign: 'justify', textIndent: '2em', mb: 1 }}>{n.ngu_lieu.text}</Box>
+              <Box component="p" sx={{ whiteSpace: 'pre-wrap', textAlign: 'justify', textIndent: '2em', mb: 1 }}><ChuCongThuc chu={n.ngu_lieu.text} /></Box>
             )}
             {n.cau.map((c) => {
               const vb = vanBan(c);
@@ -263,13 +264,13 @@ function XemDe({ de }: { de?: DeCuaToi }) {
                 <Box key={c.id} sx={{ mt: 0.5 }}>
                   <Box component="p" sx={{ textAlign: 'justify', whiteSpace: 'pre-wrap' }}>
                     {/* Các câu trong phần cùng điểm thì tổng điểm ở tên phần là đủ; khác nhau mới ghi từng câu. */}
-                    <b>Câu {thuTu.get(c)}{n.cau.some((x) => x.diem !== c.diem) && ` (${so(c.diem)} điểm)`}:</b> {c.de}
+                    <b>Câu {thuTu.get(c)}{n.cau.some((x) => x.diem !== c.diem) && ` (${so(c.diem)} điểm)`}:</b> <ChuCongThuc chu={c.de} />
                   </Box>
                   {vb ? (
                     <Box sx={{ display: 'grid', gridTemplateColumns: vb.cot ?? 'minmax(0, 1fr)', columnGap: `${KHE_COT}px` }}>
                       {vb.dong.map((d, k) => (
                         <p key={k}>
-                          {d.chu}
+                          <ChuCongThuc chu={d.chu} />
                           {hienDapAn && d.dapAn && <Box component="span" sx={{ color: MAU_DAP_AN }}> ({d.dapAn})</Box>}
                         </p>
                       ))}

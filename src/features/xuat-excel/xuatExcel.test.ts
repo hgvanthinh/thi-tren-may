@@ -14,13 +14,13 @@ const bai = (x: Partial<BaiLamDoc> & { hsId: string }) =>
   ({ id: 'ca1_' + x.hsId, caId: 'ca1', baiLam: {}, trangThai: 'da_nop', chamLuc: 1, diem: 3, diemToiDa: 4, nopLuc: null, ...x }) as BaiLamDoc & { id: string };
 
 describe('bảng điểm', () => {
-  it('đủ học sinh của lớp, xếp theo tên, quy thang 10, không có mã cá nhân', () => {
+  it('đủ học sinh của lớp, xếp theo số báo danh (thứ tự danh sách lớp), quy thang 10, không có mã cá nhân', () => {
     const b = bangDiem(hs, [bai({ hsId: 'h1' }), bai({ hsId: 'h2', trangThai: 'dang_lam', chamLuc: null })]);
     expect(b[0]).toEqual(['STT', 'Mã HS', 'Họ và tên', 'Trạng thái', 'Điểm (thang 10)', 'Điểm thô', 'Nộp lúc']);
     expect(b.slice(1).map((d) => d.slice(0, 6))).toEqual([
-      [1, 'HSGIA002', 'Lò Văn An', 'Chưa nộp', null, null],
-      [2, 'HSGIA003', 'Nguyễn Văn Chưa', 'Không thi', null, null],
-      [3, 'HSGIA001', 'Trần Thị Bé', 'Đã nộp', 7.5, 3],
+      [1, 'HSGIA001', 'Trần Thị Bé', 'Đã nộp', 7.5, 3],
+      [2, 'HSGIA002', 'Lò Văn An', 'Chưa nộp', null, null],
+      [3, 'HSGIA003', 'Nguyễn Văn Chưa', 'Không thi', null, null],
     ]);
     expect(JSON.stringify(b)).not.toMatch(/4826|1357|2468/);
   });
