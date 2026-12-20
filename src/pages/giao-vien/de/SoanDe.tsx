@@ -44,8 +44,11 @@ function docNhap(deId?: string): (Nhap & { luc: number }) | undefined {
   }
 }
 
-/** `truong`: tên trường ở đề gần nhất, điền sẵn cho đề mới. */
-export function SoanDe({ gvId, de, truong = '', khoiDau }: { gvId: string; de?: DeCuaToi; truong?: string; khoiDau?: Nhap & { canhBao: string[] } }) {
+/**
+ * `truong`: tên trường ở đề gần nhất, điền sẵn cho đề mới.
+ * `onDaLuu`: tải lại danh sách đề của trang cha (đề mới phải có trong danh sách trước khi mở trang sửa của nó).
+ */
+export function SoanDe({ gvId, de, truong = '', khoiDau, onDaLuu }: { gvId: string; de?: DeCuaToi; truong?: string; khoiDau?: Nhap & { canhBao: string[] }; onDaLuu?(): Promise<unknown> }) {
   const goc = useMemo<Nhap>(
     () =>
       de
@@ -99,11 +102,13 @@ export function SoanDe({ gvId, de, truong = '', khoiDau }: { gvId: string; de?: 
       if (de) await luuDe(gvId, de.id, sach.ten, nd);
       else {
         const id = await taoDeSoan(gvId, sach.ten, nd);
+        await onDaLuu?.();
         localStorage.removeItem(khoaNhap());
         baoNhanh('Đã lưu đề');
         location.hash = `#de/${id}/sua`;
         return;
       }
+      await onDaLuu?.();
       setBan(sach);
       setDaLuu(JSON.stringify(sach));
       setCoNhap(false);

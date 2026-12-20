@@ -1,5 +1,15 @@
 // Ô chữ trong trang soạn đề: trông như chữ trên văn bản, tự giãn theo nội dung, hiện viền mờ khi rê chuột hoặc bấm vào.
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { coCongThuc } from '../../core/utils/congThuc';
+import { ChuCongThuc } from '../../core/utils/ChuCongThuc';
+
+const KHOI_CT = /<math\b[\s\S]*?<\/math>/g;
+/** Ô có công thức: khi sửa, mỗi công thức hiện thành ⟦CT1⟧, ⟦CT2⟧… (không lộ mã MathML); xoá ký hiệu là xoá công thức. */
+const anCongThuc = (v: string) => {
+  const ds: string[] = [];
+  return { chu: v.replace(KHOI_CT, (m) => `⟦CT${ds.push(m)}⟧`), ds };
+};
+const hienCongThuc = (chu: string, ds: string[]) => chu.replace(/⟦CT(\d+)⟧/g, (t, n: string) => ds[+n - 1] ?? t);
 
 export function TruongChu(p: {
   value: string;
@@ -14,6 +24,12 @@ export function TruongChu(p: {
   const refDau = useRef<HTMLElement>(null);
   const [ro, setRo] = useState(false);
   const [lay, setLay] = useState(false);
+  const coCT = coCongThuc(p.value);
+  const xem = coCT && !lay;
+  const { chu, ds } = coCT ? anCongThuc(p.value) : { chu: p.value, ds: [] };
+  useEffect(() => {
+    if (lay) ref.current?.focus();
+  }, [lay]);
   const gian = () => {
     const e = ref.current;
     if (!e) return;
@@ -21,7 +37,7 @@ export function TruongChu(p: {
     e.style.height = 'auto';
     e.style.height = e.scrollHeight + 'px';
   };
-  useLayoutEffect(gian, [p.value, p.dau]);
+  useLayoutEffect(gian, [p.value, p.dau, xem]);
   // Ô đổi bề ngang (đổi số cột, thu cửa sổ) thì chữ xuống dòng khác đi: đo lại chiều cao.
   useLayoutEffect(() => {
     let ngang = 0;
@@ -37,16 +53,16 @@ export function TruongChu(p: {
     <textarea
       ref={ref}
       rows={1}
-      value={p.value}
+      value={chu}
       placeholder={p.placeholder}
       aria-label={p.nhan ?? p.placeholder}
-      onChange={(e) => p.onChange(e.target.value)}
+      onChange={(e) => p.onChange(coCT ? hienCongThuc(e.target.value, ds) : e.target.value)}
       onMouseEnter={() => setRo(true)}
       onMouseLeave={() => setRo(false)}
       onFocus={() => setLay(true)}
       onBlur={() => setLay(false)}
       style={{
-        display: 'block',
+        display: xem ? 'none' : 'block',
         font: 'inherit',
         color: 'inherit',
         lineHeight: 'inherit',
@@ -62,10 +78,27 @@ export function TruongChu(p: {
       }}
     />
   );
-  if (!p.dau) return o;
+  // Luôn bọc một lớp: ô có/không có công thức đổi qua lại khi đang gõ thì ô chữ không bị dựng lại (mất con trỏ).
   return (
-    <div style={{ position: 'relative' }}>
-      <b ref={refDau} style={{ position: 'absolute', left: 4, top: 1, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{p.dau}</b>
+    <div style={{ position: 'relative', width: '100%', minWidth: 0 }}>
+      {xem ? (
+        // Chưa bấm vào: hiện công thức đã vẽ, bấm vào thì sửa.
+        <div
+          role="textbox"
+          tabIndex={0}
+          aria-label={p.nhan ?? p.placeholder}
+          onClick={() => setLay(true)}
+          onFocus={() => setLay(true)}
+          onMouseEnter={() => setRo(true)}
+          onMouseLeave={() => setRo(false)}
+          style={{ padding: '1px 4px', whiteSpace: 'pre-wrap', cursor: 'text', borderBottom: `1px ${ro ? 'dashed #90a4ae' : 'solid transparent'}`, ...p.style }}
+        >
+          {p.dau && <b>{p.dau} </b>}
+          <ChuCongThuc chu={p.value} />
+        </div>
+      ) : (
+        p.dau && <b ref={refDau} style={{ position: 'absolute', left: 4, top: 1, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{p.dau}</b>
+      )}
       {o}
     </div>
   );

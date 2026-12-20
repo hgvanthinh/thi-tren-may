@@ -190,7 +190,7 @@ ${html.replace(/=/g, '=3D')}
     expect(c[3]).toMatchObject({ de: 'Tính 2 + 3.', dap_an: ['5'] });
     expect(c[4]).toMatchObject({ de: 'Trình bày cách làm.', noi_lam: 'giay', diem: 1 });
     expect(r.noiDung.nhom.at(-1)?.ten).toBe('Tự luận');
-    expect(r.canhBao.join('\n')).toContain('Câu 1: có hình hoặc công thức');
+    expect(r.canhBao.join('\n')).toContain('Câu 1: có hình ảnh hoặc công thức em chưa đọc được');
   });
   it('chỉ tô nhãn, không có bảng đáp án vẫn nhận', () => {
     const { dong } = tai(HTML.replace(/<h1>ĐÁP ÁN[\s\S]*<\/body>/, '</body>'));

@@ -1,5 +1,6 @@
 import type { DangCauClient } from '../_contract/types';
 import { shared, type Pub, type Ans } from './shared';
+import { ChuCongThuc } from '../../core/utils/ChuCongThuc';
 
 const daChon = (a: Ans | undefined) => (a ? a.chon.filter((x) => x !== null).length : 0);
 
@@ -15,7 +16,7 @@ export const client: DangCauClient<Pub, Ans> = {
         {pub.y.map((y, i) => (
           <div className="tf" key={y.goc}>
             <span>
-              <b>{'abcd'[i]})</b> {y.text}
+              <b>{'abcd'[i]})</b> <ChuCongThuc chu={y.text} />
             </span>
             <div className="row">
               {([true, false] as const).map((v) => (

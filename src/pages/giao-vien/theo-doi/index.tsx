@@ -240,7 +240,8 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
               const coBai = !!d.baiId && d.trangThai !== 'da_nop' && giaiDoan === 'dang_thi';
               return (
                 <div key={d.hocSinhId} className="tdg-ghe" data-tt={g.lop} data-do={baoDo || undefined}>
-                  <span className="tdg-so">{String(i + 1).padStart(2, '0')}</span>
+                  {/* Số báo danh để dò với danh sách lớp; em đã bị xoá khỏi lớp thì không có. */}
+                  {d.maHs && <span className="tdg-so">{d.maHs}</span>}
                   {d.roiManHinh > 0 && <span className="tdg-roi">rời {d.roiManHinh}</span>}
                   <svg viewBox="0 0 120 104" aria-hidden="true">
                     <use href="#tdg-may" />
