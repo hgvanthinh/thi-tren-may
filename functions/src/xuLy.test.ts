@@ -5,7 +5,7 @@ import { DE_THU } from '../../tests/deThu';
 import { AN_HAN_NOP_PHUT } from '../../src/core/constants/hangSo';
 import { dongBangDe, type DeDongBang } from '../../src/features/de-thi';
 import {
-  AN_HAN_MS, baiMoi, canTuKetThuc, kiemCaMo, ketQuaSbd, kiemGoi, kiemMoCa, kiemXoaLop, thongTinPhong, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
+  AN_HAN_MS, baiMoi, canTuKetThuc, hanNopCa, kiemCaMo, ketQuaSbd, kiemGoi, kiemMoCa, kiemXoaLop, thongTinPhong, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
 } from './xuLy';
 
 const MAY = '11111111-2222-4333-8444-555555555555';
@@ -68,23 +68,38 @@ describe('ca và phòng', () => {
 
 describe('vào phòng', () => {
   it('chưa ai vào: gắn máy, đang làm, giữ giờ vào đầu tiên', () => {
-    const x = xuLyVao(bai(), MAY, T0);
+    const x = xuLyVao(bai(), MAY, T0, ca());
     expect(x.loi).toBeUndefined();
     expect(x.capNhat).toMatchObject({ may: MAY, trangThai: 'dang_lam', vaoLuc: T0 });
-    expect(xuLyVao(dangLam({ vaoLuc: 5 }), MAY, T0).capNhat?.vaoLuc).toBe(5);
+    expect(xuLyVao(dangLam({ vaoLuc: 5 }), MAY, T0, ca()).capNhat?.vaoLuc).toBe(5);
+  });
+  it('giờ tính riêng: vào muộn trong số phút cho phép vẫn đủ thời lượng, quá thì làm đến hết ca', () => {
+    const caMuon = ca({ vaoMuonPhut: 10, hanNop: hanNopCa(T0, { thoiLuongPhut: 45, vaoMuonPhut: 10 }) });
+    expect(caMuon.hanNop).toBe(T0 + 55 * 60_000);
+    const baiCa = (x: Partial<BaiLamDoc> = {}) => ({ ...baiMoi('ca1', 'hs1', caMuon, hs, 7), ...x });
+    // Vào phút thứ 7: hạn = phút 52 (đủ 45 phút).
+    expect(xuLyVao(baiCa(), MAY, T0 + 7 * 60_000, caMuon).capNhat?.hanNop).toBe(T0 + 52 * 60_000);
+    // Vào phút thứ 20 (quá 10 phút): chỉ đến hết ca, phút 55.
+    expect(xuLyVao(baiCa(), MAY, T0 + 20 * 60_000, caMuon).capNhat?.hanNop).toBe(caMuon.hanNop);
+    // Ca cũ không có vào muộn: hạn như trước (hết ca).
+    expect(xuLyVao(bai(), MAY, T0 + 7 * 60_000, ca()).capNhat?.hanNop).toBe(HAN);
+  });
+  it('vào lại (đổi máy, mở khoá) không tính lại giờ', () => {
+    const daVao = bai({ vaoLuc: T0, hanNop: T0 + 45 * 60_000, trangThai: 'chua_vao', may: null });
+    expect(xuLyVao(daVao, MAY2, T0 + 30 * 60_000, ca({ hanNop: T0 + 55 * 60_000 })).capNhat).not.toHaveProperty('hanNop');
   });
   it('bài đang bị khoá thì không vào được, kể cả đúng máy', () => {
-    expect(xuLyVao(dangLam({ trangThai: 'khoa' }), MAY, T0).loi?.ma).toBe('BI_KHOA');
+    expect(xuLyVao(dangLam({ trangThai: 'khoa' }), MAY, T0, ca()).loi?.ma).toBe('BI_KHOA');
   });
   it('tên đang gắn máy khác: báo MAY_KHAC, ghi sự kiện, không đổi bài', () => {
-    const x = xuLyVao(dangLam(), MAY2, T0);
+    const x = xuLyVao(dangLam(), MAY2, T0, ca());
     expect(x.loi?.ma).toBe('MAY_KHAC');
     expect(x.capNhat).toBeNull();
     expect(x.suKien).toEqual([{ loai: 'may_khac' }]);
   });
   it('đã nộp: báo đã nộp kèm biên nhận, ở máy nào cũng vậy', () => {
     const b = dangLam({ trangThai: 'da_nop', bienNhan: 'BN-123456-ABCDEF' });
-    expect(xuLyVao(b, MAY2, T0)).toMatchObject({ capNhat: null, loi: { ma: 'DA_NOP', them: { bienNhan: 'BN-123456-ABCDEF' } } });
+    expect(xuLyVao(b, MAY2, T0, ca())).toMatchObject({ capNhat: null, loi: { ma: 'DA_NOP', them: { bienNhan: 'BN-123456-ABCDEF' } } });
   });
 });
 
@@ -215,8 +230,12 @@ describe('giáo viên: kết thúc ca, mở khoá', () => {
     expect(ma(() => xuLyMoKhoa(dangLam({ trangThai: 'da_nop' }), true))).toBe('DA_NOP');
   });
   it('kiểm dữ liệu mở ca', () => {
-    expect(kiemMoCa({ deId: 'de1', lopId: 'lop1', thoiLuongPhut: 45, khoaSau: 3, soLanNghe: 2, choXemDiem: true }).thoiLuongPhut).toBe(45);
-    for (const x of [null, { deId: 'a/b', lopId: 'l', thoiLuongPhut: 45 }, { deId: 'a', lopId: 'l', thoiLuongPhut: 4 }, { deId: 'a', lopId: 'l', thoiLuongPhut: 45, khoaSau: 4 }]) {
+    expect(kiemMoCa({ deId: 'de1', lopId: 'lop1', thoiLuongPhut: 45, khoaSau: 3, soLanNghe: 2, choXemDiem: true })).toMatchObject({ thoiLuongPhut: 45, vaoMuonPhut: 0 });
+    expect(kiemMoCa({ deId: 'de1', lopId: 'lop1', thoiLuongPhut: 45, vaoMuonPhut: 10 }).vaoMuonPhut).toBe(10);
+    for (const x of [
+      null, { deId: 'a/b', lopId: 'l', thoiLuongPhut: 45 }, { deId: 'a', lopId: 'l', thoiLuongPhut: 4 }, { deId: 'a', lopId: 'l', thoiLuongPhut: 45, khoaSau: 4 },
+      { deId: 'a', lopId: 'l', thoiLuongPhut: 45, vaoMuonPhut: -1 }, { deId: 'a', lopId: 'l', thoiLuongPhut: 45, vaoMuonPhut: 31 }, { deId: 'a', lopId: 'l', thoiLuongPhut: 45, vaoMuonPhut: 2.5 },
+    ]) {
       expect(ma(() => kiemMoCa(x as never))).toBe('DU_LIEU_SAI');
     }
   });

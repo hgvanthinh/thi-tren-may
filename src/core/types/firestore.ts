@@ -51,6 +51,9 @@ export interface CaThiDoc {
   pinCa?: string;
   batDau: number;
   thoiLuongPhut: number;
+  /** Học sinh vào trong bấy nhiêu phút đầu vẫn đủ thời lượng (giờ tính riêng từ lúc em vào). Ca cũ không có: 0. */
+  vaoMuonPhut?: number;
+  /** Hạn cuối của cả ca = batDau + thoiLuongPhut + vaoMuonPhut. Hạn của từng em nằm ở bài làm. */
   hanNop: number;
   caiDat: CaiDatCa;
   trangThai: 'mo' | 'ket_thuc';
@@ -87,7 +90,8 @@ export interface BaiLamDoc {
   bienNhan: string | null;
   /** Bài bị chốt khi giáo viên kết thúc ca; máy gửi gói cuối muộn (trong ân hạn) thì bỏ cờ. */
   chotBoiGv: boolean;
-  /** Bản sao từ ca, để mỗi lệnh lưu không phải đọc thêm tài liệu ca. */
+  /** Hạn của riêng em này: lúc vào lần đầu + thời lượng, không quá hạn ca. Chưa vào: bằng hạn ca.
+   *  Giữ ở bài để mỗi lệnh lưu không phải đọc thêm tài liệu ca. */
   hanNop: number;
   khoaSau: number;
   diem: number | null;

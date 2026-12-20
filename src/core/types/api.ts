@@ -107,6 +107,8 @@ export interface MoCaVao {
   deId: string;
   lopId: string;
   thoiLuongPhut: number;
+  /** Vào muộn trong bấy nhiêu phút đầu vẫn đủ giờ (giờ tính riêng từng em). Máy cũ không gửi: 0. */
+  vaoMuonPhut: number;
   khoaSau: number;
   soLanNghe: number;
   choXemDiem: boolean;

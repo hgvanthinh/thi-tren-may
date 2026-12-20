@@ -35,8 +35,10 @@ import { MAU, NEN_DAU } from '../chuDe';
 /** Nhớ trên máy này: đề và cài đặt dùng lần trước (giáo viên hay thi lại cùng kiểu cho nhiều lớp). */
 const NHO_DE = 'ttm_de_gan_nhat';
 const NHO_CAI_DAT = 'ttm_cai_dat_ca';
-const CAI_DAT_DAU = { phut: 45, khoaSau: 3, soLanNghe: 2, choXemDiem: false };
+const CAI_DAT_DAU = { phut: 45, vaoMuon: 10, khoaSau: 3, soLanNghe: 2, choXemDiem: false };
 type CaiDat = typeof CAI_DAT_DAU;
+/** Số phút đầu ca mà học sinh vào muộn vẫn được đủ giờ (giờ tính riêng từ lúc em vào). */
+const VAO_MUON_NHANH = [0, 5, 10, 15];
 
 /** Nhãn ca trong danh sách. Hết giờ mà chưa kết thúc: máy chủ tự kết thúc trong ít phút, giáo viên bấm luôn cũng được. */
 const CHIP_CA: Record<GiaiDoanCa, { mau: 'success' | 'warning' | 'default'; nhan: string }> = {
@@ -49,7 +51,7 @@ const CHIP_CA: Record<GiaiDoanCa, { mau: 'success' | 'warning' | 'default'; nhan
 function docCaiDat(): CaiDat {
   try {
     const c = { ...CAI_DAT_DAU, ...JSON.parse(localStorage.getItem(NHO_CAI_DAT) ?? '{}') } as CaiDat;
-    return [3, 5, 0].includes(c.khoaSau) && c.phut >= 5 && c.phut <= 240 && c.soLanNghe >= 0 && c.soLanNghe <= 5 ? c : CAI_DAT_DAU;
+    return [3, 5, 0].includes(c.khoaSau) && c.phut >= 5 && c.phut <= 240 && c.soLanNghe >= 0 && c.soLanNghe <= 5 && VAO_MUON_NHANH.includes(c.vaoMuon) ? c : CAI_DAT_DAU;
   } catch {
     return CAI_DAT_DAU;
   }
@@ -113,7 +115,7 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
     setDangMo(true);
     setLoiMo('');
     try {
-      const r = await moCa({ deId, lopId: lop.id, thoiLuongPhut: cd.phut, khoaSau: cd.khoaSau, soLanNghe: coNghe ? cd.soLanNghe : 0, choXemDiem: cd.choXemDiem && hienDiemDuoc });
+      const r = await moCa({ deId, lopId: lop.id, thoiLuongPhut: cd.phut, vaoMuonPhut: cd.vaoMuon, khoaSau: cd.khoaSau, soLanNghe: coNghe ? cd.soLanNghe : 0, choXemDiem: cd.choXemDiem && hienDiemDuoc });
       localStorage.setItem(NHO_DE, deId);
       localStorage.setItem(NHO_CAI_DAT, JSON.stringify(cd));
       baoNhanh(`Đã mở ca · mã phòng ${r.maPhong}`);
@@ -196,6 +198,17 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
               </Stack>
               {!phutHopLe && <Typography variant="caption" color="error">Từ 5 đến 240 phút</Typography>}
             </Box>
+            <Box>
+              <NhanCaiDat>Cho vào muộn tối đa</NhanCaiDat>
+              <ToggleButtonGroup exclusive fullWidth size="small" color="primary" value={cd.vaoMuon} onChange={(_, v) => v !== null && setCd({ ...cd, vaoMuon: v })} sx={{ bgcolor: '#fff' }}>
+                {VAO_MUON_NHANH.map((p) => <ToggleButton key={p} value={p}>{p ? `${p} phút` : 'Không'}</ToggleButton>)}
+              </ToggleButtonGroup>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, lineHeight: 1.45 }}>
+                {cd.vaoMuon
+                  ? `Giờ tính riêng từ lúc mỗi em vào. Em vào trong ${cd.vaoMuon} phút đầu vẫn đủ ${cd.phut} phút; vào muộn hơn thì làm đến hết ca. Ca dài tối đa ${cd.phut + cd.vaoMuon} phút.`
+                  : `Cả lớp chung giờ: hết ${cd.phut} phút kể từ lúc bấm Bắt đầu thi là hết giờ, em vào muộn có ít thời gian hơn.`}
+              </Typography>
+            </Box>
             {coNghe && (
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                 <NhanCaiDat mb={0}>Số lần được nghe</NhanCaiDat>
@@ -238,7 +251,7 @@ export function HopBatDau({ gvId, lop, onDong }: { gvId: string; lop: Lop; onDon
           </Alert>
         )}
         <Alert severity="info" sx={{ mt: 2 }}>
-          Bấm <b>Bắt đầu thi</b>: đề được đóng băng (sửa đề gốc sau đó không đổi đề của ca này), giờ làm bài tính từ lúc bấm ({cd.phut} phút).
+          Bấm <b>Bắt đầu thi</b>: đề được đóng băng (sửa đề gốc sau đó không đổi đề của ca này), {cd.vaoMuon ? `mỗi em có ${cd.phut} phút tính từ lúc em vào (vào trong ${cd.vaoMuon} phút đầu).` : `giờ làm bài tính từ lúc bấm (${cd.phut} phút).`}
           Màn theo dõi sẽ hiện mã phòng để học sinh vào thi.
         </Alert>
         {loiMo && <Alert severity="error" sx={{ mt: 2 }}>{loiMo}</Alert>}

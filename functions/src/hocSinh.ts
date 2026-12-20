@@ -62,7 +62,7 @@ async function vao(maPhong: string, v: Partial<VaoPhongVao>): Promise<KetQuaVao>
     const ref = baiRef(`${caId}_${hsId}`);
     const s = await tx.get(ref);
     const truoc = s.exists ? (s.data() as BaiLamDoc) : baiMoi(caId, hsId, ca, hs, hatGiongNgauNhien());
-    const x = xuLyVao(truoc, may, bayGio);
+    const x = xuLyVao(truoc, may, bayGio, ca);
     const sau = { ...truoc, ...x.capNhat };
     if (!s.exists) tx.create(ref, sau);
     else if (x.capNhat) tx.update(ref, x.capNhat);
