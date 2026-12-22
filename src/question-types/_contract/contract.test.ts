@@ -6,6 +6,9 @@ import { dangCauNhap } from '../registry.import';
 import { dangCauSoan } from '../registry.soan';
 import type { BatKyViDu } from './types';
 import { DANG_NGOAI_MAY } from '../../core/utils/tinhChatDe';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MAU_DO } from './inBai';
 
 const viDuTheoThuMuc = import.meta.glob<{ viDu: BatKyViDu }>('../*/viDu.ts', { eager: true });
 const viDuCua = (id: string) => viDuTheoThuMuc[`../${id}/viDu.ts`]?.viDu;
@@ -108,6 +111,23 @@ describe.each(Object.values(dangCauServer).map((d) => [d.id, d] as const))('dạ
       expect(d.grade(a, key, [], d.version).tiLe).toBe(0);
     }
   });
+});
+
+it('11. mọi dạng câu có bản in; câu học sinh đã trả lời được đánh dấu đỏ, bỏ trống thì không', () => {
+  for (const d of Object.values(dangCauServer)) {
+    const c = dangCauClient[d.id];
+    const vd = viDuCua(d.id);
+    const { pub } = d.split(d.sourceSchema.parse(vd.src));
+    const trong = renderToStaticMarkup(createElement(c.InBai, { pub, ans: undefined }));
+    expect(trong.length).toBeGreaterThan(0);
+    expect(trong).not.toContain(MAU_DO);
+    if (d.ngoaiMay) continue;
+    for (const a of [vd.dung, ...vd.sai]) {
+      const html = renderToStaticMarkup(createElement(c.InBai, { pub, ans: a }));
+      if (c.isAnswered(a) || c.isPartial(a)) expect(html).toContain(MAU_DO);
+      else expect(html).not.toContain(MAU_DO);
+    }
+  }
 });
 
 it('10. sổ soạn câu có cùng danh sách dạng câu; câu trống chưa lưu được; câu ví dụ lưu được và qua sourceSchema', () => {

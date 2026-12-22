@@ -22,7 +22,7 @@ import { AnhTamCtx } from '../../../core/utils/ChuCongThuc';
 import { CatAnh } from './CatAnh';
 import { HopXacNhan, LOI_GV, baoNhanh } from '../chung';
 import { CAO_DAU, NEN_DAU } from '../chuDe';
-import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } from './Giay';
+import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } from '../Giay';
 
 const khoaNhap = (deId?: string) => `ttm_nhap_de:${deId ?? 'moi'}`;
 const cauBao = (e: unknown) => (e instanceof Error && !(e instanceof LoiApp) ? e.message : cauLoi(e, LOI_GV));

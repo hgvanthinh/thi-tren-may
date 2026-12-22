@@ -30,7 +30,7 @@ import { dangCauNhap } from '../../../question-types/registry.import';
 import { DauTrang, HopXacNhan, Khoi, LOI_GV, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
 import { NEN_DAU } from '../chuDe';
 import { KHE_COT } from '../../../question-types/_contract/trinhBay';
-import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } from './Giay';
+import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } from '../Giay';
 import { NhapWord } from './NhapWord';
 import { NutLayTuGvdm } from '../nhan-gvdm';
 import { SoanDe } from './SoanDe';

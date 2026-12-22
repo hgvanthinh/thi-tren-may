@@ -2,6 +2,7 @@
 // chấp nhận thêm cách viết cho câu trả lời ngắn (cả ca được chấm lại).
 import { useEffect, useMemo, useState } from 'react';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
+import PrintOutlined from '@mui/icons-material/PrintOutlined';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -24,6 +25,7 @@ import { chamCa, ngheBaiLam, ngheCa, themDapAn, type BaiLam, type CaThi } from '
 import { tomTat } from '../../../features/theo-doi';
 import { taiBangDiemCa } from '../../../features/xuat-excel';
 import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
+import { InBaiLam } from './InBaiLam';
 
 interface VietKhac {
   cau: string;
@@ -57,6 +59,7 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
   const [dangCham, setDangCham] = useState(false);
   const [chapNhan, setChapNhan] = useState<VietKhac>();
   const [dangChapNhan, setDangChapNhan] = useState(false);
+  const [moIn, setMoIn] = useState(false);
 
   useEffect(() => {
     const bao = (e: unknown) => setLoi(cauLoi(e, LOI_GV));
@@ -113,6 +116,7 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
               <Button variant="outlined" href="#ket-qua">← Các ca thi</Button>
               {ca.trangThai === 'mo' && <Button variant="outlined" href={'#theo-doi/' + caId}>Theo dõi phòng thi</Button>}
               <Button variant="outlined" onClick={chamLai} disabled={dangCham}>{dangCham ? 'Đang chấm…' : 'Chấm lại cả ca'}</Button>
+              <Button variant="outlined" startIcon={<PrintOutlined />} onClick={() => setMoIn(true)}>Xuất bài làm (PDF)</Button>
               <Button variant="contained" startIcon={<FileDownloadOutlined />} onClick={() => taiBangDiemCa(ca, hs, bai)}>Xuất Excel</Button>
             </>
           }
@@ -171,6 +175,7 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
           </List>
         </Khoi>
       </Grid>
+      {moIn && <InBaiLam gvId={gvId} ca={ca} ds={ds} bai={bai} onDong={() => setMoIn(false)} />}
       {chapNhan && (
         <HopXacNhan
           tieuDe={`Chấp nhận “${chapNhan.viet}” cho câu ${chapNhan.cau}?`}

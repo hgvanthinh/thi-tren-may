@@ -2,11 +2,9 @@
 import { ChuCongThuc } from '../../../core/utils/ChuCongThuc';
 // đồng hồ theo giờ máy chủ, ghi rời màn hình, nộp (tự nộp khi hết giờ). ARCHITECTURE 7.3–7.4, 8b.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DeHocSinh, CauHocSinh } from '../../../core/types/deThi';
-import type { NguLieu } from '../../../stimuli';
+import type { DeHocSinh } from '../../../core/types/deThi';
 import { HienThiDoan, HienThiNghe } from '../../../stimuli';
 import { layDangCauClient } from '../../../question-types/registry.client';
-import { xaoTheoHat } from '../../../question-types/_contract/xao';
 import { LoiApp, cauLoi } from '../../../core/utils/loi';
 import { BieuTuong } from '../BieuTuong';
 import { PhanNgoaiMay, type CauNgoaiMay } from '../NgoaiMay';
@@ -14,26 +12,8 @@ import { HopXacNhan, baoNhanh } from '../giao-dien';
 import { useChongGianLan } from '../../../features/bao-mat';
 import {
   docDeTrenMay, guiLuu, guiNop, luuBaiTrenMay, docBaiTrenMay, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, hopNhat, soThayDoiCho,
-  khoangCho, treTuNopMs, trangThaiMang, doLech, baoRoiManHinh, manDau, type BaiTrenMay, type PhienThi, type BienNhan, type TrangThaiMang,
+  khoangCho, treTuNopMs, trangThaiMang, doLech, baoRoiManHinh, manDau, xepDe, cauNgoaiMay, type CauHienThi, type BaiTrenMay, type PhienThi, type BienNhan, type TrangThaiMang,
 } from '../../../features/lam-bai';
-
-interface CauHienThi {
-  cau: CauHocSinh;
-  pub: unknown;
-  nguLieu: NguLieu | null;
-  nhom: number;
-}
-
-/** Thứ tự câu trong nhóm và phương án trong câu xáo theo hạt giống riêng của học sinh. */
-function xepDe(de: DeHocSinh, hat: number): CauHienThi[] {
-  return de.nhom.flatMap((n, i) =>
-    xaoTheoHat(n.cau.filter((c) => !layDangCauClient(c.type)?.ngoaiMay), hat + i).map((cau) => {
-      const dang = layDangCauClient(cau.type);
-      const hatCau = [...cau.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, hat);
-      return { cau, pub: dang ? dang.shuffle(cau.pub, hatCau) : cau.pub, nguLieu: n.ngu_lieu, nhom: i };
-    }),
-  );
-}
 
 const LOI_PHIEN = ['VE_SAI', 'VE_HET_HAN', 'MAY_KHAC', 'GOI_SAI'];
 const gio = (ms: number) => {
@@ -42,11 +22,6 @@ const gio = (ms: number) => {
 };
 
 type Man = 'tai' | 'san_sang' | 'lam' | 'dang_nop' | 'cho_gui' | 'loi_phien';
-
-/** Câu tự luận / thực hành (làm ngoài phần mềm): giữ thứ tự đề, đánh số tiếp sau các câu làm trên máy. */
-function cauNgoaiMay(de: DeHocSinh, soCauMay: number): CauNgoaiMay[] {
-  return de.nhom.flatMap((n) => n.cau.filter((c) => layDangCauClient(c.type)?.ngoaiMay)).map((cau, i) => ({ stt: soCauMay + i + 1, cau }));
-}
 
 export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b: BienNhan, ngoaiMay: CauNgoaiMay[]): void; onVaoLai(): void }) {
   const [de, setDe] = useState<DeHocSinh>();

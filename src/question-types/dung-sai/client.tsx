@@ -1,6 +1,7 @@
 import type { DangCauClient } from '../_contract/types';
 import { shared, type Pub, type Ans } from './shared';
 import { ChuCongThuc } from '../../core/utils/ChuCongThuc';
+import { nhanIn } from '../_contract/inBai';
 
 const daChon = (a: Ans | undefined) => (a ? a.chon.filter((x) => x !== null).length : 0);
 
@@ -30,4 +31,22 @@ export const client: DangCauClient<Pub, Ans> = {
       </div>
     );
   },
+  InBai: ({ pub, ans }) => (
+    <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+      <tbody>
+        {pub.y.map((y, i) => (
+          <tr key={y.goc}>
+            <td style={{ padding: '2px 0', verticalAlign: 'top' }}>
+              <b>{'abcd'[i]})</b> <ChuCongThuc chu={y.text} />
+            </td>
+            {([true, false] as const).map((v) => (
+              <td key={String(v)} style={{ width: 64, textAlign: 'center', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                <span style={nhanIn(ans?.chon[y.goc] === v)}>{v ? 'Đúng' : 'Sai'}</span>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ),
 };

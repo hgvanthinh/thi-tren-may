@@ -1,5 +1,5 @@
 // Đề của giáo viên: giaoVien/{uid}/de. Nguồn: đề mẫu (dữ liệu giả) hoặc bộ câu GVĐM gửi sang (features/nhan-gvdm).
-import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, serverTimestamp, updateDoc, type Timestamp } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, updateDoc, type Timestamp } from 'firebase/firestore';
 import { db, doiLoi } from '../../core/services/firebase';
 import { BST } from '../../core/types/firestore';
 import { DE_MAU } from '../../core/constants/deMau';
@@ -62,6 +62,16 @@ export async function dsDe(uid: string): Promise<DeCuaToi[]> {
       taoLuc: (d.get('taoLuc') as Timestamp | null)?.toMillis() ?? Date.now(),
       noiDung: d.get('noiDung'),
     }));
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
+/** Phần tiêu đề của một đề (tên trường, kì kiểm tra…); đề đã xoá hoặc chưa có tiêu đề thì undefined. */
+export async function layTieuDe(uid: string, deId: string): Promise<TieuDeDe | undefined> {
+  try {
+    const s = await getDoc(doc(cuaToi(uid), deId));
+    return (s.get('noiDung') as NoiDungDe | undefined)?.tieuDe;
   } catch (e) {
     throw doiLoi(e);
   }
