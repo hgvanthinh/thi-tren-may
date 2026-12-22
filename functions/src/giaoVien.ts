@@ -4,13 +4,13 @@ import { onCall, type CallableOptions } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
-import { BST, type BaiLamDoc, type CaThiDoc, type DapAnDoc, type DeDongBangDoc, type PhongDoc } from '../../src/core/types/firestore';
+import { BST, type GiaoVienDoc, type BaiLamDoc, type CaThiDoc, type DapAnDoc, type DeDongBangDoc, type PhongDoc } from '../../src/core/types/firestore';
 import type { MoCaRa, XoaLopRa } from '../../src/core/types/api';
 import { dongBangDe, LoiDe } from '../../src/features/de-thi';
 import { choPhepHienDiem } from '../../src/core/utils/tinhChatDe';
 import { db, BAT_APP_CHECK, bocLoi, canGiaoVien, ghiSuKien, layDapAn, layDeDongBang, maNgauNhien, maPhongNgauNhien } from './nen';
 import { LoiNghiepVu } from './loi';
-import { AN_HAN_MS, canTuKetThuc, cham, hanNopCa, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
+import { AN_HAN_MS, canTuKetThuc, cham, hanNopCa, kiemDongY, kiemMoCa, kiemXoaLop, laMa, xuLyKetThuc, xuLyMoKhoa, type DuLieuCham, type KetQuaXuLy } from './xuLy';
 
 const GV: CallableOptions = { enforceAppCheck: BAT_APP_CHECK };
 const LA_BAI = /^[A-Za-z0-9]{1,40}_[A-Za-z0-9]{1,40}$/;
@@ -245,5 +245,20 @@ export const xoaLop = onCall({ ...GV, timeoutSeconds: 300 }, (req) =>
     await db.recursiveDelete(lopRef, bw);
     await bw.close();
     return { soCa: dsCa.length, soBai };
+  }),
+);
+
+// ---------- Đồng ý điều khoản: ghi bằng chứng bằng giờ máy chủ (giáo viên không tự sửa được trường dongY) ----------
+
+export const dongYDieuKhoan = onCall(GV, (req) =>
+  bocLoi('dongYDieuKhoan', async () => {
+    const uid = canGiaoVien(req.auth);
+    const dongY = { phienBan: kiemDongY(req.data as { phienBan?: unknown } | null), luc: Date.now() };
+    const gvRef = db.collection(BST.giaoVien).doc(uid);
+    const lo = db.batch();
+    lo.set(gvRef, { dongY } satisfies GiaoVienDoc, { merge: true });
+    lo.create(gvRef.collection(BST.lichSuDongY).doc(), dongY);
+    await lo.commit();
+    return { ok: true };
   }),
 );

@@ -249,3 +249,5 @@ textarea.inp{width:100%;min-height:160px;font-family:inherit}
 .roi-mh.vao-tm{background:rgba(18,12,48,.6)}
 .vao-tm .card{border-top-color:var(--brand)}
 .vao-tm h2{color:var(--brand)}
+.chinh-sach{text-align:center;color:var(--mute);font-size:13px;margin:18px 12px 0}
+.chinh-sach a{color:inherit}

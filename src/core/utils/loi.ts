@@ -18,6 +18,7 @@ const CAU: Record<string, string> = {
   GOI_SAI: 'Bài gửi lên chưa đúng khuôn. Tải lại trang rồi làm tiếp.',
   XEM_DIEM_KHONG_DUNG: 'Chỉ đề toàn trắc nghiệm và đúng/sai mới cho học sinh xem điểm ngay sau khi nộp.',
   DE_LOI: 'Đề có câu chưa đúng khuôn.',
+  DIEU_KHOAN_CU: 'Điều khoản vừa được cập nhật. Tải lại trang để đọc bản mới rồi đồng ý.',
   CA_DANG_MO: 'Lớp đang có ca thi mở. Kết thúc ca ở trang Theo dõi rồi xoá lớp.',
   TEN_MIEN_CHUA_PHEP: 'Tên miền này chưa được phép đăng nhập (thêm vào Authentication → Settings → Authorized domains của project Thi trên máy).',
   DANG_NHAP_HUY: 'Chưa đăng nhập xong (cửa sổ Google đã đóng hoặc bị chặn). Thử lại.',

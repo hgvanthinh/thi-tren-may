@@ -7,6 +7,7 @@ import type { BienNhan, KetQuaLuu, KetQuaSbd, MoCaVao, ThongTinPhong } from '../
 import {
   AN_HAN_NOP_PHUT, CAU_TOI_DA_BYTE, GOI_TOI_DA_BYTE, GOI_TOI_DA_CAU, LUU_MOI_GIAY, SU_VIEC_TOI_DA, VAO_MUON_TOI_DA_PHUT,
 } from '../../src/core/constants/hangSo';
+import { PHIEN_BAN_DIEU_KHOAN } from '../../src/core/constants/dieuKhoan';
 import { chamBai } from '../../src/features/cham-diem';
 import { LoiNghiepVu } from './loi';
 
@@ -37,6 +38,12 @@ export function kiemCaMo(ca: CaThiDoc | undefined, bayGio: number): CaThiDoc {
 /** Xoá lớp kéo theo mọi ca của lớp: chặn khi còn ca đang nhận học sinh (đang mở, chưa quá hạn + ân hạn). */
 export function kiemXoaLop(dsCa: Pick<CaThiDoc, 'trangThai' | 'hanNop'>[], bayGio: number): void {
   if (dsCa.some((c) => c.trangThai === 'mo' && bayGio <= c.hanNop + AN_HAN_MS)) throw loi('CA_DANG_MO');
+}
+
+/** Giáo viên đồng ý điều khoản: chỉ nhận đúng phiên bản hiện hành (màn cũ chưa tải lại thì phải đọc bản mới). */
+export function kiemDongY(v: { phienBan?: unknown } | null | undefined): number {
+  if (v?.phienBan !== PHIEN_BAN_DIEU_KHOAN) throw loi('DIEU_KHOAN_CU');
+  return PHIEN_BAN_DIEU_KHOAN;
 }
 
 /** Hàm hẹn giờ tự kết thúc ca: đang mở và đã quá hạn nộp + ân hạn (máy học sinh không gửi gì được nữa). */

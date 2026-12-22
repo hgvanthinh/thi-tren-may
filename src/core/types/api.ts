@@ -13,6 +13,7 @@ export const HAM = {
   themDapAn: 'themDapAn',
   chamCa: 'chamCa',
   xoaLop: 'xoaLop',
+  dongYDieuKhoan: 'dongYDieuKhoan',
 } as const;
 
 // ---- Học sinh (không đăng nhập; lưu và nộp cần vé) ----
@@ -137,6 +138,10 @@ export interface ChamCaVao {
 
 export interface XoaLopVao {
   lopId: string;
+}
+/** Giáo viên đồng ý điều khoản: gửi đúng phiên bản đang hiện trên màn (PHIEN_BAN_DIEU_KHOAN). */
+export interface DongYVao {
+  phienBan: number;
 }
 export interface XoaLopRa {
   soCa: number;
