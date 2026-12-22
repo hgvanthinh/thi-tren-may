@@ -22,11 +22,11 @@ export const soan: DangCauSoan<Src> = {
   Soan({ cau, onChange, dau }) {
     return (
       <div>
-        <TruongChu dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Đề bài (ví dụ: Read the passage. Is each statement true or false?)" nhan="Đề bài" />
+        <TruongChu anh dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Đề bài (ví dụ: Read the passage. Is each statement true or false?)" nhan="Đề bài" />
         {cau.y.map((y, i) => (
           <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'baseline', paddingLeft: 24 }}>
             <b>{'abcd'[i]})</b>
-            <TruongChu value={y} onChange={(v) => onChange({ ...cau, y: cau.y.map((t, k) => (k === i ? v : t)) })} placeholder={`Ý ${'abcd'[i]}`} />
+            <TruongChu anh value={y} onChange={(v) => onChange({ ...cau, y: cau.y.map((t, k) => (k === i ? v : t)) })} placeholder={`Ý ${'abcd'[i]}`} />
             <NutNho chu="Đúng" bat={cau.dung[i]} nhan={`Ý ${'abcd'[i]} là Đúng`} onClick={() => onChange({ ...cau, dung: cau.dung.map((d, k) => (k === i ? true : d)) })} />
             <NutNho chu="Sai" bat={!cau.dung[i]} mau="#d32f2f" nhan={`Ý ${'abcd'[i]} là Sai`} onClick={() => onChange({ ...cau, dung: cau.dung.map((d, k) => (k === i ? false : d)) })} />
           </div>

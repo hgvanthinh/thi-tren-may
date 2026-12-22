@@ -10,18 +10,32 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
-import { cauLoi } from '../../../core/utils/loi';
+import { LoiApp, cauLoi } from '../../../core/utils/loi';
 import {
+  catAnh, donAnhTam, maAnhTam, napAnhTam, taiAnhTamLen, themAnhTam, xemAnhTam, type VungCat,
   doiCho, idCauMoi, kiemDe, lamSach, luuDe, soLaMa, taoDeSoan, tongDiem, TEN_DE_TOI_DA, TIEU_DE_TRONG,
   type CauGoc, type DeCuaToi, type NguLieuGoc, type NhomGoc, type NoiDungDe, type TieuDeDe,
 } from '../../../features/kho-de';
 import { dangCauSoan, layDangCauSoan } from '../../../question-types/registry.soan';
-import { NutNho, TruongChu } from '../../../question-types/_contract/TruongChu';
+import { NutNho, SuaAnhCtx, TruongChu } from '../../../question-types/_contract/TruongChu';
+import { AnhTamCtx } from '../../../core/utils/ChuCongThuc';
+import { CatAnh } from './CatAnh';
 import { HopXacNhan, LOI_GV, baoNhanh } from '../chung';
 import { CAO_DAU, NEN_DAU } from '../chuDe';
 import { DongDeBai, TO_GIAY, TieuDe, diemPhan, soDiem as so, tenPhanMacDinh } from './Giay';
 
 const khoaNhap = (deId?: string) => `ttm_nhap_de:${deId ?? 'moi'}`;
+const cauBao = (e: unknown) => (e instanceof Error && !(e instanceof LoiApp) ? e.message : cauLoi(e, LOI_GV));
+
+/** Dọn kho hình tạm trên máy: giữ hình của mọi bản nháp đề (mọi tab) và của `them`. */
+function donHinhTam(them?: unknown) {
+  const giu = new Set(maAnhTam(them));
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k?.startsWith('ttm_nhap_de:')) maAnhTam(localStorage.getItem(k)).forEach((x) => giu.add(x));
+  }
+  void donAnhTam(giu);
+}
 export type Nhap = { ten: string; tieuDe: TieuDeDe; nhom: NhomGoc[] };
 
 /** Tách phần nguồn riêng của dạng câu ra khỏi phần chung (id, type, v, diem). */
@@ -71,6 +85,12 @@ export function SoanDe({ gvId, de, truong = '', khoiDau, onDaLuu }: { gvId: stri
     if (thayDoi) localStorage.setItem(khoaNhap(de?.id), JSON.stringify({ ...ban, luc: Date.now() }));
     else localStorage.removeItem(khoaNhap(de?.id));
   }, [ban, thayDoi, de?.id]);
+  // Hình tạm (chưa tải lên) nằm trong kho trên máy: nạp để vẽ; lúc mở trang thì dọn hình không bản nháp nào dùng.
+  const [, setVeLai] = useState(0);
+  useEffect(() => {
+    void napAnhTam(maAnhTam(ban)).then((co) => co && setVeLai((x) => x + 1));
+  }, [ban]);
+  useEffect(() => donHinhTam(ban), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!thayDoi) return;
     const chan = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -94,16 +114,65 @@ export function SoanDe({ gvId, de, truong = '', khoiDau, onDaLuu }: { gvId: stri
     });
   const datNguLieu = (i: number, nl: NguLieuGoc | null) => suaNhom(i, (n) => ({ ...n, ngu_lieu: nl }));
 
+  // Hình dán (Ctrl+V), chọn từ máy, cắt: chỉ cất trên máy này; bấm Lưu đề mới tải lên máy chủ.
+  const [catDang, setCatDang] = useState<{ src: string; xong(v: VungCat | null): void }>();
+  const suaAnh = useMemo(
+    () => ({
+      them: async (f: Blob) => {
+        try {
+          return await themAnhTam(f);
+        } catch (e) {
+          baoNhanh(cauBao(e));
+          return null;
+        }
+      },
+      cat: (the: string) =>
+        new Promise<string | null>((xong) => {
+          const src = /src="([^"]+)"/.exec(the)?.[1] ?? '';
+          setCatDang({
+            src: src.startsWith('tam:') ? (xemAnhTam(src) ?? '') : src,
+            xong: (v) => {
+              setCatDang(undefined);
+              if (!v) return xong(null);
+              catAnh(the, v).then(xong, (e) => {
+                baoNhanh(cauBao(e));
+                xong(null);
+              });
+            },
+          });
+        }),
+    }),
+    [],
+  );
+  const chonAnh = (i: number, k: number) => {
+    const o = document.createElement('input');
+    o.type = 'file';
+    o.accept = 'image/png,image/jpeg,image/gif,image/webp';
+    o.onchange = async () => {
+      const f = o.files?.[0];
+      const the = f && (await suaAnh.them(f));
+      if (the) suaCau(i, k, (x) => ({ ...x, de: `${x.de}\n${the}`.trim() }));
+    };
+    o.click();
+  };
+
   const luu = async () => {
     setDangLuu(true);
     try {
-      const sach = lamSach({ ten: ban.ten, tieuDe: ban.tieuDe, nhom: ban.nhom });
+      // Hình còn trong đề mới tải lên lúc này; giữ bản đã tải để lưu lỗi rồi bấm lại không tải lần nữa.
+      let banLen = ban;
+      if (maAnhTam(ban).length) {
+        banLen = await taiAnhTamLen(gvId, ban, (i, n) => baoNhanh(`Đang tải hình ${i}/${n} lên…`));
+        setBan(banLen);
+      }
+      const sach = lamSach({ ten: banLen.ten, tieuDe: banLen.tieuDe, nhom: banLen.nhom });
       const nd: NoiDungDe = { tieuDe: sach.tieuDe, nhom: sach.nhom };
       if (de) await luuDe(gvId, de.id, sach.ten, nd);
       else {
         const id = await taoDeSoan(gvId, sach.ten, nd);
         await onDaLuu?.();
         localStorage.removeItem(khoaNhap());
+        donHinhTam();
         baoNhanh('Đã lưu đề');
         location.hash = `#de/${id}/sua`;
         return;
@@ -114,7 +183,7 @@ export function SoanDe({ gvId, de, truong = '', khoiDau, onDaLuu }: { gvId: stri
       setCoNhap(false);
       baoNhanh('Đã lưu đề');
     } catch (e) {
-      baoNhanh(cauLoi(e, LOI_GV));
+      baoNhanh(cauBao(e));
     }
     setDangLuu(false);
     setHoiLuu(false);
@@ -176,6 +245,8 @@ export function SoanDe({ gvId, de, truong = '', khoiDau, onDaLuu }: { gvId: stri
         </Alert>
       )}
 
+      <AnhTamCtx.Provider value={xemAnhTam}>
+      <SuaAnhCtx.Provider value={suaAnh}>
       <Box
         component="article"
         sx={{
@@ -216,7 +287,7 @@ export function SoanDe({ gvId, de, truong = '', khoiDau, onDaLuu }: { gvId: stri
 
             {n.ngu_lieu?.loai === 'passage' && (
               <Box sx={{ mb: 1, pl: 1, borderLeft: '3px solid #90caf9' }}>
-                <TruongChu value={n.ngu_lieu.text ?? ''} onChange={(text) => datNguLieu(i, { loai: 'passage', text })} placeholder="Dán hoặc gõ đoạn đọc vào đây" nhan="Đoạn đọc" style={{ textAlign: 'justify' }} />
+                <TruongChu anh value={n.ngu_lieu.text ?? ''} onChange={(text) => datNguLieu(i, { loai: 'passage', text })} placeholder="Dán hoặc gõ đoạn đọc vào đây" nhan="Đoạn đọc" style={{ textAlign: 'justify' }} />
                 <NutNho chu="Bỏ đoạn đọc" nhan="Bỏ đoạn đọc khỏi phần này" onClick={() => datNguLieu(i, null)} />
               </Box>
             )}
@@ -258,10 +329,11 @@ export function SoanDe({ gvId, de, truong = '', khoiDau, onDaLuu }: { gvId: stri
                       />
                       {' '}điểm
                     </Box>
-                    <Box className="thao-tac" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(4, auto)', md: 'repeat(2, auto)' }, gap: 0.5 }}>
+                    <Box className="thao-tac" sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(5, auto)', md: 'repeat(2, auto)' }, gap: 0.5 }}>
                       <NutNho chu="↑" nhan={`Đưa câu ${stt} lên`} tat={k === 0} onClick={() => suaNhom(i, (x) => ({ ...x, cau: doiCho(x.cau, k, -1) }))} />
                       <NutNho chu="↓" nhan={`Đưa câu ${stt} xuống`} tat={k === n.cau.length - 1} onClick={() => suaNhom(i, (x) => ({ ...x, cau: doiCho(x.cau, k, 1) }))} />
                       <NutNho chu="⧉" nhan={`Nhân đôi câu ${stt}`} onClick={() => nhanDoiCau(i, k)} />
+                      <NutNho chu="🖼" nhan={`Chèn hình vào câu ${stt} (hoặc dán hình bằng Ctrl+V ngay trong ô chữ)`} onClick={() => chonAnh(i, k)} />
                       <NutNho chu="×" nhan={`Xoá câu ${stt}`} onClick={() => suaNhom(i, (x) => ({ ...x, cau: x.cau.filter((_, j) => j !== k) }))} />
                     </Box>
                   </Box>
@@ -281,6 +353,9 @@ export function SoanDe({ gvId, de, truong = '', khoiDau, onDaLuu }: { gvId: stri
           <Button variant="outlined" onClick={() => setBan({ ...ban, nhom: [...ban.nhom, { ngu_lieu: null, cau: [] }] })}>+ Thêm phần mới</Button>
         </Box>
       </Box>
+      </SuaAnhCtx.Provider>
+      </AnhTamCtx.Provider>
+      {catDang && <CatAnh src={catDang.src} onXong={catDang.xong} />}
 
       {hoiLuu && (
         <HopXacNhan tieuDe={de ? 'Lưu thay đổi của đề?' : 'Lưu đề mới?'} nutDongY="Lưu đề" dangLam={dangLuu} onHuy={() => setHoiLuu(false)} onDongY={luu}>

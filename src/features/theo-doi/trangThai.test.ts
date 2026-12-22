@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat } from '.';
 import type { BaiLamDoc } from '../../core/types/firestore';
+import { AN_HAN_NOP_PHUT } from '../../core/constants/hangSo';
 
 const d = (x: Partial<DongTomTat>): DongTomTat => ({
   hocSinhId: 'x', maHs: 'HS001', hoTen: 'Tên Giả', baiId: null, trangThai: 'chua_vao', soCau: 0, roiManHinh: 0, saiMa: 0,
-  matKetNoi: false, choMayGui: false, bienNhan: null, diem: null, diemToiDa: null, daCham: false, ...x,
+  matKetNoi: false, choMayGui: false, daChot: false, bienNhan: null, diem: null, diemToiDa: null, daCham: false, ...x,
 });
 
 describe('trạng thái ghế trên sơ đồ phòng', () => {
@@ -16,6 +17,7 @@ describe('trạng thái ghế trên sơ đồ phòng', () => {
     [d({ trangThai: 'khoa', saiMa: 5 }), 'pend', 'Khoá: sai mã 5 lần'],
     [d({ trangThai: 'da_nop' }), 'done', 'Đã nộp'],
     [d({ trangThai: 'da_nop', choMayGui: true }), 'sync', 'Chờ máy gửi bài'],
+    [d({ trangThai: 'da_nop', daChot: true }), 'done', 'Đã chốt'],
   ])('%#', (dong, lop, nhan) => expect(trangThaiGhe(dong, 7)).toMatchObject({ lop, nhan }));
   it('đếm theo trạng thái lúc đọc', () => {
     const dem = demTheoLop([d({}), d({ trangThai: 'da_nop', roiManHinh: 1 }), d({ trangThai: 'dang_lam' })], 7);
@@ -39,6 +41,13 @@ describe('ghép danh sách lớp với bài làm', () => {
     expect(ds[0]).toMatchObject({ baiId: 'c_h1', soCau: 1, matKetNoi: true });
     expect(ds[1]).toMatchObject({ baiId: null, trangThai: 'chua_vao' });
     expect(ds[2]).toMatchObject({ daCham: true, diem: 7, diemToiDa: 10 });
+  });
+  it('bài bị chốt: "Chờ máy gửi bài" chỉ trong ân hạn, hết ân hạn thì "Đã chốt"', () => {
+    const han = 2_000_000;
+    const ds = (bayGio: number) =>
+      tomTat([{ id: 'h1', hoTen: 'Lò A', maHs: 'HS001' }], [bai({ id: 'c_h1', hsId: 'h1', trangThai: 'da_nop', chotBoiGv: true, hanNop: han })], bayGio)[0];
+    expect(ds(han + AN_HAN_NOP_PHUT * 60_000)).toMatchObject({ choMayGui: true, daChot: false });
+    expect(ds(han + AN_HAN_NOP_PHUT * 60_000 + 1)).toMatchObject({ choMayGui: false, daChot: true });
   });
   it('em đã xoá khỏi lớp mà có bài vẫn có dòng, họ tên lấy từ bài', () => {
     const ds = tomTat(

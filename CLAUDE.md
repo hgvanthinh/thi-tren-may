@@ -3,9 +3,10 @@
 Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đang **Public**: không ghi gì bí mật vào đây.
 
 ## Dự án
-- App thi định kì trên máy tính phòng máy, đi cùng giaoviendoimoi.com (GVĐM). Chủ dự án: thầy Thịnh. Dev: thầy Thuận.
+- App thi định kì trên máy tính phòng máy, đi cùng giaoviendoimoi.com (GVĐM). Chủ dự án: thầy Thịnh. Dev: thầy Thuận (từ 20/12/2026 tạm thời chỉ thầy Thịnh làm trên kho).
 - Trang tĩnh Vite + React + TypeScript trên Cloudflare Pages; máy chủ là Firebase project riêng `thi-tren-may`
   (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`). Giáo viên đăng nhập Google bằng Firebase Auth của chính project `thi-tren-may`.
+- **Đã có giáo viên và học sinh thật dùng (từ 12/2026).** Đơn vị vận hành ghi trong điều khoản: HO KINH DOANH BAN VAN THINH.
 - Trước khi sửa phần lớn, đọc: `.specify/memory/constitution.md` (luật gốc, thắng mọi tài liệu khác),
   `docs/ARCHITECTURE.md`, `README.md`. Hướng dẫn máy dev: `docs/HUONG-DAN-DEV.md`.
 
@@ -28,11 +29,12 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
 - Firebase tự deploy khi PR được gộp vào `main` (`.github/workflows/deploy-firebase.yml`): đổi `firestore.rules`/
   `firestore.indexes.json` thì deploy luật; đổi `functions/` hoặc mã dùng chung hàm đóng gói vào thì deploy hàm.
   Trang web do Cloudflare Pages tự build từ `main`. **Gộp PR = đồng ý deploy**, chỉ thầy Thịnh gộp.
-- Giai đoạn thử nghiệm (chưa có học sinh thật, thầy Thịnh quyết 06/12/2026): thầy Thịnh và thầy Thuận được deploy
-  tay **một hàm đang sửa**: `firebase deploy --only functions:<tenHam> --project thi-tren-may` (Claude Code chạy khi
-  người dùng bảo). Kèm 3 luật: (1) nhắn Zalo trước khi deploy; (2) không deploy khi có lớp đang thi;
+- Deploy tay từng hàm (thầy Thịnh quyết 06/12/2026; 22/12/2026 quyết giữ cả khi đã có học sinh thật): thầy Thịnh và
+  thầy Thuận được deploy tay **một hàm đang sửa**: `firebase deploy --only functions:<tenHam> --project thi-tren-may`
+  (Claude Code chạy khi người dùng bảo; người deploy phải có quyền trên project `thi-tren-may`). Kèm 3 luật:
+  (1) đang làm chung thì nhắn Zalo trước khi deploy; (2) **không deploy khi có lớp đang thi**;
   (3) deploy xong vẫn mở PR và gộp: lần gộp sau GitHub deploy theo `main` (`--force`), hàm không có trong `main` bị xoá.
-  Khi có trường dùng thật: bỏ mục này, quay lại chỉ deploy qua PR.
+  Hàm mới mà trang gọi tới: deploy hàm trước, gộp PR sau (tránh trang mới lên trước hàm).
 - **Claude Code: mỗi lần sửa/thêm hàm** (`functions/src/`, hoặc mã dùng chung mà hàm đóng gói vào), cuối câu trả lời
   ghi sẵn **đủ dòng lệnh**, mỗi hàm bị ảnh hưởng một dòng, để người dùng tự chạy, ví dụ:
   `firebase deploy --only functions:xoaLop --project thi-tren-may`
@@ -49,6 +51,16 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
   tệp khoá tài khoản dịch vụ (JSON), dữ liệu học sinh/giáo viên thật. Dữ liệu thử luôn là tên giả.
 - Biến `VITE_*` ra trình duyệt: chỉ đặt cấu hình công khai. Khoá ký vé `KHOA_KY_VE` ở Secret Manager, không ở đâu khác.
 - App không dùng project Firebase của GVĐM cho việc gì (kể cả đăng nhập). Dev không xin, không dùng quyền trên project GVĐM.
+
+## Pháp lý (Luật 91/2025, Nghị định 356/2025, Thông tư 89/2026)
+- Điều khoản `public/dieu-khoan/`, chính sách `public/chinh-sach-bao-mat/`, cam kết `CAM_KET` trong
+  `src/pages/giao-vien/GiaoVienApp.tsx`. Sửa một trong ba thì tăng `PHIEN_BAN_DIEU_KHOAN` (`src/core/constants/dieuKhoan.ts`):
+  giáo viên phải đồng ý lại. Bằng chứng đồng ý chỉ hàm `dongYDieuKhoan` ghi (giờ máy chủ, `giaoVien/{uid}.dongY`, `lichSuDongY`).
+- Dữ liệu nằm ở Singapore = chuyển dữ liệu cá nhân ra nước ngoài (Điều 20 Luật 91): phải có hồ sơ đánh giá tác động.
+  Thêm nơi lưu hay bên thứ ba mới (AI, phân tích, email…) thì sửa chính sách bảo mật và báo thầy Thịnh trước.
+- Không thu thêm dữ liệu học sinh hay phụ huynh (không email, SĐT phụ huynh; thầy Thịnh quyết 22/12/2026).
+- Kiểm tra định kỳ trên máy tính: Thông tư 89/2026 + Công văn 8709/BGDĐT-QLCL (Phụ lục IV là yêu cầu phần mềm);
+  việc app còn thiếu: `docs/ARCHITECTURE.md` mục 10.6.
 
 ## Lệnh
 | Lệnh | Khi nào |

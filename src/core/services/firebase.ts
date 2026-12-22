@@ -6,6 +6,7 @@ import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, connectAuthEmulator, type Auth } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, type Firestore } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator, httpsCallable, type Functions } from 'firebase/functions';
+import { getStorage, connectStorageEmulator, type FirebaseStorage } from 'firebase/storage';
 import { VUNG_MAY_CHU } from '../constants/hangSo';
 import { LoiApp, maTuCauLoi } from '../utils/loi';
 
@@ -22,11 +23,14 @@ const GIA_LAP = env.VITE_GIA_LAP === '1';
 
 export const daCauHinh = Boolean(env.VITE_FIREBASE_PROJECT_ID && (GIA_LAP || env.VITE_FIREBASE_API_KEY));
 
+const projectId = env.VITE_FIREBASE_PROJECT_ID || 'demo-thi-tren-may';
 const appThi: FirebaseApp = initializeApp({
   apiKey: env.VITE_FIREBASE_API_KEY || 'gia-lap',
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: env.VITE_FIREBASE_PROJECT_ID || 'demo-thi-tren-may',
+  projectId,
   appId: env.VITE_FIREBASE_APP_ID,
+  // Kho ảnh mặc định của project (hình trong đề); tên theo project nên không cần thêm biến môi trường.
+  storageBucket: `${projectId}.firebasestorage.app`,
 });
 
 // App Check (reCAPTCHA v3) cho project Thi trên máy: chặn script/bot gọi thẳng hàm của giáo viên.
@@ -42,11 +46,13 @@ if (env.VITE_RECAPTCHA_SITE_KEY && !GIA_LAP) {
 export const authThi: Auth = getAuth(appThi);
 export const db: Firestore = getFirestore(appThi);
 const ham: Functions = getFunctions(appThi, VUNG_MAY_CHU);
+export const khoAnh: FirebaseStorage = getStorage(appThi);
 
 if (GIA_LAP) {
   connectAuthEmulator(authThi, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   connectFunctionsEmulator(ham, '127.0.0.1', 5001);
+  connectStorageEmulator(khoAnh, '127.0.0.1', 9199);
 }
 
 /** Đổi lỗi Firebase thành mã ngắn của app (core/utils/loi.ts). */

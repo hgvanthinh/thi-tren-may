@@ -19,6 +19,16 @@ const DAU_DAP_AN =
   /^\W*(?:(?:bảng|phần)\s+)?(?:đáp án|dap an|answer keys?|answers?|key|hướng dẫn chấm)(?:\s+(?:và|and|,)\s*(?:hướng dẫn chấm|biểu điểm|thang điểm|thang chấm))*\W*$/iu;
 /** Tiêu đề một phần của đề ("PHẦN IV. Tự luận", "II. TỰ LUẬN (3 điểm)"): câu phía dưới phần Tự luận/Thực hành học sinh làm trên giấy. */
 const DAU_PHAN = /^\W*(?:(?:phần|part)\s+(?:[ivx]+|\d{1,2})\b|[ivx]+\s*[.:)\-–]\s*\p{L})/iu;
+const SO_PHAN = /^\W*(?:(?:phần|part)\s+([ivx]+|\d{1,2})\b|([ivx]+)\s*[.:)\-–]\s*\p{L})/iu;
+const LA_MA: Record<string, number> = { i: 1, v: 5, x: 10 };
+/** "PHẦN II. …" / "Part 2" / "III. TRẢ LỜI NGẮN" → 2 / 2 / 3. */
+function soPhan(t: string): number | undefined {
+  const m = SO_PHAN.exec(t);
+  const s = (m?.[1] ?? m?.[2])?.toLowerCase();
+  if (!s) return undefined;
+  if (/^\d+$/.test(s)) return Number(s);
+  return [...s].reduce((tong, c, i, a) => tong + (LA_MA[c] < (LA_MA[a[i + 1]] ?? 0) ? -LA_MA[c] : LA_MA[c]), 0);
+}
 const PHAN_TU_LUAN = /tự\s*luận/iu;
 const PHAN_THUC_HANH = /thực\s*hành/iu;
 /** "(1 điểm):" ngay sau số câu. */
@@ -109,27 +119,48 @@ export function docDapAn(dong: DongWord[]): Map<number, string> {
 
 export function tachDe(dong: DongWord[], danhSoTuDong = false): KetQuaTach {
   const canhBao: string[] = [];
-  const dongChu = dong
-    .map((d) => {
-      const goc = d.text.replace(/\u00a0/g, ' ');
-      const dau = goc.length - goc.trimStart().length;
-      return { ...d, text: goc.trim(), dau: d.dau.slice(dau, dau + goc.trim().length) };
-    })
-    .filter((d) => d.text);
+  const dongChu: DongWord[] = [];
+  for (const d of dong) {
+    const goc = d.text.replace(/\u00a0/g, ' ');
+    const dau = goc.length - goc.trimStart().length;
+    const x = { ...d, text: goc.trim(), dau: d.dau.slice(dau, dau + goc.trim().length) };
+    if (x.text) dongChu.push(x);
+    // Dòng chỉ có hình: gắn vào dòng trước để câu đó vẫn được nhắc "có hình".
+    else if (x.hinh && dongChu.length) dongChu[dongChu.length - 1] = { ...dongChu[dongChu.length - 1], hinh: true };
+  }
 
   const dauCau = dongChu.findIndex((d) => !d.bang && DAU_DE.test(d.text));
   let batDauKhoa = dongChu.findIndex((d, i) => i > dauCau && dauCau >= 0 && !d.bang && d.text.length < 40 && DAU_DAP_AN.test(d.text));
   if (batDauKhoa < 0) batDauKhoa = dongChu.length;
   const khoaDong = dongChu.slice(batDauKhoa).concat(batDauKhoa < dongChu.length ? [] : dongChu.filter((d) => d.bang));
   const khoa = docDapAn(khoaDong);
+  // Đáp án chia theo phần ("PHẦN I." … "PHẦN II." …): mỗi phần đánh số câu lại từ 1, đọc riêng từng phần.
+  const khoaPhan = new Map<number, Map<number, string>>();
+  if (batDauKhoa < dongChu.length) {
+    let p: number | undefined;
+    let gom: DongWord[] = [];
+    const xong = () => {
+      if (p !== undefined && !khoaPhan.has(p)) khoaPhan.set(p, docDapAn(gom));
+    };
+    for (const d of khoaDong) {
+      const s = !d.bang && d.text.length < 80 && DAU_PHAN.test(d.text) ? soPhan(d.text) : undefined;
+      if (s === undefined) gom.push(d);
+      else {
+        xong();
+        [p, gom] = [s, []];
+      }
+    }
+    xong();
+  }
   const dongDe = dongChu.slice(0, batDauKhoa).filter((d) => !(d.bang && batDauKhoa === dongChu.length && khoa.size));
 
-  interface Cur { so: number; de: string[]; pa: KhoiCauWord['pa']; hinh: boolean; duoiPa: boolean[][]; ngoaiMay?: KhoiCauWord['ngoaiMay']; diem?: number }
-  const khoi: { k: KhoiCauWord; nhom: number; hinh: boolean }[] = [];
+  interface Cur { so: number; phan?: number; de: string[]; pa: KhoiCauWord['pa']; hinh: boolean; duoiPa: boolean[][]; ngoaiMay?: KhoiCauWord['ngoaiMay']; diem?: number }
+  const khoi: { k: KhoiCauWord; nhom: number; hinh: boolean; phan?: number }[] = [];
   const nhom: NhomGoc[] = [{ ngu_lieu: null, cau: [] }];
   let cur: Cur | null = null;
   let dan: string[] = [];
   let trongTuLuan: KhoiCauWord['ngoaiMay'];
+  let phan: number | undefined;
 
   const dongCau = () => {
     if (!cur) return;
@@ -139,15 +170,16 @@ export function tachDe(dong: DongWord[], danhSoTuDong = false): KetQuaTach {
       return x.some(Boolean) && !x.every(Boolean) ? x : null;
     };
     const dung = tay.map((t) => t[2]).some(Boolean) ? tay.map((t) => t[0] || t[2]) : (chon(0) ?? chon(3) ?? chon(1) ?? tay.map(() => false));
+    const kp = cur.phan === undefined ? undefined : khoaPhan.get(cur.phan);
     const k: KhoiCauWord = {
       so: cur.so,
       de: cur.de.join('\n').replace(/[ \t]+/g, ' ').trim(),
       pa: cur.pa.map((p, i) => ({ ...p, danhDau: dung[i] })),
-      dapAn: cur.ngoaiMay ? undefined : khoa.get(cur.so),
+      dapAn: cur.ngoaiMay ? undefined : kp ? kp.get(cur.so) : khoa.get(cur.so),
       ...(cur.diem !== undefined && { diem: cur.diem }),
       ...(cur.ngoaiMay && { ngoaiMay: cur.ngoaiMay }),
     };
-    khoi.push({ k, nhom: nhom.length - 1, hinh: cur.hinh });
+    khoi.push({ k, nhom: nhom.length - 1, hinh: cur.hinh, ...(kp && { phan: cur.phan }) });
     cur = null;
   };
 
@@ -155,6 +187,7 @@ export function tachDe(dong: DongWord[], danhSoTuDong = false): KetQuaTach {
     if (!d.bang && d.text.length < 80 && DAU_PHAN.test(d.text)) {
       dongCau();
       trongTuLuan = PHAN_THUC_HANH.test(d.text) ? 'may_tinh' : PHAN_TU_LUAN.test(d.text) ? 'giay' : undefined;
+      phan = soPhan(d.text);
       const ten = tenPhanWord(d.text);
       nhom.push({ ...(ten && { ten }), ngu_lieu: null, cau: [] });
       dan = [];
@@ -173,7 +206,7 @@ export function tachDe(dong: DongWord[], danhSoTuDong = false): KetQuaTach {
       }
       dan = [];
       const diem = DIEM_CAU.exec(d.text.slice(h[0].length));
-      cur = { so: Number(h[1] ?? h[2]), de: [], pa: [], hinh: d.hinh, duoiPa: [], ngoaiMay: trongTuLuan, diem: diem ? Number(diem[1].replace(',', '.')) : undefined };
+      cur = { so: Number(h[1] ?? h[2]), phan, de: [], pa: [], hinh: d.hinh, duoiPa: [], ngoaiMay: trongTuLuan, diem: diem ? Number(diem[1].replace(',', '.')) : undefined };
       const lech = h[0].length + (diem?.[0].length ?? 0);
       nhanDong(cur, d.text.slice(lech), d, lech);
       continue;
@@ -211,13 +244,15 @@ export function tachDe(dong: DongWord[], danhSoTuDong = false): KetQuaTach {
 
   const cau: CauGoc[] = [];
   let thuTu = 0;
-  const trungSo = new Set<number>();
-  for (const { k, nhom: n, hinh } of khoi) {
+  const trungSo = new Set<string>();
+  for (const { k, nhom: n, hinh, phan: p } of khoi) {
     const nhan = `Câu ${k.so}`;
     // Phần tự luận/thực hành thường đánh số lại từ 1 và không lấy đáp án cuối đề: không xét trùng số.
+    // Phần có đáp án riêng ("PHẦN II." trong đáp án): số câu chỉ cần không trùng trong phần đó.
     if (!k.ngoaiMay) {
-      if (trungSo.has(k.so)) canhBao.push(`${nhan}: số câu bị trùng, đáp án ở cuối đề có thể bị lệch`);
-      trungSo.add(k.so);
+      const ma = `${p ?? ''}:${k.so}`;
+      if (trungSo.has(ma)) canhBao.push(`${nhan}: số câu bị trùng, đáp án ở cuối đề có thể bị lệch`);
+      trungSo.add(ma);
     }
     if (hinh) canhBao.push(`${nhan}: có hình ảnh hoặc công thức em chưa đọc được (công thức MathType: chuyển sang Equation của Word rồi tải lại)`);
     let kq = null as ReturnType<(typeof dangCauNhap)[number]['tuWord']>;

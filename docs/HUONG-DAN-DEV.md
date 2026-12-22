@@ -1,6 +1,7 @@
 # Hướng dẫn máy dev
 
 Dành cho dev (và Claude Code trên máy dev). Làm một lần ở mục 1, hằng ngày theo mục 2.
+Từ 20/12/2026 tạm thời chỉ thầy Thịnh làm trên kho; hướng dẫn này giữ lại để dùng khi làm chung lại.
 Luật làm việc đầy đủ: `CLAUDE.md` ở gốc kho.
 
 ## 1. Cài máy lần đầu (Windows)
@@ -70,8 +71,8 @@ Không bao giờ chạy `gh pr merge`: việc gộp là của thầy Thịnh.
 **Deploy đi qua GitHub khi thầy Thịnh gộp PR**
 (`.github/workflows/deploy-firebase.yml`). Xem kết quả ở tab **Actions** trên GitHub.
 
-Giai đoạn thử nghiệm (chưa có học sinh thật): được deploy tay **đúng một hàm đang sửa** để thử ngay:
-`firebase deploy --only functions:<tenHam> --project thi-tren-may`. Nhắn Zalo trước; không deploy khi có lớp đang thi;
+Được deploy tay **đúng một hàm đang sửa** để thử ngay (đã có học sinh thật, nên cẩn thận):
+`firebase deploy --only functions:<tenHam> --project thi-tren-may`. Nhắn Zalo trước; **không deploy khi có lớp đang thi**;
 xong vẫn mở PR để được gộp (lần gộp sau GitHub xoá hàm nào không có trong `main`). Không deploy cả bộ hàm
 (`--only functions` không tên, `npm run deploy:*`) hay luật Firestore.
 

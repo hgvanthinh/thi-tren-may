@@ -1,4 +1,4 @@
-export { docDocx, TOI_DA_FILE } from './docDocx';
+export { docDocx, TOI_DA_FILE, type AnhWord } from './docDocx';
 export { tachDe, type KetQuaTach } from './tachDe';
-export { docFileWord } from './docFile';
+export { docFileWord, ganAnh } from './docFile';
 export { taiFileMau } from './fileMau';

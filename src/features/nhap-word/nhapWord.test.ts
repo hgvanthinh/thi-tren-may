@@ -3,6 +3,7 @@ import { zipSync, strToU8 } from 'fflate';
 import { docDocx, docXml } from './docDocx';
 import { tachDe, docDapAn } from './tachDe';
 import { taoFileMau } from './fileMau';
+import { ganAnh } from './docFile';
 import type { DongWord } from './docDocx';
 
 const dong = (text: string, noi = ''): DongWord => ({ text, dau: [...text].map((_, i) => (noi && text.indexOf(noi) <= i && i < text.indexOf(noi) + noi.length ? 1 : 0)), bang: false, hinh: false });
@@ -51,6 +52,26 @@ describe('tachDe', () => {
     const coBang = tachDe([dong('Câu 16. Phần mềm lắp mạch điện ảo?'), dong('A. PhET'), dong('ĐÁP ÁN'), bang('Câu', '16'), bang('Đáp án', 'PhET')]);
     expect(coBang.canhBao).toEqual([]);
     expect(cau(coBang)[0]).toMatchObject({ type: 'tra-loi-ngan', dap_an: ['PhET'] });
+  });
+  it('mỗi phần đánh số lại từ Câu 1, đáp án cuối đề chia theo phần; dòng chỉ có hình vẫn được nhắc', () => {
+    const hinh: DongWord = { text: '', dau: [], bang: false, hinh: true };
+    const r = tachDe([
+      dong('PHẦN I. TRẮC NGHIỆM NHIỀU LỰA CHỌN'),
+      dong('Câu 1. Q1?'), dong('A. a\tB. b\tC. c\tD. d'),
+      dong('Câu 2. Q2?'), hinh, dong('A. a\tB. b\tC. c\tD. d'),
+      dong('PHẦN II. TRẮC NGHIỆM ĐÚNG SAI'),
+      dong('Câu 1. Xét các ý.'), dong('a) x'), dong('b) y'), dong('c) z'), dong('d) t'),
+      dong('PHẦN III. TRẢ LỜI NGẮN'),
+      dong('Câu 1. Tính 4 + 5.'),
+      dong('ĐÁP ÁN'),
+      dong('PHẦN I.'), bang('Câu', '1', '2'), bang('Đáp án', 'C', 'A'),
+      dong('PHẦN II.'), dong('Câu 1: a-Đ, b-S, c-Đ, d-S'),
+      dong('PHẦN III.'), dong('Câu 1. 9'),
+    ]);
+    expect(cau(r).map((c) => [c.type, c.dung ?? c.dap_an])).toEqual([
+      ['trac-nghiem', 2], ['trac-nghiem', 0], ['dung-sai', [true, false, true, false]], ['tra-loi-ngan', ['9']],
+    ]);
+    expect(r.canhBao).toEqual([expect.stringContaining('Câu 2: có hình ảnh')]);
   });
   it('file nhiều mã đề: chỉ lấy đề đầu, có dòng nhắc', () => {
     const r = tachDe([
@@ -112,11 +133,59 @@ describe('docDocx', () => {
   it('xuống dòng mềm tách dòng; hình báo cờ; không phải docx thì báo lỗi tiếng Việt', () => {
     const k = docXml(`<w:p><w:r><w:t>A. x</w:t><w:br/><w:t>B. y</w:t></w:r><w:r><w:drawing/></w:r></w:p>`);
     expect(k.dong.map((d) => d.text)).toEqual(['A. x', 'B. y']);
+    expect(k.dong[1].hinh).toBe(true);
     expect(() => docDocx(new ArrayBuffer(10))).toThrow(/\.docx/);
   });
   it('đọc trọn đề qua docx giả', () => {
     const k = tai(p(r('1. Q?')) + p(r('A. a')) + p(r('B. b', '<w:u w:val="single"/>')));
     expect(cau(tachDe(k.dong))[0].dung).toBe(1);
+  });
+
+  const hinh = (rId: string, them = '') =>
+    `<w:r><w:drawing><wp:inline><wp:extent cx="952500" cy="476250"/><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="${rId}"/></pic:blipFill>${them}</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  const taiCoHinh = (body: string, media: Record<string, Uint8Array>) =>
+    docDocx(
+      zipSync({
+        'word/document.xml': strToU8(`<?xml version="1.0"?><w:document><w:body>${body}</w:body></w:document>`),
+        'word/_rels/document.xml.rels': strToU8(
+          '<Relationships>' + Object.keys(media).map((t, i) => `<Relationship Id="rId${i + 1}" Type="…/image" Target="media/${t}"/>`).join('') + '</Relationships>',
+        ),
+        ...Object.fromEntries(Object.entries(media).map(([t, b]) => [`word/media/${t}`, b])),
+      }).buffer as ArrayBuffer,
+    );
+  it('hình Insert → Picture: thành thẻ <img> tạm kèm cỡ (px); hình lặp lại dùng chung; EMF và nhóm hình chỉ báo cờ', () => {
+    const png = new Uint8Array([137, 80, 78, 71]);
+    const k = taiCoHinh(
+      p(r('Câu 1. Hình bên.')) + p(hinh('rId1')) + p(r('A. '), hinh('rId1')) + p(hinh('rId2')) + p(hinh('rId1', '<a:blip r:embed="rId1"/>')),
+      { 'image1.png': png, 'image2.emf': new Uint8Array([1]) },
+    );
+    expect(k.dong.map((d) => [d.text, d.hinh])).toEqual([
+      ['Câu 1. Hình bên.', false],
+      ['<img src="anh:1" width="100" height="50">', false],
+      ['A. <img src="anh:1" width="100" height="50">', false],
+      ['', true],
+      ['', true],
+    ]);
+    expect(k.anh).toEqual([{ ma: 'anh:1', du: png, loai: 'image/png' }]);
+  });
+  it('bản dự phòng <mc:Fallback> của hình không bị đọc hai lần', () => {
+    const k = taiCoHinh(p(`<mc:AlternateContent><mc:Choice>${hinh('rId1')}</mc:Choice><mc:Fallback>${hinh('rId1')}</mc:Fallback></mc:AlternateContent>`), { 'a.png': new Uint8Array([1]) });
+    expect(k.dong.map((d) => d.text)).toEqual(['<img src="anh:1" width="100" height="50">']);
+  });
+});
+
+describe('hình trong đề', () => {
+  const URL_ANH = 'https://firebasestorage.googleapis.com/v0/b/thi-tren-may.firebasestorage.app/o/anh%2FgvA%2F' + 'a'.repeat(32) + '.png?alt=media&token=12345678-1234-1234-1234-123456789abc';
+  it('đổi thẻ tạm thành địa chỉ đã tải; hình tải lỗi thì bỏ thẻ', () => {
+    const nd = { nhom: [{ ngu_lieu: null, cau: [{ id: 'q1', type: 'trac-nghiem', diem: 1, de: 'Xem <img src="anh:1" width="10" height="5"> và <img src="anh:2">', phuong_an: ['<img src="anh:1">', 'b'] }] }] };
+    const kq = ganAnh(nd, new Map([['anh:1', URL_ANH]]));
+    expect(kq.nhom[0].cau[0].de).toBe(`Xem <img src="${URL_ANH}" width="10" height="5"> và `);
+    expect(kq.nhom[0].cau[0].phuong_an).toEqual([`<img src="${URL_ANH}">`, 'b']);
+  });
+  it('tachDe giữ thẻ hình trong câu hỏi và phương án, không báo "chưa đọc được"', () => {
+    const r = tachDe([dong('Câu 1. Hình nào?'), dong('<img src="anh:1" width="100" height="50">'), dong('A. <img src="anh:2">\tB. Không')]);
+    expect(cau(r)[0]).toMatchObject({ de: 'Hình nào?\n<img src="anh:1" width="100" height="50">', phuong_an: ['<img src="anh:2">', 'Không'] });
+    expect(r.canhBao.join(' ')).not.toContain('hình');
   });
 });
 

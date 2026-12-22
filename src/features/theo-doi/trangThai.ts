@@ -1,7 +1,7 @@
 // Bản tóm tắt phòng thi tính ngay trên máy giáo viên từ danh sách lớp + các bài làm của ca (không bộ đếm chung),
 // rồi ra trạng thái hiển thị trên sơ đồ phòng.
 import type { BaiLamDoc, TrangThaiBai } from '../../core/types/firestore';
-import { MAT_KET_NOI_SAU_GIAY, ROI_BAO_DO_MAC_DINH, SO_LAN_SAI_MA } from '../../core/constants/hangSo';
+import { AN_HAN_NOP_PHUT, MAT_KET_NOI_SAU_GIAY, ROI_BAO_DO_MAC_DINH, SO_LAN_SAI_MA } from '../../core/constants/hangSo';
 
 export interface DongTomTat {
   hocSinhId: string;
@@ -14,7 +14,10 @@ export interface DongTomTat {
   roiManHinh: number;
   saiMa: number;
   matKetNoi: boolean;
+  /** Bài bị chốt khi kết thúc ca, máy chưa gửi gói cuối và còn ân hạn. */
   choMayGui: boolean;
+  /** Bài bị chốt, hết ân hạn mà máy không gửi: chấm bằng lần lưu gần nhất, không còn gì để chờ. */
+  daChot: boolean;
   bienNhan: string | null;
   diem: number | null;
   diemToiDa: number | null;
@@ -38,6 +41,7 @@ export function tomTat(hocSinh: { id: string; hoTen: string; maHs: string }[], b
     .map((h) => {
       const b = theoHs.get(h.id);
       const daCham = !!b && b.chamLuc !== null;
+      const conAnHan = !!b && bayGio <= b.hanNop + AN_HAN_NOP_PHUT * 60_000;
       return {
         hocSinhId: h.id,
         maHs: h.maHs,
@@ -48,7 +52,8 @@ export function tomTat(hocSinh: { id: string; hoTen: string; maHs: string }[], b
         roiManHinh: b?.roiManHinh ?? 0,
         saiMa: b?.saiMa ?? 0,
         matKetNoi: !!b && b.trangThai === 'dang_lam' && (b.lanCuoi ?? 0) < bayGio - MAT_KET_NOI_SAU_GIAY * 1000,
-        choMayGui: !!b?.chotBoiGv,
+        choMayGui: !!b?.chotBoiGv && conAnHan,
+        daChot: !!b?.chotBoiGv && !conAnHan,
         bienNhan: b?.bienNhan ?? null,
         diem: daCham ? b.diem : null,
         diemToiDa: daCham ? b.diemToiDa : null,
@@ -60,7 +65,10 @@ export function tomTat(hocSinh: { id: string; hoTen: string; maHs: string }[], b
 
 export function trangThaiGhe(d: DongTomTat, soCau: number): HienThiGhe {
   if (d.trangThai === 'khoa') return { lop: 'pend', nhan: d.saiMa >= SO_LAN_SAI_MA ? `Khoá: sai mã ${SO_LAN_SAI_MA} lần` : `Khoá: rời màn hình ${d.roiManHinh} lần`, coTheMoKhoa: true };
-  if (d.trangThai === 'da_nop') return d.choMayGui ? { lop: 'sync', nhan: 'Chờ máy gửi bài', coTheMoKhoa: false } : { lop: 'done', nhan: 'Đã nộp', coTheMoKhoa: false };
+  if (d.trangThai === 'da_nop') {
+    if (d.choMayGui) return { lop: 'sync', nhan: 'Chờ máy gửi bài', coTheMoKhoa: false };
+    return { lop: 'done', nhan: d.daChot ? 'Đã chốt' : 'Đã nộp', coTheMoKhoa: false };
+  }
   if (d.trangThai === 'dang_lam') {
     if (d.matKetNoi) return { lop: 'off', nhan: 'Mất kết nối', coTheMoKhoa: false };
     return { lop: 'doing', nhan: `Đang làm ${d.soCau}/${soCau}`, coTheMoKhoa: false };
