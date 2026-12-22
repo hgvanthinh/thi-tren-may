@@ -1,6 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: 2.1.0 → 2.2.0 (MINOR), 2026-12-06
+- Version change: 2.2.0 → 2.3.0 (MINOR), 2026-12-22
+- Lý do: đã có giáo viên, học sinh thật. Thầy Thịnh quyết giữ quyền deploy tay từng hàm (cho cả dev khi làm chung),
+  bỏ điều kiện "chưa có học sinh thật". Thêm nguyên tắc điều khoản + bằng chứng đồng ý, hồ sơ chuyển dữ liệu ra nước ngoài.
+  Từ 20/12/2026 tạm thời chỉ thầy Thịnh làm trên kho.
+- Phần sửa: IV (dữ liệu học sinh), Quy trình (deploy, soát mã), Governance.
+
+Bản trước: 2.1.0 → 2.2.0 (MINOR), 2026-12-06
 - Lý do: thầy Thịnh cho phép deploy tay TỪNG HÀM theo tên trong giai đoạn thử nghiệm (thử hàm đang sửa
   không phải chờ gộp PR). Kèm: nhắn Zalo trước, không deploy khi có lớp đang thi, xong vẫn gộp PR.
 - Phần sửa: Quy trình (mục deploy).
@@ -90,6 +96,11 @@ Không bao giờ dùng chung project Firebase với GVĐM (nhiều tài khoản 
 - Dữ liệu học sinh thật KHÔNG nằm trong mã nguồn, GitHub, test, ảnh chụp, nhật ký máy chủ.
   Dữ liệu thử luôn là tên giả.
 - Dữ liệu học sinh và bài làm tự xoá sau năm học (mặc định 31/05), có nhắc xuất Excel trước.
+  (Chưa làm; Thông tư 08/2025 bắt lưu bài kiểm tra định kỳ 2 năm: cần quyết lại, xem ARCHITECTURE mục 12.)
+- Không thu email, SĐT của học sinh hay phụ huynh.
+- Giáo viên đồng ý điều khoản (bản hiện hành) trước khi dùng; bằng chứng do hàm ghi bằng giờ máy chủ, giáo viên
+  không tự sửa được. Sửa điều khoản, chính sách hay cam kết thì tăng phiên bản để giáo viên đồng ý lại.
+- Dữ liệu lưu ở Singapore là chuyển ra nước ngoài: phải có hồ sơ đánh giá tác động (Điều 20 Luật 91/2025).
 
 Lý do: Luật 91/2025 và Nghị định 356/2025.
 
@@ -155,16 +166,16 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
 
 - Mỗi tính năng đi theo Spec Kit: specify → clarify → plan (trỏ về ARCHITECTURE.md, không chép lại)
   → tasks → analyze → duyệt → implement. Sửa lỗi nhỏ không cần đủ quy trình.
-- Mã do AI viết vẫn phải soát: AI viết → AI thứ hai (Codex) soát chéo → thầy Thuận đọc phần khó →
+- Mã do AI viết vẫn phải soát: AI viết → AI thứ hai (Codex) soát chéo → người đọc phần khó (thầy Thuận khi làm chung, không thì thầy Thịnh) →
   test tự động qua mới gộp.
 - Hỏi thầy Thịnh (chủ dự án, chủ tài khoản Firebase và Cloudflare) trước khi: đổi hạ tầng,
   đổi thư viện chính, đổi cấu trúc, đụng dữ liệu thật. Không push thẳng lên `main`; mọi thay đổi
   vào `main` qua Pull Request, GitHub tự kiểm (lint, test, build) trên mỗi PR.
 - Gộp PR vào `main` (chỉ thầy Thịnh gộp) là đồng ý deploy: GitHub Actions tự deploy luật Firestore/hàm
   khi các phần đó đổi (đăng nhập Google Cloud không tệp khoá, chỉ nhánh `main`); Cloudflare Pages tự build trang.
-- Giai đoạn thử nghiệm (chưa có học sinh thật): được deploy tay một hàm đang sửa
-  (`firebase deploy --only functions:<tenHam>`), nhắn Zalo trước, không deploy khi có lớp đang thi, xong vẫn
-  mở PR và gộp. Không deploy tay cả bộ hàm hay luật Firestore. Có trường dùng thật thì bỏ quyền này.
+- Được deploy tay một hàm đang sửa (`firebase deploy --only functions:<tenHam>`; thầy Thịnh và dev khi làm chung),
+  kể cả khi đã có học sinh thật: đang làm chung thì nhắn Zalo trước, không deploy khi có lớp đang thi, xong vẫn
+  mở PR và gộp. Không deploy tay cả bộ hàm hay luật Firestore.
 - Không triển khai trong tuần thi; thay đổi khuôn dữ liệu chỉ thêm, không phá.
 - Không viết chữ "thầy" trong chú thích mã; chữ trên giao diện thì được.
 
@@ -173,7 +184,7 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
 - Constitution này đứng trên mọi tài liệu khác của dự án. Spec, plan, tasks, code phải tuân theo;
   `/speckit-analyze` báo vi phạm constitution là lỗi CRITICAL, phải sửa trước khi implement.
 - Sửa constitution: ghi lý do, tăng phiên bản theo semver (MAJOR: bỏ/định nghĩa lại nguyên tắc;
-  MINOR: thêm nguyên tắc hoặc mở rộng đáng kể; PATCH: sửa câu chữ), thầy Thịnh duyệt, báo thầy Thuận.
+  MINOR: thêm nguyên tắc hoặc mở rộng đáng kể; PATCH: sửa câu chữ), thầy Thịnh duyệt, báo dev khi đang làm chung.
 - Mỗi lần soát mã kiểm lại 7 nguyên tắc; độ phức tạp thêm vào phải có lý do ghi trong plan.
 
-**Version**: 2.2.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-06
+**Version**: 2.3.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-22

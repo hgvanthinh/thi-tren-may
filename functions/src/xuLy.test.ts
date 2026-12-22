@@ -7,7 +7,7 @@ import { DE_THU } from '../../tests/deThu';
 import { AN_HAN_NOP_PHUT } from '../../src/core/constants/hangSo';
 import { dongBangDe, type DeDongBang } from '../../src/features/de-thi';
 import {
-  AN_HAN_MS, baiMoi, canTuKetThuc, hanNopCa, kiemCaMo, ketQuaSbd, kiemGoi, kiemMoCa, kiemXoaLop, thongTinPhong, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
+  AN_HAN_MS, GIU_ANH_MOI_MS, anhRac, anhTrongChu, baiMoi, canTuKetThuc, hanNopCa, kiemCaMo, ketQuaSbd, kiemGoi, kiemMoCa, kiemXoaLop, thongTinPhong, xuLyKetThuc, xuLyLuu, xuLyMoKhoa, xuLyNop, xuLyVao, type DuLieuCham,
 } from './xuLy';
 
 const MAY = '11111111-2222-4333-8444-555555555555';
@@ -221,6 +221,18 @@ describe('giáo viên: kết thúc ca, mở khoá', () => {
     expect(tre.capNhat).toBeNull();
     expect(tre.ra.bienNhan).toBe('BN-123456-C0C0C0');
   });
+  it('máy gửi gói cùng rev sau khi chốt (máy chủ đã có đủ bài): bỏ cờ chờ, không đổi bài', () => {
+    const b = dangLam({ rev: 4, baiLam: { q1: tn(1) } });
+    const tChot = T0 + 10 * 60_000;
+    const sau = { ...b, ...xuLyKetThuc(b, '123456', d, tChot, () => 'C0C0C0').capNhat } as BaiLamDoc;
+    const caNop = { maPhong: '123456', choXemDiem: false };
+    const x = xuLyNop(sau, goi(4, { q1: tn(1) }), caNop, dong.ds_cau, d, tChot + 60_000, () => 'X');
+    expect(x.capNhat).toEqual({ chotBoiGv: false, lanCuoi: tChot + 60_000 });
+    expect(x.ra.bienNhan).toBe('BN-123456-C0C0C0');
+    // Gói cũ hơn hoặc quá ân hạn: không đụng.
+    expect(xuLyNop(sau, goi(3), caNop, dong.ds_cau, d, tChot + 60_000, () => 'X').capNhat).toBeNull();
+    expect(xuLyNop(sau, goi(4), caNop, dong.ds_cau, d, tChot + AN_HAN_MS + 1, () => 'X').capNhat).toBeNull();
+  });
   it('tự kết thúc ca chỉ khi đang mở và đã quá hạn nộp + ân hạn', () => {
     expect(canTuKetThuc(ca(), HAN)).toBe(false);
     expect(canTuKetThuc(ca(), HAN + AN_HAN_MS)).toBe(false);
@@ -245,5 +257,25 @@ describe('giáo viên: kết thúc ca, mở khoá', () => {
     ]) {
       expect(ma(() => kiemMoCa(x as never))).toBe('DU_LIEU_SAI');
     }
+  });
+});
+
+describe('dọn hình không dùng', () => {
+  const ten = (c: string) => `anh/gvA/${c.repeat(32)}.png`;
+  const url = (c: string) => `https://firebasestorage.googleapis.com/v0/b/thi-tren-may.firebasestorage.app/o/anh%2FgvA%2F${c.repeat(32)}.png?alt=media&token=12345678-1234-1234-1234-123456789abc`;
+  it('đọc ra tệp hình từ chữ của đề (kể cả JSON của đề đóng băng)', () => {
+    const json = JSON.stringify({ nhom: [{ cau: [{ de: `Xem <img src="${url('a')}" width="10" height="5">`, phuong_an: [`<img src="${url('b')}">`, 'x'] }] }] });
+    expect(anhTrongChu(json)).toEqual([ten('a'), ten('b')]);
+    expect(anhTrongChu('không có hình')).toEqual([]);
+  });
+  it('chỉ xoá hình không ai dùng và đã quá hạn giữ; giờ tạo lỗi thì giữ', () => {
+    const cu = T0 - GIU_ANH_MOI_MS - 1;
+    const tep = [
+      { ten: ten('a'), taoLuc: cu }, // đề còn dùng
+      { ten: ten('b'), taoLuc: cu }, // rác
+      { ten: ten('c'), taoLuc: T0 - 1000 }, // mới tải, chưa kịp lưu đề
+      { ten: ten('d'), taoLuc: NaN },
+    ];
+    expect(anhRac(tep, new Set([ten('a')]), T0)).toEqual([ten('b')]);
   });
 });

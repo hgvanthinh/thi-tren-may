@@ -21,10 +21,11 @@ beforeAll(() => {
 it.skipIf(!daCaiHam)('gói có đủ các hàm, đặt ở asia-southeast1', () => {
   const req = createRequire(join(goc, 'functions/package.json'));
   const goi = req(tep) as Record<string, { __endpoint?: { region?: string[]; scheduleTrigger?: { schedule?: string } } }>;
-  const ds = [...Object.values(HAM), 'tuKetThucCa'];
+  const ds = [...Object.values(HAM), 'tuKetThucCa', 'donAnh'];
   expect(Object.keys(goi).sort()).toEqual(ds.sort());
   for (const ten of ds) expect(goi[ten].__endpoint?.region).toEqual(['asia-southeast1']);
   expect(goi.tuKetThucCa.__endpoint?.scheduleTrigger?.schedule).toBe('every 5 minutes');
+  expect(goi.donAnh.__endpoint?.scheduleTrigger?.schedule).toBe('every day 02:30');
 });
 
 it('gói không mang Firebase Admin vào trong (để ngoài, cài ở functions/node_modules)', () => {

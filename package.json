@@ -11,7 +11,7 @@
     "test": "vitest run",
     "lint": "eslint . && depcruise src --config .dependency-cruiser.cjs",
     "gia-lap": "node scripts/chuan-bi-gia-lap.mjs && npm run build:ham && firebase emulators:start --project demo-thi-tren-may",
-    "test:gia-lap": "node scripts/chuan-bi-gia-lap.mjs && npm run build:ham && firebase emulators:exec --project demo-thi-tren-may --only auth,firestore,functions \"vitest run tests/firebase\"",
+    "test:gia-lap": "node scripts/chuan-bi-gia-lap.mjs && npm run build:ham && firebase emulators:exec --project demo-thi-tren-may --only auth,firestore,functions,storage \"vitest run tests/firebase\"",
     "deploy:luat": "firebase deploy --only firestore",
     "deploy:ham": "firebase deploy --only functions",
     "cai:ham": "npm --prefix functions install"

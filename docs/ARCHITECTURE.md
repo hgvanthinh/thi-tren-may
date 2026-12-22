@@ -1,13 +1,14 @@
 # ARCHITECTURE.md · Thi trên máy
 
-Bản 0.6.1 · 04/12/2026 · Ma Văn Thuận, sửa theo quyết định của thầy Thịnh
+Bản 0.6.2 · 22/12/2026 · sửa theo quyết định của thầy Thịnh (bản 0.6.1: Ma Văn Thuận)
+Đổi so với 0.6.1: có điều khoản sử dụng và chính sách bảo mật riêng (`public/dieu-khoan/`, `public/chinh-sach-bao-mat/`), giáo viên đồng ý theo phiên bản, hàm `dongYDieuKhoan` ghi bằng chứng; ghi kết quả tra cứu pháp lý (mục 10.5, 10.6); đã có giáo viên, học sinh thật. Từ 20/12/2026 tạm thời chỉ thầy Thịnh làm trên kho.
 Đổi so với 0.6 (thầy Thịnh quyết định): giáo viên đăng nhập Google bằng Firebase Auth của chính project "Thi trên máy", không còn đi qua project GVĐM (bỏ hàm `dangNhapGvdm`, bỏ app Firebase thứ hai, bỏ biến `VITE_GVDM_*`). Bản thử miễn phí, chưa có thanh toán (sớm nhất sau 01/02/2027).
 Đổi so với 0.5 (thầy Thịnh quyết định chuyển sang Firebase): máy chủ là Firebase project riêng "Thi trên máy" (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`), không còn Supabase/Postgres; đăng nhập giáo viên bằng tài khoản Google của Giáo viên Đổi mới; trang giáo viên dùng MUI (màu GVĐM) và App Check; thư mục `core/` + `features/` + `pages/` như GVĐM; chấm ngay lúc nộp, bỏ hàng đợi; giáo viên theo dõi bằng `onSnapshot`. Bản cũ: xem lịch sử Git.
 Đổi so với 0.4 (đã thống nhất với thầy Thịnh): front-end là trang tĩnh Vite + React + TypeScript, không Next.js chạy máy chủ; mọi xử lý ở Supabase (Postgres + RPC + Edge Functions); sau đặt trên Cloudflare Pages + R2, không Vercel. Ghi thêm các quyết định khi dựng khung (mục 14). Đặc tả nghiệp vụ vòng đầu: `specs/001-vong-thi-toi-thieu/spec.md`.
 Đổi so với 0.3: thêm mục 8b (chống gian lận, mạng chập chờn) theo góp ý của thầy Thịnh.
 Đổi so với 0.2: viết lại mục 10 (ai chạm CSDL qua cửa nào, cái gì được xuống trình duyệt, kiểm bảo mật tự động), thêm mục 10b (giữ mã gọn).
 Đổi so với 0.1: tách mỗi dạng câu thành một thư mục riêng theo một khuôn chung (góp ý của thầy Thịnh), tách ngữ liệu nghe/đọc khỏi dạng câu.
-Trạng thái: **đã dựng khung** (vòng 001: dạng câu, Firestore + luật, 3 hàm nóng, giao diện tối thiểu); chưa thử tải, chưa có trường dùng, chưa deploy project Firebase thật.
+Trạng thái (22/12/2026): **đã chạy thật** trên project Firebase `thi-tren-may`, đã có giáo viên và học sinh thật dùng (12/2026); 20–22/12/2026 tạm đóng trang để làm phần pháp lý rồi mở lại. Chưa thử tải (mục 9).
 
 ## 0. Nói thẳng trước
 
@@ -164,6 +165,8 @@ stimuli/
 
 Một đề là danh sách **nhóm câu**: một ngữ liệu (có thể không có) cùng nhiều câu thuộc các dạng bất kỳ. Thêm dạng ngữ liệu mới (ảnh, video) cũng chỉ thêm một thư mục, như dạng câu.
 
+**Hình trong đề** (20/12/2026): nằm ngay trong chữ (câu hỏi, phương án, ý, đoạn đọc) dạng `<img src="…" width height>`, như công thức MathML. Chỉ nhận ảnh ở Firebase Storage `anh/{uid}/{tên ngẫu nhiên}.{đuôi}` (kiểm trong `core/utils/congThuc.ts`, không dùng innerHTML). Lúc soạn (dán Ctrl+V, nút 🖼, nhập Word, cắt) hình chỉ nằm trên máy giáo viên (IndexedDB, `src="tam:…"`, chỉ trang soạn vẽ được); bấm Lưu đề mới tải những hình còn trong đề lên (`features/kho-de/anh.ts`); học sinh xem qua đường dẫn có token, không cần đăng nhập, không cần Firebase SDK. Luật: `storage.rules` (giáo viên chỉ tạo hình trong thư mục của mình, tối đa 2 MB, không sửa/xoá). Dọn rác: hàm hẹn giờ `donAnh` chạy 2:30 sáng mỗi ngày, xoá hình đã tải quá 1 ngày mà không còn đề nào (`giaoVien/{uid}/de`) hay đề đóng băng nào (`deDongBang`, tức ca thi) trỏ tới: đề nhập Word bỏ ngang, đề đã xoá, ca đã xoá cùng lớp.
+
 ### 5.3 Toàn bộ cây thư mục
 
 ```
@@ -219,7 +222,8 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 
 | Đường dẫn | Một tài liệu là | Trường chính | Ai ghi / ai đọc |
 |---|---|---|---|
-| `giaoVien/{uid}` | 1 giáo viên | vòng sau: trường, gói (không email, SĐT; tên lấy từ tài khoản Google) | chủ đọc; chỉ sửa trường `truong` |
+| `giaoVien/{uid}` | 1 giáo viên | `dongY` (phiên bản điều khoản + giờ máy chủ); vòng sau: trường, gói (không email, SĐT; tên lấy từ tài khoản Google) | chủ đọc; chỉ sửa trường `truong`; `dongY` chỉ hàm `dongYDieuKhoan` ghi |
+| `giaoVien/{uid}/lichSuDongY/{id}` | 1 lần đồng ý điều khoản | phiên bản, giờ máy chủ | CHỈ hàm (bằng chứng; không luật nào mở) |
 | `giaoVien/{uid}/lop/{lopId}` | 1 lớp trong 1 năm học | tên, năm học, số HS | chủ đọc/ghi (luật kiểm khuôn) |
 | `.../lop/{lopId}/hocSinh/{hsId}` | 1 học sinh | mã HS, họ tên, mã cá nhân 4 số (lớp là đường dẫn cha) | chủ đọc/ghi; luật chỉ cho đúng 3 trường này |
 | `giaoVien/{uid}/de/{deId}` | 1 đề | tên, nguồn (mẫu/gvdm/word), nội dung (`nhom`; tuỳ chọn `tieuDe` và `nhom[].ten` để trình bày như đề giấy, đóng băng đề bỏ qua) | chủ đọc/ghi |
@@ -235,7 +239,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 **Phiên bản dạng câu:** khi khuôn của một dạng câu đổi, bài đã làm vẫn được chấm bằng đúng phiên bản `v` đã ghi trong đề đóng băng. Muốn vậy, `server.ts` phải giữ được cách chấm của các phiên bản cũ còn trong năm học.
 
 **Giữ và xoá:**
-- Dữ liệu học sinh và bài làm tự xoá sau năm học (mặc định 31/05; dự kiến dùng TTL của Firestore). Giáo viên được nhắc xuất Excel trước khi xoá (hộp xoá lớp có nút tải .zip bảng điểm mọi ca của lớp; trang Kết quả có nút Xuất Excel từng ca). Vòng này luật cấm xoá ở mọi chỗ, trừ lớp, học sinh và đề (giáo viên xoá đề của mình; ca đã mở giữ bản đề đóng băng riêng nên không ảnh hưởng): giáo viên xoá lớp của mình qua hàm `xoaLop`, hàm xoá luôn mọi ca thi của lớp (bài làm, sự kiện, đề đóng băng, đáp án, giữ chỗ mã phòng) rồi mới xoá học sinh và lớp; lớp còn ca đang mở (chưa quá hạn + ân hạn) thì chặn.
+- Dữ liệu học sinh và bài làm tự xoá sau năm học (mặc định 31/05; dự kiến dùng TTL của Firestore; **chưa làm**, vướng thời hạn lưu 2 năm, xem mục 12). Giáo viên được nhắc xuất Excel trước khi xoá (hộp xoá lớp có nút tải .zip bảng điểm mọi ca của lớp; trang Kết quả có nút Xuất Excel từng ca). Vòng này luật cấm xoá ở mọi chỗ, trừ lớp, học sinh và đề (giáo viên xoá đề của mình; ca đã mở giữ bản đề đóng băng riêng nên không ảnh hưởng): giáo viên xoá lớp của mình qua hàm `xoaLop`, hàm xoá luôn mọi ca thi của lớp (bài làm, sự kiện, đề đóng băng, đáp án, giữ chỗ mã phòng) rồi mới xoá học sinh và lớp; lớp còn ca đang mở (chưa quá hạn + ân hạn) thì chặn.
 - Dữ liệu học sinh không bao giờ nằm trong mã nguồn hay trên GitHub.
 
 ## 7. Bốn luồng nóng
@@ -282,7 +286,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 2. **Hết giờ:** máy tự nộp, trễ ngẫu nhiên 0–30 giây để không dồn cùng một giây.
    - Máy chủ vẫn nhận bài muộn đến hạn + 5 phút, cho máy vừa có mạng lại.
    - Máy chủ chỉ ghi các câu trả lời có dấu thời gian trước hạn nộp.
-3. **Giáo viên bấm "Kết thúc ca":** máy chủ chốt mọi bài đang làm bằng lần lưu gần nhất. Máy nào chưa gửi được thì hiện "Chờ máy gửi bài".
+3. **Giáo viên bấm "Kết thúc ca":** máy chủ chốt mọi bài đang làm bằng lần lưu gần nhất. Máy nào chưa gửi được thì hiện "Chờ máy gửi bài" đến khi máy gửi lại (gói mới hoặc cùng bản máy chủ đã có) hoặc hết ân hạn; hết ân hạn mà máy không gửi thì hiện "Đã chốt".
    - Giáo viên quên bấm: hàm hẹn giờ `tuKetThucCa` (5 phút một lần) tự kết thúc ca đã quá hạn + 5 phút, chốt và chấm bài như trên.
 4. **Chấm:** ngay trong `nopBai` (và khi kết thúc ca, với các bài bị chốt). Đáp án của ca giữ trong bộ nhớ phiên bản hàm. Chấm lỗi thì bài vẫn nộp, điểm để trống; giáo viên bấm "Chấm lại cả ca" (`chamCa`). Chấp nhận thêm cách viết (`themDapAn`) thì chấm lại cả ca.
 
@@ -393,7 +397,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 
 ### 10.3 Khoá bí mật
 
-- Chỉ cấu hình web công khai được ra trình duyệt (`VITE_FIREBASE_*`, khoá site reCAPTCHA). An toàn nhờ luật Firestore + App Check, không nhờ giấu.
+- Chỉ cấu hình web công khai được ra trình duyệt (`VITE_FIREBASE_*`, khoá site reCAPTCHA). An toàn nhờ luật Firestore/Storage + App Check, không nhờ giấu.
 - Khoá ký vé `KHOA_KY_VE` ở Secret Manager (`firebase functions:secrets:set`), chỉ hàm học sinh đọc. Khi chạy giả lập: `functions/.secret.local` sinh ngẫu nhiên, không commit.
 - **Không** tạo tệp khoá tài khoản dịch vụ (service account JSON). Hàm dùng tài khoản dịch vụ mặc định; người vận hành dùng `firebase login`/`gcloud auth` bằng tài khoản của mình.
 - Token debug App Check chỉ có ở `npm run dev`; bản build bỏ hẳn, `quet-goi` kiểm lại.
@@ -415,12 +419,30 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 ### 10.5 Dữ liệu cá nhân (Luật 91/2025, Nghị định 356/2025)
 
 - Thu tối thiểu (4 trường ở mục 6), mục đích rõ (chỉ để kiểm tra), xoá theo năm học, có nhật ký xoá.
-- Nhà trường/giáo viên là bên quyết định dữ liệu; app là bên xử lý. Cần văn bản thoả thuận xử lý dữ liệu giữa hai bên và giữa thầy Thuận với GVĐM.
-- Khi vượt 100.000 người có dữ liệu thì mất phần miễn trừ cho doanh nghiệp nhỏ.
+- Nhà trường/giáo viên là bên quyết định dữ liệu; app là bên xử lý. Thoả thuận xử lý dữ liệu với giáo viên là điều khoản + ô đồng ý (bản 0.6.2):
+  - Trang tĩnh `public/dieu-khoan/`, `public/chinh-sach-bao-mat/`; cam kết `CAM_KET` ở màn đăng nhập (ô không tích sẵn).
+  - Hàm `dongYDieuKhoan` ghi `{phienBan, luc}` bằng giờ máy chủ vào `giaoVien/{uid}.dongY` và `lichSuDongY`. Trang chặn giáo viên chưa đồng ý bản hiện hành (`PHIEN_BAN_DIEU_KHOAN`).
+  - Ô đồng ý tích trước khi đăng nhập được nhớ trong sessionStorage, gửi ngay sau khi đăng nhập xong.
+- Đơn vị vận hành: HO KINH DOANH BAN VAN THINH. Hộ kinh doanh không phải lập hồ sơ đánh giá tác động xử lý dữ liệu (Điều 21, 22 Luật 91; Điều 41 Nghị định 356) khi dưới 100.000 người có dữ liệu và không xử lý dữ liệu nhạy cảm. Phần miễn này không gồm hồ sơ chuyển dữ liệu ra nước ngoài.
+- Không thu email, SĐT của học sinh hay phụ huynh (thầy Thịnh quyết 22/12/2026); việc thông báo, xin đồng ý của phụ huynh là của nhà trường/giáo viên (cam kết trong điều khoản).
+- Kết quả học tập, dữ liệu trẻ em không nằm trong danh mục dữ liệu nhạy cảm (Điều 4 Nghị định 356).
 - Mã hoá khi truyền (HTTPS) và khi lưu (nhà cung cấp mã hoá ổ đĩa, bản sao lưu).
 - Nhật ký máy chủ không ghi họ tên, mã cá nhân, nội dung bài làm.
 - Sự cố lộ dữ liệu: có quy trình báo cơ quan quản lý và nhà trường trong thời hạn luật định (em chưa chắc thời hạn chính xác, cần người làm pháp chế xác nhận).
-- **Vị trí máy chủ:** Firestore và Cloud Functions ở `asia-southeast1` (Singapore), tức là chuyển dữ liệu ra nước ngoài, có thể phải làm hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới. Vùng Firestore không đổi được sau khi tạo. Cần chốt hồ sơ trước khi có dữ liệu thật.
+- **Vị trí máy chủ:** Firestore và Cloud Functions ở `asia-southeast1` (Singapore) là chuyển dữ liệu ra nước ngoài (Điều 20 khoản 1 Luật 91; Điều 17 khoản 1 Nghị định 356 nói rõ cả lưu trên đám mây nước ngoài). **Phải** lập hồ sơ đánh giá tác động, nộp bản chính cho cơ quan chuyên trách trong 60 ngày kể từ lần chuyển đầu (dữ liệu học sinh thật đầu tiên khoảng 09/12/2026). Không điểm miễn nào khớp: miễn đám mây chỉ cho dữ liệu người lao động; ân hạn Điều 41 không gồm Điều 20. Vùng Firestore không đổi được sau khi tạo. **Chưa làm.**
+- Nghị định 356 Điều 12: dữ liệu trên đám mây mã hoá khi lưu và khi truyền, phân quyền chặt; hợp đồng với nhà cung cấp đám mây nêu rõ bảo vệ dữ liệu (điều khoản xử lý dữ liệu của Google Cloud).
+
+### 10.6 Kiểm tra định kỳ trên máy tính (Thông tư 89/2026, Công văn 8709/BGDĐT-QLCL)
+
+- Thông tư 89/2026 (hiệu lực 01/12/2026) thêm khoản 6 Điều 7 Thông tư 22/2021: nhà trường chỉ tổ chức khi đủ cơ sở vật chất, hạ tầng, phần mềm phù hợp; báo trước hình thức cho học sinh và cha mẹ; bài làm điện tử có giá trị như bài giấy khi bảo đảm toàn vẹn, xác thực, bảo mật; sự cố thì kiểm tra lại hoặc làm bài giấy trong 7 ngày làm việc. Áp dụng THCS, THPT; trách nhiệm thuộc nhà trường.
+- Công văn 8709 (03/12/2026): Sở chọn mô hình, lộ trình, rà soát phần mềm trước khi triển khai. Phụ lục IV là yêu cầu phần mềm để "tham khảo", không có thủ tục cấp phép. Lớp 9, 12 làm đề chung do Sở ra và phải giữ bí mật: điều khoản cấm tải lên.
+- Phụ lục IV so với app (22/12/2026). Đã có: trộn câu và đáp án mỗi em một mã đề; giữ bài khi mất mạng; đổi máy giữ bài và thời gian còn lại; nhật ký sự việc; chấm tự động; xuất Excel. Còn thiếu:
+  - Vai lãnh đạo nhà trường; phân quyền soạn, duyệt câu hỏi; phân công giám sát.
+  - Ghi thời gian làm từng câu; kiểm cấu hình máy và cho học sinh thử chuột, phím trước khi thi; bù giờ.
+  - Ngân hàng câu hỏi theo lớp, môn, chủ đề, yêu cầu cần đạt, mức độ; ra đề và rút đề theo ma trận.
+  - Làm phách khi chấm tự luận; trích xuất đề + bài làm chi tiết để lưu trữ, hậu kiểm.
+  - Chặn mở ứng dụng khác, điều khiển từ xa, màn hình phụ: trang web không làm được, chỉ phát hiện rời màn hình.
+- Tính toàn vẹn, xác thực (khoản 6) còn yếu: chọn tên bằng số báo danh dễ đoán (7.2); ân hạn 5 phút nhận cả câu sửa sau giờ (mục 14); người có quyền Editor sửa được điểm trong Firestore mà không để dấu vết trong app.
 
 ## 10b. Giữ mã gọn: không lặp, dễ sửa, dễ thêm tính năng
 
@@ -432,7 +454,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 | Không để mã thừa | Xoá hàm, file, thư viện không dùng | knip |
 | Dùng chung khi có từ 2 nơi cần | Đưa vào `core/`, không tách vụn trước khi cần | soát khi duyệt mã |
 | Mọi thay đổi có kiểm | Test riêng của dạng câu, bộ kiểm chung, kiểm bảo mật 10.4, e2e | chạy mỗi lần build, hỏng thì không triển khai |
-| Mã do AI viết vẫn phải soát | Mỗi tính năng: AI viết → AI thứ hai (Codex) soát chéo → thầy Thuận đọc phần khó → test tự động qua mới gộp | quy trình |
+| Mã do AI viết vẫn phải soát | Mỗi tính năng: AI viết → AI thứ hai (Codex) soát chéo → người đọc phần khó (thầy Thuận khi làm chung, không thì thầy Thịnh) → test tự động qua mới gộp | quy trình |
 
 ## 11. Kết nối với GVĐM (vòng sau, chưa quyết, cần thầy Thịnh)
 
@@ -448,7 +470,8 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 
 - Số phiên bản hàm cần cho 5.000 học sinh, và chi phí Firestore + Functions mỗi tháng: biết sau thử tải.
 - Số học sinh thật có thể dồn cùng giờ: cần số liệu từ GVĐM (số giáo viên hoạt động, giờ cao điểm).
-- Đặt máy chủ trong nước hay ở Singapore.
+- Máy chủ: đã đặt ở Singapore, không đổi được; còn nợ hồ sơ chuyển dữ liệu ra nước ngoài (10.5).
+- Thời hạn lưu bài làm: Thông tư 08/2025 bắt lưu bài kiểm tra định kỳ 2 năm, trái với "tự xoá sau năm học" (mục 6, constitution IV; việc tự xoá chưa làm). Cần quyết: giữ 2 năm trên app, hay cho xuất đủ đề + bài làm để trường tự lưu.
 
 ## 13. Thứ tự làm
 

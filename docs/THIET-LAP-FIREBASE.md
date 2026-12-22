@@ -64,10 +64,12 @@ Chỉ khi khẩn (GitHub hỏng), thầy chạy trên máy: `npm install`, `npm 
 5. Sau vài ngày, khi bảng App Check thấy hầu hết yêu cầu là "verified": đổi `BAT_APP_CHECK=true` trong `functions/.env.thi-tren-may`, mở PR, gộp (GitHub tự deploy hàm). Từ đây hàm của giáo viên từ chối yêu cầu không có App Check. Hàm của học sinh không bật App Check.
 
 ## 10. Cho dev vào làm
-- Dev **không cần** quyền deploy: chỉ sửa mã và mở PR; GitHub deploy khi thầy gộp. Cách cài máy dev: `docs/HUONG-DAN-DEV.md`.
+- Dev sửa mã và mở PR; GitHub deploy khi thầy gộp. Dev muốn deploy tay từng hàm (được phép, xem `CLAUDE.md`) thì cần vai
+  deploy được hàm (ví dụ Editor). Cách cài máy dev: `docs/HUONG-DAN-DEV.md`.
 - Nếu muốn dev xem nhật ký hàm, dữ liệu thử: mời tài khoản Google của dev vào **chỉ project này** với vai **Viewer**
   (Project settings → Users and permissions). Không mời vào project GVĐM, không mời vào Cloudflare.
-  Vai Editor cho dev sửa được dữ liệu và cấu hình; khi có dữ liệu học sinh thật nên hạ xuống Viewer.
+  Vai Editor cho dev sửa được dữ liệu và cấu hình. Đã có dữ liệu học sinh thật (12/2026): vai nào deploy được hàm thì cũng
+  gián tiếp đọc được dữ liệu, nên chỉ cấp khi đang làm chung; tạm dừng làm chung thì gỡ quyền.
 
 ## 11. Tự deploy qua GitHub (đã làm 04/12/2026, ghi lại để làm lại khi cần)
 Chạy trong Cloud Shell của project (bằng tài khoản chủ project):

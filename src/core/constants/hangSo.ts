@@ -25,3 +25,5 @@ export const GOI_TOI_DA_BYTE = 65536;
 export const GOI_TOI_DA_CAU = 200;
 export const CAU_TOI_DA_BYTE = 2048;
 export const SU_VIEC_TOI_DA = 20;
+/** Một hình trong đề tối đa 2 MB (storage.rules chặn đúng mức này). */
+export const ANH_TOI_DA_BYTE = 2 * 1024 * 1024;

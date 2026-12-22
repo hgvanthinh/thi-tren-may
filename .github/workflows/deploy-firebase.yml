@@ -1,5 +1,5 @@
 # Tự deploy lên Firebase (project thi-tren-may) khi có thay đổi ở nhánh main.
-# - Chỉ deploy phần có đổi: luật/chỉ mục Firestore, hoặc Cloud Functions (kể cả mã dùng chung mà hàm đóng gói vào).
+# - Chỉ deploy phần có đổi: luật/chỉ mục Firestore, luật Storage (kho ảnh), hoặc Cloud Functions (kể cả mã dùng chung mà hàm đóng gói vào).
 # - Đăng nhập Google Cloud bằng Workload Identity Federation: không có tệp khoá, không có secret trong GitHub.
 #   Google chỉ tin token của kho hgvanthinh/thi-tren-may ở nhánh main (cài đặt: docs/THIET-LAP-FIREBASE.md, mục 11).
 # - Chạy lại tay: tab Actions → "Deploy Firebase" → Run workflow (deploy cả luật lẫn hàm).
@@ -36,7 +36,7 @@ jobs:
           fi
           DS=$(git diff --name-only "$TRUOC" "${{ github.sha }}")
           echo "$DS"
-          if echo "$DS" | grep -qE '^(firestore\.rules|firestore\.indexes\.json|firebase\.json)$'; then echo "luat=1" >> "$GITHUB_OUTPUT"; fi
+          if echo "$DS" | grep -qE '^(firestore\.rules|firestore\.indexes\.json|storage\.rules|firebase\.json)$'; then echo "luat=1" >> "$GITHUB_OUTPUT"; fi
           if echo "$DS" | grep -qE '^(functions/|src/core/|src/features/(cham-diem|de-thi)/|src/question-types/|src/stimuli/|scripts/dong-goi-ham\.mjs|firebase\.json$)'; then echo "ham=1" >> "$GITHUB_OUTPUT"; fi
 
       - uses: actions/setup-node@v4
@@ -67,9 +67,9 @@ jobs:
           workload_identity_provider: projects/1032141574381/locations/global/workloadIdentityPools/github/providers/thi-tren-may-main
           service_account: github-deploy@thi-tren-may.iam.gserviceaccount.com
 
-      - name: Deploy luật và chỉ mục Firestore
+      - name: Deploy luật, chỉ mục Firestore và luật Storage
         if: steps.doi.outputs.luat
-        run: npx --yes firebase-tools@15 deploy --only firestore --project thi-tren-may --non-interactive
+        run: npx --yes firebase-tools@15 deploy --only firestore,storage --project thi-tren-may --non-interactive
 
       - name: Deploy Cloud Functions
         if: steps.doi.outputs.ham

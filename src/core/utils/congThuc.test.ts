@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chuTho, tachCongThuc, type NutToan } from './congThuc';
+import { chuTho, maAnhTam, tachCongThuc, type NutToan } from './congThuc';
 
 describe('chữ có công thức', () => {
   it('chữ thường giữ nguyên', () => {
@@ -22,6 +22,27 @@ describe('chữ có công thức', () => {
     expect((n.con[0] as NutToan).tt).toEqual({ mathvariant: 'normal' });
     const kieu = tachCongThuc('<math><mi mathvariant="a b;">x</mi></math>')[0] as NutToan;
     expect((kieu.con[0] as NutToan).tt).toEqual({});
+  });
+  it('hình: chỉ nhận ảnh trên Firebase Storage (thư mục anh/), đúng khuôn thẻ; chữ thô bỏ hình', () => {
+    const src = 'https://firebasestorage.googleapis.com/v0/b/thi-tren-may.firebasestorage.app/o/anh%2FgvA%2F' + 'a'.repeat(32) + '.png?alt=media&token=12345678-1234-1234-1234-123456789abc';
+    expect(tachCongThuc(`Xem <img src="${src}" width="120" height="80"> nhé`)).toEqual(['Xem ', { ten: 'img', tt: { src, width: '120', height: '80' }, con: [], goc: `<img src="${src}" width="120" height="80">` }, ' nhé']);
+    expect(tachCongThuc(`<img src="${src}">`)).toEqual([{ ten: 'img', tt: { src }, con: [], goc: `<img src="${src}">` }]);
+    for (const xau of [
+      '<img src="https://evil.example/a.png">',
+      `<img src="${src}" onerror="alert(1)">`,
+      `<img src="${src.replace('anh%2F', 'khac%2F')}">`,
+      `<img src="javascript:alert(1)">`,
+      '<img src="anh:1">',
+    ])
+      expect(tachCongThuc(xau)).toEqual([xau]);
+    expect(chuTho(`a<img src="${src}">b`)).toBe('ab');
+  });
+  it('hình tạm (chưa tải lên): nhận đúng khuôn tam:<32 hex>, đọc ra mã để tải lên lúc lưu', () => {
+    const tam = 'tam:' + 'b'.repeat(32);
+    expect((tachCongThuc(`<img src="${tam}" width="10" height="5">`)[0] as NutToan).tt.src).toBe(tam);
+    expect(tachCongThuc('<img src="tam:xyz">')).toEqual(['<img src="tam:xyz">']);
+    expect(maAnhTam({ nhom: [{ cau: [{ de: `a <img src="${tam}"> <img src="${tam}">`, phuong_an: ['<img src="tam:' + 'c'.repeat(32) + '">'] }] }] })).toEqual(['b'.repeat(32), 'c'.repeat(32)]);
+    expect(maAnhTam({ de: 'không có' })).toEqual([]);
   });
   it('chữ thô để học sinh gõ: phân số, mũ, căn', () => {
     expect(chuTho('<math><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac></math>')).toBe('1/2');

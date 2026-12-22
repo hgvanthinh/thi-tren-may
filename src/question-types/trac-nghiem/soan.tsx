@@ -28,13 +28,13 @@ export const soan: DangCauSoan<Src> = {
     const xoaPa = (i: number) => onChange({ ...cau, phuong_an: cau.phuong_an.filter((_, k) => k !== i), dung: i < cau.dung ? cau.dung - 1 : i === cau.dung ? 0 : cau.dung });
     return (
       <div>
-        <TruongChu dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Nội dung câu hỏi (chỗ trống viết ___)" nhan="Nội dung câu hỏi" />
+        <TruongChu anh dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Nội dung câu hỏi (chỗ trống viết ___)" nhan="Nội dung câu hỏi" />
         <div style={{ display: 'grid', gridTemplateColumns: cotPhuongAn(cau.phuong_an), columnGap: KHE_COT }}>
           {cau.phuong_an.map((p, i) => (
             <div key={i} className="phuong-an" style={{ display: 'flex', gap: 6, alignItems: 'baseline', position: 'relative' }}>
               <NutNho chu={i === cau.dung ? '✓' : '\u00a0'} bat={i === cau.dung} nhan={`Đặt phương án ${'ABCDEF'[i]} làm đáp án đúng`} onClick={() => onChange({ ...cau, dung: i })} />
               <span>{'ABCDEF'[i]}.</span>
-              <TruongChu value={p} onChange={(v) => doiPa(i, v)} placeholder={`Phương án ${'ABCDEF'[i]}`} />
+              <TruongChu anh value={p} onChange={(v) => doiPa(i, v)} placeholder={`Phương án ${'ABCDEF'[i]}`} />
               <span className="nut-phuong-an" style={{ position: 'absolute', right: 0, top: 0, display: 'flex', gap: 2 }}>
                 {i === cau.phuong_an.length - 1 && i < 5 && <NutNho chu="+" nhan="Thêm phương án" onClick={() => onChange({ ...cau, phuong_an: [...cau.phuong_an, ''] })} />}
                 {cau.phuong_an.length > 2 && <NutNho chu="×" nhan={`Xoá phương án ${'ABCDEF'[i]}`} onClick={() => xoaPa(i)} />}

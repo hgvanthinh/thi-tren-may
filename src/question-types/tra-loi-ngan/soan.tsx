@@ -26,7 +26,7 @@ export const soan: DangCauSoan<Src> = {
   Soan({ cau, onChange, dau }) {
     return (
       <div>
-        <TruongChu dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Nội dung câu hỏi (chỗ trống viết ___)" nhan="Nội dung câu hỏi" />
+        <TruongChu anh dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Nội dung câu hỏi (chỗ trống viết ___)" nhan="Nội dung câu hỏi" />
         {cau.dap_an.map((d, i) => (
           <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'baseline', paddingLeft: 24 }}>
             <b style={{ color: '#2e7d32', whiteSpace: 'nowrap' }}>{i === 0 ? 'Đáp án:' : 'hoặc:'}</b>

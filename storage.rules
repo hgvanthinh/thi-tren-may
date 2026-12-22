@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Kho ảnh (Firebase Storage). Mặc định cấm hết, chỉ mở một cửa:
+// - Giáo viên đã đăng nhập tải hình trong đề vào anh/{uid}/{tên ngẫu nhiên}.{đuôi} của chính mình; đọc lại được hình của mình
+//   (để lấy đường dẫn). Không sửa, không xoá: ca đã mở vẫn trỏ tới hình. Hình không còn dùng do hàm donAnh xoá.
+// - Học sinh không có tài khoản: xem hình bằng đường dẫn có token (getDownloadURL), token không đi qua luật này.
+// Kiểm bằng tests/firebase/luatAnh.test.ts (cần trình giả lập).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /anh/{uid}/{ten} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && ten.matches('^[0-9a-f]{32}[.](png|jpg|gif|webp)$')
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
+    }
+  }
+}

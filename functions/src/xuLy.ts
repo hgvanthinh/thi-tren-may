@@ -205,6 +205,9 @@ export function xuLyNop(
     if (bai.chotBoiGv && rev > bai.rev && bayGio <= bai.hanNop + AN_HAN_MS) {
       const baiLam = { ...bai.baiLam, ...doi };
       capNhat = { baiLam, rev, chotBoiGv: false, lanCuoi: bayGio, ...cham(baiLam, d, bayGio) };
+    } else if (bai.chotBoiGv && rev === bai.rev && bayGio <= bai.hanNop + AN_HAN_MS) {
+      // Máy chủ đã có đủ bài trước lúc chốt: máy chỉ xác nhận, không còn gì để chờ.
+      capNhat = { chotBoiGv: false, lanCuoi: bayGio };
     }
   } else {
     if (bayGio > bai.hanNop + AN_HAN_MS) throw loi('QUA_HAN');
@@ -272,4 +275,19 @@ export function kiemMoCa(v: Partial<MoCaVao> | null | undefined): MoCaVao {
     throw loi('DU_LIEU_SAI');
   }
   return { deId: v.deId, lopId: v.lopId, thoiLuongPhut: tl, vaoMuonPhut: vaoMuon, khoaSau, soLanNghe, choXemDiem: v.choXemDiem === true };
+}
+
+// ---------- Dọn hình không dùng (hàm donAnh) ----------
+
+/** Hình mới tải được giữ ít nhất 1 ngày: trang soạn đề tải hình lên ngay trước khi lưu đề, lưu lỗi thì còn thời gian lưu lại. */
+export const GIU_ANH_MOI_MS = 24 * 3600_000;
+
+/** Các tệp hình `anh/{uid}/{tên}` mà một chuỗi (đề, đề đóng băng dạng JSON) trỏ tới qua đường dẫn Storage. */
+export function anhTrongChu(s: string): string[] {
+  return [...s.matchAll(/anh%2F([\w-]+)%2F([0-9a-f]{32}\.(?:png|jpg|gif|webp))/g)].map((m) => `anh/${m[1]}/${m[2]}`);
+}
+
+/** Tệp hình nên xoá: không đề, không ca nào trỏ tới và đã quá hạn giữ. Không đọc được giờ tạo thì giữ lại. */
+export function anhRac(tep: { ten: string; taoLuc: number }[], dangDung: Set<string>, bayGio: number): string[] {
+  return tep.filter((t) => !dangDung.has(t.ten) && t.taoLuc + GIU_ANH_MOI_MS < bayGio).map((t) => t.ten);
 }

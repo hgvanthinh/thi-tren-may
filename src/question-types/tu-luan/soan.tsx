@@ -22,7 +22,7 @@ export const soan: DangCauSoan<Src> = {
   Soan({ cau, onChange, dau }) {
     return (
       <div>
-        <TruongChu dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Đề bài tự luận / thực hành" nhan="Đề bài" />
+        <TruongChu anh dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Đề bài tự luận / thực hành" nhan="Đề bài" />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', margin: '4px 0 0 4px', padding: '6px 10px', borderRadius: 8, background: '#fff4e5', border: '1px solid #ffb74d', fontFamily: 'system-ui, sans-serif', fontSize: '0.9rem' }}>
           <b style={{ color: '#b45309' }}>✎ Học sinh làm câu này ngoài phần mềm thi.</b>
           <span style={{ color: '#7c5a1e' }}>Máy không chấm câu này; giáo viên chấm tay rồi cộng điểm.</span>

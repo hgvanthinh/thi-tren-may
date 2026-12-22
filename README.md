@@ -29,6 +29,8 @@ App thi định kì trên máy tính đi cùng giaoviendoimoi.com. Trang tĩnh V
 | `npm run dev` | giáo viên `http://localhost:5173/`, học sinh `http://localhost:5173/hs/` (cần `.env.local`) |
 | `npm run gia-lap` + `npm run dev:gia-lap` | chạy với bộ giả lập Firebase trên máy (cần Java), không chạm project thật |
 | `npm run test:gia-lap` | kiểm luật Firestore trên giả lập (cần Java) |
-| `firebase deploy --only functions:<tenHam>` | Firebase tự deploy khi PR gộp vào `main`; giai đoạn thử nghiệm được deploy tay đúng một hàm đang sửa (xem `docs/HUONG-DAN-DEV.md`) |
+| `firebase deploy --only functions:<tenHam>` | Firebase tự deploy khi PR gộp vào `main`; được deploy tay đúng một hàm đang sửa, không deploy khi có lớp đang thi (xem `docs/HUONG-DAN-DEV.md`) |
 
 Không đưa dữ liệu học sinh thật, tệp `.env`, khoá tài khoản dịch vụ vào kho mã; dữ liệu thử là tên giả.
+
+Điều khoản sử dụng và chính sách bảo mật: `public/dieu-khoan/`, `public/chinh-sach-bao-mat/` (sửa thì tăng `PHIEN_BAN_DIEU_KHOAN`, xem `CLAUDE.md` mục Pháp lý).

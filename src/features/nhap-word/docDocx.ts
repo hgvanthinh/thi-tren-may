@@ -3,16 +3,29 @@ import { unzipSync } from 'fflate';
 import { docHtml, htmlTuMht } from './docHtml';
 import { ommlSangMathml } from './omml';
 import { DAU_DAM, DAU_NOI, type DongWord } from './dongWord';
+import { theAnh } from '../../core/utils/congThuc';
+import { ANH_TOI_DA_BYTE } from '../../core/constants/hangSo';
 
 export { DAU_DAM, DAU_NOI, type DongWord };
+/** Một hình lấy từ file Word; trong chữ của đề nó nằm ở thẻ `<img src="anh:1">` (`ma`), tải lên rồi mới thay địa chỉ thật. */
+export interface AnhWord {
+  ma: string;
+  du: Uint8Array;
+  loai: string;
+}
 export interface KetQuaDocx {
   dong: DongWord[];
+  anh?: AnhWord[];
   /** Có đoạn dùng đánh số tự động của Word (chữ "A." "Câu 1" không nằm trong văn bản). */
   danhSoTuDong: boolean;
 }
 
 export const TOI_DA_FILE = 10 * 1024 * 1024;
 const TOI_DA_XML = 30 * 1024 * 1024;
+
+const TOI_DA_ANH = ANH_TOI_DA_BYTE;
+const LOAI_ANH: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+const EMU_PX = 9525;
 
 const THUC_THE: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 const giaiMa = (s: string) =>
@@ -37,8 +50,9 @@ function mauNoi(hex: string | undefined): boolean {
 /**
  * Đọc `word/document.xml` bằng bộ tách thẻ đơn giản (đủ cho đoạn, bảng, chữ và định dạng chữ).
  * `khoiHtml(rId)`: các dòng của một khối HTML nhúng (`<w:altChunk r:id>`), có ở file Word xuất từ web như giaoviendoimoi.com.
+ * `anhTu(rId)`: địa chỉ tạm của hình chèn bằng Insert → Picture; null nếu hình không dùng được (EMF/WMF, quá lớn): dòng được đánh dấu `hinh`.
  */
-export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[]): KetQuaDocx {
+export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[], anhTu?: (rId: string) => string | null): KetQuaDocx {
   const dong: DongWord[] = [];
   let danhSoTuDong = false;
   let text = '';
@@ -51,6 +65,9 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[]): Ket
   let trongRun = false;
   let dam = false, noi = false;
   let trongT = false;
+  /** Đang trong một hình (w:drawing / w:pict): các ảnh gặp được và cỡ hiện trong Word (px). */
+  let ve: { rId: string[]; rong: number; cao: number } | null = null;
+  let duPhong = 0; // trong <mc:Fallback>: bản dự phòng của hình đã đọc ở <mc:Choice>, bỏ qua
 
   const khep = () => {
     const d: DongWord = { text, dau, bang: false, hinh };
@@ -117,8 +134,38 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[]): Ket
       }
       text += ct;
       for (let i = 0; i < ct.length; i++) dau.push(d);
-    } else if (/^w:(drawing|pict|object)$/.test(ten)) {
+    } else if (ten === 'mc:Fallback' && !m[4]) {
+      duPhong += dong_ ? -1 : 1;
+    } else if (duPhong > 0) {
+      continue;
+    } else if (ten === 'w:drawing' || ten === 'w:pict') {
+      if (!dong_ && m[4]) hinh = true;
+      else if (!dong_) ve = { rId: [], rong: 0, cao: 0 };
+      else if (ve) {
+        // Đúng một ảnh thì đọc được; nhóm hình, biểu đồ, khung chữ… thì chưa.
+        const src = ve.rId.length === 1 ? anhTu?.(ve.rId[0]) : null;
+        if (src) {
+          const t = theAnh(src, ve.rong, ve.cao);
+          text += t;
+          for (let i = 0; i < t.length; i++) dau.push(0);
+        } else hinh = true;
+        ve = null;
+      }
+    } else if (ten === 'w:object') {
       if (!dong_) hinh = true;
+    } else if (ve && !dong_) {
+      if (ten === 'wp:extent' && !ve.rong) {
+        ve.rong = Number(thuocTinh(tt, 'cx') ?? 0) / EMU_PX;
+        ve.cao = Number(thuocTinh(tt, 'cy') ?? 0) / EMU_PX;
+      } else if (ten === 'a:blip' || ten === 'v:imagedata') {
+        const id = thuocTinh(tt, ten === 'a:blip' ? 'r:embed' : 'r:id');
+        if (id) ve.rId.push(id);
+      } else if (ten === 'v:shape' && !ve.rong) {
+        // Hình kiểu cũ (VML): style="width:120pt;height:80pt".
+        const kieu = thuocTinh(tt, 'style') ?? '';
+        const pt = (k: string) => Number(new RegExp(`${k}:([\\d.]+)pt`).exec(kieu)?.[1] ?? 0) * (4 / 3);
+        [ve.rong, ve.cao] = [pt('width'), pt('height')];
+      }
     } else if (trongRun && !dong_) {
       if (ten === 'w:b' && bat(tt)) dam = true;
       else if (ten === 'w:u' && bat(tt)) noi = true;
@@ -151,8 +198,9 @@ export function docDocx(buf: ArrayBuffer): KetQuaDocx {
     let tong = 0;
     f = unzipSync(new Uint8Array(buf), {
       filter: (x) =>
-        (x.name === 'word/document.xml' || x.name === 'word/_rels/document.xml.rels' || /^word\/[^/]+\.(?:mht|mhtml|html?)$/i.test(x.name)) &&
-        (tong += x.originalSize) <= TOI_DA_XML,
+        ((x.name === 'word/document.xml' || x.name === 'word/_rels/document.xml.rels' || /^word\/[^/]+\.(?:mht|mhtml|html?)$/i.test(x.name)) &&
+          (tong += x.originalSize) <= TOI_DA_XML) ||
+        (/^word\/media\/[^/]+$/i.test(x.name) && x.originalSize <= TOI_DA_ANH),
     });
     const b = f['word/document.xml'];
     if (!b) throw new Error('x');
@@ -161,13 +209,28 @@ export function docDocx(buf: ArrayBuffer): KetQuaDocx {
     throw new Error('Không mở được file. Chỉ đọc file .docx (Word: Lưu thành → .docx, không dùng .doc cũ).');
   }
   const rels = f['word/_rels/document.xml.rels'] ? new TextDecoder().decode(f['word/_rels/document.xml.rels']) : '';
-  const khoiHtml = (id: string): DongWord[] => {
+  const tepTheoId = (id: string) => {
     const rel = [...rels.matchAll(/<Relationship\b[^>]*>/g)].map((r) => r[0]).find((r) => thuocTinh(r, 'Id') === id);
-    const dich = rel && thuocTinh(rel, 'Target');
-    if (!dich) return [];
-    const ten = dich.startsWith('/') ? dich.slice(1) : `word/${dich}`;
-    const b = f[ten];
+    const dich = rel && thuocTinh(rel, 'TargetMode') !== 'External' ? thuocTinh(rel, 'Target') : undefined;
+    return dich ? (dich.startsWith('/') ? dich.slice(1) : `word/${dich}`) : '';
+  };
+  const khoiHtml = (id: string): DongWord[] => {
+    const b = f[tepTheoId(id)];
     return b ? docHtml(htmlTuMht(new TextDecoder().decode(b))) : [];
   };
-  return docXml(xml, khoiHtml);
+  const anh: AnhWord[] = [];
+  const daCo = new Map<string, string>();
+  const anhTu = (id: string): string | null => {
+    const ten = tepTheoId(id);
+    const loai = LOAI_ANH[ten.split('.').pop()?.toLowerCase() ?? ''];
+    if (!loai || !f[ten]) return null;
+    let ma = daCo.get(ten);
+    if (!ma) {
+      ma = `anh:${anh.length + 1}`;
+      anh.push({ ma, du: f[ten], loai });
+      daCo.set(ten, ma);
+    }
+    return ma;
+  };
+  return { ...docXml(xml, khoiHtml, anhTu), anh };
 }
