@@ -16,7 +16,15 @@ export const BST = {
   /** Không ai ngoài hàm máy chủ được đọc hay ghi. */
   dapAn: 'dapAn',
   phong: 'phong',
+  /** giaoVien/{uid}/lichSuDongY: mỗi lần đồng ý điều khoản một tài liệu (bằng chứng). Chỉ hàm ghi, không luật nào mở. */
+  lichSuDongY: 'lichSuDongY',
 } as const;
+
+/** giaoVien/{uid}. Trường dongY chỉ hàm dongYDieuKhoan ghi (giờ máy chủ); giáo viên chỉ đọc. */
+export interface GiaoVienDoc {
+  truong?: string;
+  dongY?: { phienBan: number; luc: number };
+}
 
 export type TrangThaiBai = 'chua_vao' | 'dang_lam' | 'khoa' | 'da_nop';
 

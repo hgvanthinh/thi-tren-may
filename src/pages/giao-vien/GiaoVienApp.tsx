@@ -17,7 +17,8 @@ import Typography from '@mui/material/Typography';
 import Computer from '@mui/icons-material/Computer';
 import Google from '@mui/icons-material/Google';
 import School from '@mui/icons-material/School';
-import { useGiaoVien, dangNhapGoogle, dangXuat } from '../../features/dang-nhap';
+import { useGiaoVien, dangNhapGoogle, dangXuat, ghiNhoDongYTruocDangNhap, useDongY } from '../../features/dang-nhap';
+import { TRANG_BAO_MAT, TRANG_DIEU_KHOAN } from '../../core/constants/dieuKhoan';
 import { daCauHinh } from '../../core/services/firebase';
 import { cauLoi } from '../../core/utils/loi';
 import { CAO_DAU, MAU, NEN_DAU, NEN_TOI, NEN_TRANG_CHU, chuDe } from './chuDe';
@@ -98,6 +99,7 @@ function NoiDung() {
   const sang = MUC_CUA[trang] ?? trang;
 
   return (
+    <ChoDongY key={gv.id} gvId={gv.id}>
     <Box sx={{ minHeight: '100vh', background: NEN_TOI, pt: `${CAO_DAU}px` }}>
       <DauTrang>
         <Typography sx={{ mr: 2, display: { xs: 'none', md: 'block' }, color: '#5a6c7d', fontWeight: 600 }}>{gv.ten}</Typography>
@@ -129,6 +131,7 @@ function NoiDung() {
       </Box>
       <NutHocSinhVaoThi sx={{ position: 'fixed', left: 16, bottom: 16, zIndex: 'speedDial', minHeight: 56, px: 3, fontSize: '1.15rem' }} />
     </Box>
+    </ChoDongY>
   );
 }
 
@@ -376,23 +379,84 @@ function CacBuoc() {
   );
 }
 
-/** Điều khoản dùng chung với GVĐM: mở tab mới, không rời trang đăng nhập. */
-const DIEU_KHOAN = 'https://giaoviendoimoi.com/dieu-khoan-su-dung';
-const BAO_MAT = 'https://giaoviendoimoi.com/chinh-sach-bao-mat';
+/** Cam kết hiện trước ô đồng ý. Sửa chữ ở đây thì tăng PHIEN_BAN_DIEU_KHOAN (core/constants/dieuKhoan.ts). */
+const CAM_KET = [
+  'Dữ liệu học sinh (mã học sinh, họ tên) chỉ dùng cho việc kiểm tra của lớp mình. Bạn hoặc nhà trường là bên quyết định dữ liệu: bạn cam kết có căn cứ hợp pháp để nhập (được nhà trường cho phép, học sinh và cha mẹ học sinh đã được thông báo) và xoá khi không còn cần.',
+  'Dữ liệu được lưu trên máy chủ Google Cloud đặt tại Singapore.',
+  'Dùng cho bài kiểm tra định kỳ: bạn cam kết nhà trường đã cho phép tổ chức trên máy tính (Thông tư 22/2021, sửa đổi bởi Thông tư 89/2026) và tự lưu bản xuất kết quả theo thời hạn lưu trữ hồ sơ.',
+  'Đề và hình ảnh bạn tải lên: bạn có quyền sử dụng; không tải lên đề kiểm tra chung của Sở hoặc đề đang phải giữ bí mật. Nội dung bị khiếu nại hoặc vi phạm pháp luật, bản quyền có thể bị gỡ ngay, không báo trước.',
+];
 
-/** Cam kết hiện trước ô đồng ý (giống LoginPage của GVĐM, viết lại cho việc kiểm tra). */
-function CamKet() {
+/** Các cam kết + ô "Tôi đồng ý" (không tích sẵn), dùng ở màn đăng nhập và màn đồng ý lại. */
+function OCamKet({ dongY, setDongY }: { dongY: boolean; setDongY: (v: boolean) => void }) {
   return (
-    <Box sx={{ p: '10px 14px', bgcolor: '#fff8e1', borderRadius: '6px', borderLeft: '3px solid #ffb300', fontSize: '0.85rem', color: '#555', textAlign: 'left', '& p': { m: 0 }, '& p + p': { mt: 0.75 } }}>
-      <p>
-        Họ tên, mã học sinh bạn nhập chỉ dùng cho việc kiểm tra của lớp mình. Bạn cam kết đã được phép dùng
-        (học sinh dưới 16 tuổi cần cha, mẹ hoặc người giám hộ đồng ý) và sẽ xoá khi không còn cần.
-      </p>
-      <p>
-        Đề và hình ảnh bạn tải lên: bạn cam kết có quyền sử dụng. Nội dung bị khiếu nại hoặc vi phạm pháp luật,
-        bản quyền có thể bị gỡ ngay, không báo trước.
-      </p>
-    </Box>
+    <>
+      <Box component="ul" sx={{ m: 0, p: '10px 14px 10px 30px', bgcolor: '#fff8e1', borderRadius: '6px', borderLeft: '3px solid #ffb300', fontSize: '0.85rem', color: '#555', textAlign: 'left', '& li + li': { mt: 0.75 } }}>
+        {CAM_KET.map((c) => <li key={c}>{c}</li>)}
+      </Box>
+      <FormControlLabel
+        sx={{ mt: 1.5, mb: 2, mx: 0, alignItems: 'flex-start', textAlign: 'left', '& .MuiCheckbox-root': { pt: 0.25 } }}
+        control={<Checkbox checked={dongY} onChange={(e) => setDongY(e.target.checked)} />}
+        label={
+          <Typography sx={{ fontSize: '0.95rem' }}>
+            Tôi đã đọc và đồng ý với{' '}
+            <Link href={TRANG_DIEU_KHOAN} target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</Link>,{' '}
+            <Link href={TRANG_BAO_MAT} target="_blank" rel="noopener noreferrer">Chính sách bảo mật</Link>{' '}
+            và các cam kết trên.
+          </Typography>
+        }
+      />
+    </>
+  );
+}
+
+/** Chỉ cho vào trang khi giáo viên đã đồng ý điều khoản bản hiện hành (bản mới thì đồng ý lại). */
+function ChoDongY({ gvId, children }: { gvId: string; children: ReactNode }) {
+  const { daDongY, loi: loiTuDong, dongY: guiDongY } = useDongY(gvId);
+  const [dongY, setDongY] = useState(false);
+  const [dangGui, setDangGui] = useState(false);
+  const [loi, setLoi] = useState('');
+  if (daDongY) return children;
+  if (daDongY === undefined)
+    return (
+      <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', background: NEN_TRANG_CHU }}>
+        <CircularProgress sx={{ color: '#fff' }} />
+      </Box>
+    );
+  const cauLoiHien = loi || (loiTuDong ? cauLoi(loiTuDong, LOI_GV) : '');
+  return (
+    <TrangNen>
+      <Box sx={{ maxWidth: 560, mx: 'auto' }}>
+        <TheTrang>
+          <Box sx={{ p: { xs: 1, md: 2 } }}>
+            <Typography component="h1" sx={{ fontSize: '1.5rem', fontWeight: 800, mb: 1 }}>Điều khoản sử dụng đã cập nhật</Typography>
+            <Typography color="text.secondary" sx={{ mb: 2 }}>Đọc và đồng ý các cam kết dưới đây để tiếp tục dùng Phòng Thi Đổi Mới.</Typography>
+            <OCamKet dongY={dongY} setDongY={setDongY} />
+            <Button
+              fullWidth
+              size="large"
+              variant="contained"
+              disabled={!dongY || dangGui}
+              startIcon={dangGui ? <CircularProgress size={22} color="inherit" /> : undefined}
+              onClick={async () => {
+                setDangGui(true);
+                setLoi('');
+                try {
+                  await guiDongY();
+                } catch (e) {
+                  setLoi(cauLoi(e, LOI_GV));
+                  setDangGui(false);
+                }
+              }}
+            >
+              Đồng ý và tiếp tục
+            </Button>
+            <Button fullWidth sx={{ mt: 1 }} onClick={() => dangXuat()}>Không đồng ý, đăng xuất</Button>
+            {cauLoiHien && <Alert severity="error" sx={{ mt: 2 }}>{cauLoiHien}</Alert>}
+          </Box>
+        </TheTrang>
+      </Box>
+    </TrangNen>
   );
 }
 
@@ -434,19 +498,7 @@ function DangNhap({ coGoiGvdm }: { coGoiGvdm?: boolean }) {
               <Typography color="text.secondary" sx={{ mt: 1, mb: 2.5, fontSize: '1.05rem' }}>
                 Dành cho giáo viên. Dùng tài khoản Google, không cần đăng ký, không mật khẩu riêng.
               </Typography>
-              <CamKet />
-              <FormControlLabel
-                sx={{ mt: 1.5, mb: 2, mx: 0, alignItems: 'flex-start', textAlign: 'left', '& .MuiCheckbox-root': { pt: 0.25 } }}
-                control={<Checkbox checked={dongY} onChange={(e) => setDongY(e.target.checked)} />}
-                label={
-                  <Typography sx={{ fontSize: '0.95rem' }}>
-                    Tôi đã đọc và đồng ý với{' '}
-                    <Link href={DIEU_KHOAN} target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</Link>,{' '}
-                    <Link href={BAO_MAT} target="_blank" rel="noopener noreferrer">Chính sách bảo mật</Link>{' '}
-                    và các cam kết trên.
-                  </Typography>
-                }
-              />
+              <OCamKet dongY={dongY} setDongY={setDongY} />
               <Button
                 fullWidth
                 size="large"
@@ -467,6 +519,7 @@ function DangNhap({ coGoiGvdm }: { coGoiGvdm?: boolean }) {
                   setDangVao(true);
                   setLoi('');
                   try {
+                    ghiNhoDongYTruocDangNhap();
                     await dangNhapGoogle();
                   } catch (e) {
                     setLoi(cauLoi(e, LOI_GV));

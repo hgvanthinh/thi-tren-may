@@ -1,6 +1,8 @@
 // Kiểm logic quyết định của máy chủ (không cần Firestore). Các tình huống lấy từ bộ test SQL của vòng 001.
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { BaiLamDoc, CaThiDoc } from '../../src/core/types/firestore';
+import { PHIEN_BAN_DIEU_KHOAN } from '../../src/core/constants/dieuKhoan';
+import { kiemDongY } from './xuLy';
 import { DE_THU } from '../../tests/deThu';
 import { AN_HAN_NOP_PHUT } from '../../src/core/constants/hangSo';
 import { dongBangDe, type DeDongBang } from '../../src/features/de-thi';
@@ -51,6 +53,11 @@ describe('ca và phòng', () => {
     expect(ma(() => kiemXoaLop([ca({ trangThai: 'ket_thuc' }), ca()], T0))).toBe('CA_DANG_MO');
     expect(ma(() => kiemXoaLop([ca()], HAN + AN_HAN_MS))).toBe('CA_DANG_MO');
     expect(ma(() => kiemXoaLop([ca()], HAN + AN_HAN_MS + 1))).toBe('khong_loi');
+  });
+  it('đồng ý điều khoản: chỉ nhận đúng phiên bản hiện hành', () => {
+    expect(kiemDongY({ phienBan: PHIEN_BAN_DIEU_KHOAN })).toBe(PHIEN_BAN_DIEU_KHOAN);
+    for (const v of [{ phienBan: PHIEN_BAN_DIEU_KHOAN - 1 }, { phienBan: String(PHIEN_BAN_DIEU_KHOAN) }, {}, null, undefined])
+      expect(ma(() => kiemDongY(v))).toBe('DIEU_KHOAN_CU');
   });
   it('xác nhận số báo danh chỉ trả họ tên và cờ đang thi, không lộ mã HS', () => {
     const r = ketQuaSbd(ca(), 'Trần B', { may: MAY, trangThai: 'dang_lam' });

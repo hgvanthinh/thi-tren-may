@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { cauLoi, LoiApp } from '../../../core/utils/loi';
 import { layHoTen, layThongTinPhong, vaoPhong, type KetQuaSbd, type KetQuaVao, type ThongTinPhong } from '../../../features/lam-bai';
 import { maMay } from '../../../features/bao-mat';
+import { TRANG_BAO_MAT } from '../../../core/constants/dieuKhoan';
 
 const LOI_VAO = {
   MAT_MANG: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.',
@@ -197,6 +198,9 @@ function KhungVao({ buoc, phong, maPhong, children }: { buoc: Buoc['b']; phong: 
         ))}
       </ol>
       {children}
+      <p className="chinh-sach">
+        Bài làm của em được lưu để thầy cô chấm điểm. <a href={TRANG_BAO_MAT} target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>
+      </p>
     </>
   );
 }

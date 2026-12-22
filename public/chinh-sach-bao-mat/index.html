@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- Chính sách bảo mật. Sửa nội dung thì tăng PHIEN_BAN_DIEU_KHOAN trong src/core/constants/dieuKhoan.ts (giáo viên phải đồng ý lại). -->
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
+    <title>Chính sách bảo mật · Phòng Thi Đổi Mới</title>
+    <style>
+      body { font: 16px/1.65 system-ui, sans-serif; color: #222; max-width: 46rem; margin: 0 auto; padding: 2rem 1.2rem 4rem; }
+      h1 { font-size: 1.7rem; margin-bottom: .2rem; } h2 { font-size: 1.15rem; margin-top: 1.8rem; }
+      .phu { color: #666; margin-top: 0; } li + li { margin-top: .35rem; } a { color: #5b5fc7; }
+    </style>
+  </head>
+  <body>
+    <h1>Chính sách bảo mật</h1>
+    <p class="phu">Phòng Thi Đổi Mới (thi.giaoviendoimoi.com) · Phiên bản 1 · Hiệu lực từ 22/12/2026</p>
+    <p>
+      Đơn vị vận hành: HO KINH DOANH BAN VAN THINH, mã số thuế 002090004198, điện thoại 0363.357.745. Chính sách này thực hiện theo
+      Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
+    </p>
+
+    <h2>1. Vai trò</h2>
+    <ul>
+      <li>
+        Với dữ liệu học sinh và bài làm: giáo viên, nhà trường là bên kiểm soát dữ liệu (quyết định nhập dữ liệu gì, dùng vào việc gì).
+        Đơn vị vận hành là bên xử lý dữ liệu, chỉ xử lý theo việc giáo viên thao tác trên dịch vụ.
+      </li>
+      <li>Với tài khoản giáo viên: đơn vị vận hành là bên kiểm soát dữ liệu.</li>
+    </ul>
+
+    <h2>2. Dữ liệu được thu thập</h2>
+    <ul>
+      <li>Giáo viên: tên, email, ảnh đại diện từ tài khoản Google, chỉ nằm trong hệ thống đăng nhập (Firebase Authentication).</li>
+      <li>Phiên bản điều khoản và thời điểm giáo viên đồng ý.</li>
+      <li>Học sinh, do giáo viên nhập: mã học sinh (số báo danh), họ tên, lớp; kèm mã cá nhân 4 số do dịch vụ tự sinh.</li>
+      <li>
+        Trong giờ kiểm tra: câu trả lời, điểm, thời điểm vào và nộp bài; các sự việc như rời màn hình, mất mạng, đổi máy, khoá và mở khoá
+        bài. Mỗi máy có một mã ngẫu nhiên lưu trên máy để giữ bài khi mất mạng.
+      </li>
+      <li>Không thu số điện thoại, email, địa chỉ, ảnh hay dữ liệu cá nhân nhạy cảm của học sinh. Học sinh không tạo tài khoản.</li>
+    </ul>
+
+    <h2>3. Mục đích</h2>
+    <p>
+      Chỉ để tổ chức kiểm tra: cho học sinh làm bài, chấm điểm, cho giáo viên theo dõi phòng máy và xem kết quả. Không dùng cho quảng
+      cáo, không bán dữ liệu, không dùng dữ liệu học sinh để huấn luyện trí tuệ nhân tạo.
+    </p>
+
+    <h2>4. Nơi lưu trữ và chuyển dữ liệu ra nước ngoài</h2>
+    <ul>
+      <li>
+        Dữ liệu được lưu trên Google Firebase (Google Cloud), máy chủ đặt tại Singapore (vùng asia-southeast1). Đây là chuyển dữ liệu
+        cá nhân ra nước ngoài theo Điều 20 Luật Bảo vệ dữ liệu cá nhân.
+      </li>
+      <li>Trang web được phân phối qua Cloudflare. Trang giáo viên dùng Google reCAPTCHA để chặn truy cập tự động.</li>
+      <li>Dữ liệu được mã hoá khi truyền (HTTPS) và khi lưu (Google mã hoá ổ lưu trữ).</li>
+    </ul>
+
+    <h2>5. Ai được xem dữ liệu</h2>
+    <ul>
+      <li>Giáo viên chỉ xem được lớp, đề, ca thi và bài làm của chính mình. Máy học sinh không bao giờ nhận được đáp án.</li>
+      <li>
+        Đơn vị vận hành chỉ truy cập dữ liệu khi cần bảo trì, hỗ trợ theo yêu cầu của giáo viên, hoặc khi cơ quan nhà nước có thẩm quyền
+        yêu cầu theo quy định pháp luật.
+      </li>
+    </ul>
+
+    <h2>6. Thời gian lưu trữ và xoá</h2>
+    <ul>
+      <li>
+        Dữ liệu được giữ đến khi giáo viên xoá hoặc yêu cầu xoá. Giáo viên xoá lớp thì toàn bộ học sinh, ca thi và bài làm của lớp đó
+        bị xoá.
+      </li>
+      <li>Giáo viên nên xuất Excel kết quả trước khi xoá, để lưu theo thời hạn lưu trữ hồ sơ của nhà trường.</li>
+    </ul>
+
+    <h2>7. Quyền của chủ thể dữ liệu</h2>
+    <ul>
+      <li>Giáo viên có thể yêu cầu xem, xuất, sửa hoặc xoá dữ liệu của mình qua số điện thoại liên hệ ở trên.</li>
+      <li>
+        Học sinh và cha mẹ học sinh liên hệ giáo viên hoặc nhà trường (bên kiểm soát dữ liệu). Đơn vị vận hành hỗ trợ giáo viên, nhà
+        trường thực hiện yêu cầu.
+      </li>
+    </ul>
+
+    <h2>8. Sự cố</h2>
+    <p>
+      Khi phát hiện dữ liệu bị lộ, mất hoặc truy cập trái phép, đơn vị vận hành thông báo cho giáo viên liên quan và cơ quan chuyên trách
+      bảo vệ dữ liệu cá nhân theo quy định.
+    </p>
+
+    <h2>9. Thay đổi chính sách</h2>
+    <p>
+      Phiên bản mới được đăng tại trang này. Giáo viên cần đồng ý lại trước khi tiếp tục dùng dịch vụ. Xem thêm
+      <a href="/dieu-khoan/">Điều khoản sử dụng</a>.
+    </p>
+  </body>
+</html>
