@@ -44,6 +44,12 @@ export interface HienThiProps<Pub, Ans> {
 
 export interface DangCauClient<Pub, Ans> extends DangCauShared<Pub, Ans> {
   HienThi: ComponentType<HienThiProps<Pub, Ans>>;
+  /**
+   * Bản in như bài thi giấy (trang giáo viên, xuất bài làm lưu minh chứng): phương án/ý, câu trả lời học sinh đánh dấu đỏ
+   * (kiểu trong `_contract/inBai.ts`). Chỉ đọc, chỉ dùng kiểu viết ngay trong thẻ (không lớp CSS của trang nào).
+   * Không hiện nội dung câu hỏi (trang in tự hiện).
+   */
+  InBai: ComponentType<{ pub: Pub; ans: Ans | undefined }>;
   isAnswered(ans: Ans | undefined): boolean;
   isPartial(ans: Ans | undefined): boolean;
 }

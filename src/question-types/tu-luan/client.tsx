@@ -11,4 +11,5 @@ export const client: DangCauClient<Pub, Ans> = {
       <span>{GHI_CHU[pub.noi_lam]?.dai}</span>
     </div>
   ),
+  InBai: ({ pub }) => <i>({GHI_CHU[pub.noi_lam]?.dai} Giáo viên chấm riêng.)</i>,
 };

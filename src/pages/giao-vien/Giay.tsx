@@ -1,9 +1,9 @@
 // "Tờ giấy" của đề, dùng chung cho trang xem và trang soạn: kiểu chữ, phần tiêu đề hai cột như đề kiểm tra giấy, tên phần.
 import type { CSSProperties } from 'react';
 import Box from '@mui/material/Box';
-import { tongDiem, type NhomGoc, type TieuDeDe } from '../../../features/kho-de';
-import { dangCauNhap } from '../../../question-types/registry.import';
-import { TruongChu } from '../../../question-types/_contract/TruongChu';
+import { tongDiem, type NhomGoc, type TieuDeDe } from '../../features/kho-de';
+import { dangCauNhap } from '../../question-types/registry.import';
+import { TruongChu } from '../../question-types/_contract/TruongChu';
 
 export const soDiem = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',');
 

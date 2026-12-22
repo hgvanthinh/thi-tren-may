@@ -436,11 +436,11 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 
 - Thông tư 89/2026 (hiệu lực 01/12/2026) thêm khoản 6 Điều 7 Thông tư 22/2021: nhà trường chỉ tổ chức khi đủ cơ sở vật chất, hạ tầng, phần mềm phù hợp; báo trước hình thức cho học sinh và cha mẹ; bài làm điện tử có giá trị như bài giấy khi bảo đảm toàn vẹn, xác thực, bảo mật; sự cố thì kiểm tra lại hoặc làm bài giấy trong 7 ngày làm việc. Áp dụng THCS, THPT; trách nhiệm thuộc nhà trường.
 - Công văn 8709 (03/12/2026): Sở chọn mô hình, lộ trình, rà soát phần mềm trước khi triển khai. Phụ lục IV là yêu cầu phần mềm để "tham khảo", không có thủ tục cấp phép. Lớp 9, 12 làm đề chung do Sở ra và phải giữ bí mật: điều khoản cấm tải lên.
-- Phụ lục IV so với app (22/12/2026). Đã có: trộn câu và đáp án mỗi em một mã đề; giữ bài khi mất mạng; đổi máy giữ bài và thời gian còn lại; nhật ký sự việc; chấm tự động; xuất Excel. Còn thiếu:
+- Phụ lục IV so với app (22/12/2026). Đã có: trộn câu và đáp án mỗi em một mã đề; giữ bài khi mất mạng; đổi máy giữ bài và thời gian còn lại; nhật ký sự việc; chấm tự động; xuất Excel; xuất bài làm từng em ra PDF (trang Kết quả, in như bài giấy, đúng mã đề em thấy, câu chọn khoanh đỏ). Còn thiếu:
   - Vai lãnh đạo nhà trường; phân quyền soạn, duyệt câu hỏi; phân công giám sát.
   - Ghi thời gian làm từng câu; kiểm cấu hình máy và cho học sinh thử chuột, phím trước khi thi; bù giờ.
   - Ngân hàng câu hỏi theo lớp, môn, chủ đề, yêu cầu cần đạt, mức độ; ra đề và rút đề theo ma trận.
-  - Làm phách khi chấm tự luận; trích xuất đề + bài làm chi tiết để lưu trữ, hậu kiểm.
+  - Làm phách khi chấm tự luận.
   - Chặn mở ứng dụng khác, điều khiển từ xa, màn hình phụ: trang web không làm được, chỉ phát hiện rời màn hình.
 - Tính toàn vẹn, xác thực (khoản 6) còn yếu: chọn tên bằng số báo danh dễ đoán (7.2); ân hạn 5 phút nhận cả câu sửa sau giờ (mục 14); người có quyền Editor sửa được điểm trong Firestore mà không để dấu vết trong app.
 
@@ -471,7 +471,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 - Số phiên bản hàm cần cho 5.000 học sinh, và chi phí Firestore + Functions mỗi tháng: biết sau thử tải.
 - Số học sinh thật có thể dồn cùng giờ: cần số liệu từ GVĐM (số giáo viên hoạt động, giờ cao điểm).
 - Máy chủ: đã đặt ở Singapore, không đổi được; còn nợ hồ sơ chuyển dữ liệu ra nước ngoài (10.5).
-- Thời hạn lưu bài làm: Thông tư 08/2025 bắt lưu bài kiểm tra định kỳ 2 năm, trái với "tự xoá sau năm học" (mục 6, constitution IV; việc tự xoá chưa làm). Cần quyết: giữ 2 năm trên app, hay cho xuất đủ đề + bài làm để trường tự lưu.
+- Thời hạn lưu bài làm: Thông tư 08/2025 bắt lưu bài kiểm tra định kỳ 2 năm, trái với "tự xoá sau năm học" (mục 6, constitution IV; việc tự xoá chưa làm). Đã quyết (thầy Thịnh, 22/12/2026): trường tự lưu bằng tệp PDF bài làm xuất ở trang Kết quả; app không cam kết giữ 2 năm.
 
 ## 13. Thứ tự làm
 

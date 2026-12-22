@@ -1,8 +1,8 @@
 // Ca thi phía giáo viên: đọc ca/bài làm của mình (Firestore), mọi việc ghi đi qua Cloud Functions.
 // Theo dõi phòng thi bằng onSnapshot: Firestore chỉ tính 1 lượt đọc cho mỗi bài vừa đổi (ARCHITECTURE 7.5).
-import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db, doiLoi, goiHam } from '../../core/services/firebase';
-import { BST, type BaiLamDoc, type CaThiDoc } from '../../core/types/firestore';
+import { BST, type BaiLamDoc, type CaThiDoc, type DeDongBangDoc } from '../../core/types/firestore';
 import { HAM, type ChamCaVao, type KetThucCaVao, type MoCaRa, type MoCaVao, type MoKhoaVao, type ThemDapAnVao } from '../../core/types/api';
 import type { LoiApp } from '../../core/utils/loi';
 import { caDangMo } from './trangThai';
@@ -44,6 +44,16 @@ export async function dsBaiLam(uid: string, caId: string): Promise<BaiLam[]> {
   try {
     const s = await getDocs(query(collection(db, BST.baiLam), where('gvId', '==', uid), where('caId', '==', caId)));
     return s.docs.map((d) => ({ id: d.id, ...(d.data() as BaiLamDoc) }));
+  } catch (e) {
+    throw doiLoi(e);
+  }
+}
+
+/** Bản đề đóng băng của ca (bản học sinh, không đáp án). */
+export async function layDeDongBang(snapId: string): Promise<DeDongBangDoc | null> {
+  try {
+    const s = await getDoc(doc(db, BST.deDongBang, snapId));
+    return s.exists() ? (s.data() as DeDongBangDoc) : null;
   } catch (e) {
     throw doiLoi(e);
   }
