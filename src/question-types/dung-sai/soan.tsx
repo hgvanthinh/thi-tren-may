@@ -1,4 +1,4 @@
-// Soạn câu đúng/sai: 4 ý, mỗi ý chọn Đúng hoặc Sai (khuôn ở server.ts: de, y 4 ý, dung 4 giá trị).
+// Soạn câu đúng/sai: 4 ý, mỗi ý chọn Đúng hoặc Sai, và cách chấm (khuôn ở server.ts: de, y 4 ý, dung 4 giá trị, deu).
 import type { DangCauSoan } from '../_contract/types';
 import { NutNho, TruongChu } from '../_contract/TruongChu';
 
@@ -6,6 +6,7 @@ export interface Src {
   de: string;
   y: string[];
   dung: boolean[];
+  deu?: boolean;
 }
 
 export const soan: DangCauSoan<Src> = {
@@ -31,6 +32,11 @@ export const soan: DangCauSoan<Src> = {
             <NutNho chu="Sai" bat={!cau.dung[i]} mau="#d32f2f" nhan={`Ý ${'abcd'[i]} là Sai`} onClick={() => onChange({ ...cau, dung: cau.dung.map((d, k) => (k === i ? false : d)) })} />
           </div>
         ))}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', paddingLeft: 24, marginTop: 4, fontSize: '0.9rem' }}>
+          <b>Cách chấm:</b>
+          <NutNho chu="Theo bậc (10% · 25% · 50% · 100%)" bat={!cau.deu} nhan="Chấm theo bậc: đúng 1, 2, 3, 4 ý được 10%, 25%, 50%, 100% điểm câu" onClick={() => onChange({ ...cau, deu: false })} />
+          <NutNho chu="Đúng ý nào tính ý đó (mỗi ý 25%)" bat={!!cau.deu} nhan="Mỗi ý đúng được 25% điểm câu" onClick={() => onChange({ ...cau, deu: true })} />
+        </div>
       </div>
     );
   },
