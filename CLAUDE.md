@@ -3,7 +3,7 @@
 Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đang **Public**: không ghi gì bí mật vào đây.
 
 ## Dự án
-- App thi định kì trên máy tính phòng máy, đi cùng giaoviendoimoi.com (GVĐM). Chủ dự án: thầy Thịnh. Dev: thầy Thuận (từ 20/12/2026 tạm thời chỉ thầy Thịnh làm trên kho).
+- App thi định kì trên máy tính phòng máy, đi cùng giaoviendoimoi.com (GVĐM). Chủ dự án: thầy Thịnh. Dev: thầy Thuận.
 - Trang tĩnh Vite + React + TypeScript trên Cloudflare Pages; máy chủ là Firebase project riêng `thi-tren-may`
   (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`). Giáo viên đăng nhập Google bằng Firebase Auth của chính project `thi-tren-may`.
 - **Đã có giáo viên và học sinh thật dùng (từ 12/2026).** Đơn vị vận hành ghi trong điều khoản: HO KINH DOANH BAN VAN THINH.
@@ -32,7 +32,7 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
 - Deploy tay từng hàm (thầy Thịnh quyết 06/12/2026; 22/12/2026 quyết giữ cả khi đã có học sinh thật): thầy Thịnh và
   thầy Thuận được deploy tay **một hàm đang sửa**: `firebase deploy --only functions:<tenHam> --project thi-tren-may`
   (Claude Code chạy khi người dùng bảo; người deploy phải có quyền trên project `thi-tren-may`). Kèm 3 luật:
-  (1) đang làm chung thì nhắn Zalo trước khi deploy; (2) **không deploy khi có lớp đang thi**;
+  (1) nhắn Zalo cho người kia trước khi deploy; (2) **không deploy khi có lớp đang thi**;
   (3) deploy xong vẫn mở PR và gộp: lần gộp sau GitHub deploy theo `main` (`--force`), hàm không có trong `main` bị xoá.
   Hàm mới mà trang gọi tới: deploy hàm trước, gộp PR sau (tránh trang mới lên trước hàm).
 - **Claude Code: mỗi lần sửa/thêm hàm** (`functions/src/`, hoặc mã dùng chung mà hàm đóng gói vào), cuối câu trả lời

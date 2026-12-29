@@ -1,7 +1,11 @@
 <!--
 Sync Impact Report
-- Version change: 2.2.0 → 2.3.0 (MINOR), 2026-12-22
-- Lý do: đã có giáo viên, học sinh thật. Thầy Thịnh quyết giữ quyền deploy tay từng hàm (cho cả dev khi làm chung),
+- Version change: 2.3.0 → 2.3.1 (PATCH), 2026-12-29
+- Lý do: thầy Thuận làm chung lại (mời lại vào kho 29/12/2026); bỏ các câu "khi làm chung", "tạm thời chỉ thầy Thịnh".
+- Phần sửa: Quy trình (soát mã, deploy), Governance.
+
+Bản trước: 2.2.0 → 2.3.0 (MINOR), 2026-12-22
+- Lý do: đã có giáo viên, học sinh thật. Thầy Thịnh quyết giữ quyền deploy tay từng hàm (cho cả dev),
   bỏ điều kiện "chưa có học sinh thật". Thêm nguyên tắc điều khoản + bằng chứng đồng ý, hồ sơ chuyển dữ liệu ra nước ngoài.
   Từ 20/12/2026 tạm thời chỉ thầy Thịnh làm trên kho.
 - Phần sửa: IV (dữ liệu học sinh), Quy trình (deploy, soát mã), Governance.
@@ -166,15 +170,15 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
 
 - Mỗi tính năng đi theo Spec Kit: specify → clarify → plan (trỏ về ARCHITECTURE.md, không chép lại)
   → tasks → analyze → duyệt → implement. Sửa lỗi nhỏ không cần đủ quy trình.
-- Mã do AI viết vẫn phải soát: AI viết → AI thứ hai (Codex) soát chéo → người đọc phần khó (thầy Thuận khi làm chung, không thì thầy Thịnh) →
+- Mã do AI viết vẫn phải soát: AI viết → AI thứ hai (Codex) soát chéo → thầy Thuận đọc phần khó →
   test tự động qua mới gộp.
 - Hỏi thầy Thịnh (chủ dự án, chủ tài khoản Firebase và Cloudflare) trước khi: đổi hạ tầng,
   đổi thư viện chính, đổi cấu trúc, đụng dữ liệu thật. Không push thẳng lên `main`; mọi thay đổi
   vào `main` qua Pull Request, GitHub tự kiểm (lint, test, build) trên mỗi PR.
 - Gộp PR vào `main` (chỉ thầy Thịnh gộp) là đồng ý deploy: GitHub Actions tự deploy luật Firestore/hàm
   khi các phần đó đổi (đăng nhập Google Cloud không tệp khoá, chỉ nhánh `main`); Cloudflare Pages tự build trang.
-- Được deploy tay một hàm đang sửa (`firebase deploy --only functions:<tenHam>`; thầy Thịnh và dev khi làm chung),
-  kể cả khi đã có học sinh thật: đang làm chung thì nhắn Zalo trước, không deploy khi có lớp đang thi, xong vẫn
+- Được deploy tay một hàm đang sửa (`firebase deploy --only functions:<tenHam>`; thầy Thịnh và dev),
+  kể cả khi đã có học sinh thật: nhắn Zalo cho người kia trước, không deploy khi có lớp đang thi, xong vẫn
   mở PR và gộp. Không deploy tay cả bộ hàm hay luật Firestore.
 - Không triển khai trong tuần thi; thay đổi khuôn dữ liệu chỉ thêm, không phá.
 - Không viết chữ "thầy" trong chú thích mã; chữ trên giao diện thì được.
@@ -184,7 +188,7 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
 - Constitution này đứng trên mọi tài liệu khác của dự án. Spec, plan, tasks, code phải tuân theo;
   `/speckit-analyze` báo vi phạm constitution là lỗi CRITICAL, phải sửa trước khi implement.
 - Sửa constitution: ghi lý do, tăng phiên bản theo semver (MAJOR: bỏ/định nghĩa lại nguyên tắc;
-  MINOR: thêm nguyên tắc hoặc mở rộng đáng kể; PATCH: sửa câu chữ), thầy Thịnh duyệt, báo dev khi đang làm chung.
+  MINOR: thêm nguyên tắc hoặc mở rộng đáng kể; PATCH: sửa câu chữ), thầy Thịnh duyệt, báo dev.
 - Mỗi lần soát mã kiểm lại 7 nguyên tắc; độ phức tạp thêm vào phải có lý do ghi trong plan.
 
-**Version**: 2.3.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-22
+**Version**: 2.3.1 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-29

@@ -8,7 +8,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import PlayCircleOutline from '@mui/icons-material/PlayCircleOutline';
 import { MAU } from './chuDe';
 
-const ID_VIDEO = 'CSdL9vp-3Rk';
+const ID_VIDEO = 'VmUvF2QKmwg';
 
 /** Nút "Hướng dẫn sử dụng" trên đầu trang: mở hộp có video YouTube. */
 export function NutHuongDan() {
