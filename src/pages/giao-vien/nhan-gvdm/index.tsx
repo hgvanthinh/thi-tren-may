@@ -55,7 +55,7 @@ function NhanLop({ gvId, lop, onDong, onDaLuu }: Props & { lop: Extract<GoiGvdm,
             <TextField label="Năm học" value={namHoc} onChange={(e) => setNamHoc(e.target.value)} placeholder="2026-2027" error={!namHocDung} />
           </Stack>
           <Alert severity="info">
-            Lớp bên Giáo viên Đổi mới chỉ có họ tên nên Mã HS được đánh tự động theo thứ tự (HS001, HS002…). App sinh mã cá nhân 4 số khi lưu.
+            Lớp bên Giáo viên Đổi mới chỉ có họ tên nên Mã HS được đánh tự động theo thứ tự (HS001, HS002…). Mã HS cũng là số báo danh học sinh dùng để vào thi.
           </Alert>
           {n === 0 && <Alert severity="error">Lớp gửi sang không có học sinh nào.</Alert>}
           {quaNhieu && <Alert severity="warning">Một lớp tối đa {LOP_TOI_DA} học sinh.</Alert>}
@@ -104,7 +104,7 @@ function NhanLop({ gvId, lop, onDong, onDaLuu }: Props & { lop: Extract<GoiGvdm,
             }
           }}
         >
-          <Typography>Xem và in mã cá nhân ở nút "Mã cá nhân" trên thẻ lớp.</Typography>
+          <Typography>Xem và in danh sách ở nút "Số báo danh" trên thẻ lớp.</Typography>
         </HopXacNhan>
       )}
     </Dialog>

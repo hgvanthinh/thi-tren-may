@@ -53,7 +53,7 @@ function useHash(): [string, string | undefined, string | undefined] {
   return [h[0] || 'lop', h[1], h[2]];
 }
 
-/** Khi in: ẩn trang, chỉ in hộp thoại đang mở (bảng mã cá nhân). */
+/** Khi in: ẩn trang, chỉ in hộp thoại đang mở (bảng số báo danh). */
 const IN_HOP_THOAI = (
   <GlobalStyles
     styles={{
@@ -341,7 +341,7 @@ function TrangNen({ children }: { children: ReactNode }) {
 
 /** Bốn bước dùng app, cũng là bốn mục của trang giáo viên: [biểu tượng, tên, mô tả]. */
 const BUOC = [
-  ['🏫', 'Tạo lớp', 'Dán danh sách từ Excel (Mã HS, Họ tên). App sinh mã cá nhân 4 số để in phát cho học sinh.'],
+  ['🏫', 'Tạo lớp', 'Dán danh sách từ Excel (Mã HS, Họ tên). App đánh số báo danh để in phát cho học sinh.'],
   ['📋', 'Chuẩn bị đề', 'Trắc nghiệm, đúng/sai, trả lời ngắn. Xem trước đúng như học sinh sẽ thấy.'],
   ['🖥️', 'Bắt đầu và theo dõi', 'Bấm Bắt đầu, đọc mã phòng. Sơ đồ phòng máy cho biết em nào đang làm, đã nộp, mất kết nối.'],
   ['📊', 'Có điểm ngay', 'Bài được chấm khi nộp, điểm thang 10. Câu trả lời ngắn viết khác đáp án thì giáo viên duyệt.'],

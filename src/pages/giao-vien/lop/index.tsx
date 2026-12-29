@@ -32,7 +32,7 @@ import { cauLoi } from '../../../core/utils/loi';
 import { caDangMo, dsCaCuaLop, dsCaDangMo, type CaThi } from '../../../features/ca-thi';
 import { docXlsx, taiBangDiemLop, taiDanhSachSbd, taiMauLop } from '../../../features/xuat-excel';
 import {
-  apSbd, chuanSbd, chuanSoDau, chuanTienTo, docDanhSach, dsHocSinh, dsLop, laTienTo, loiSoDau, sbd, soThaoTacSua, suaDanhSach, suaLop, taoLop, tienToCua, tuBangExcel, viTriSbdLoi, xoaLop,
+  apSbd, chuyenSbdSua, chuanSbd, chuanSoDau, chuanTienTo, docDanhSach, dsHocSinh, dsLop, laTienTo, loiSoDau, sbd, soThaoTacSua, suaDanhSach, suaLop, taoLop, tienToCua, tuBangExcel, viTriSbdLoi, xoaLop,
   LOP_TOI_DA, TIEN_TO_MAC_DINH, type HocSinh, type HocSinhMoi, type KetQuaDoc, type Lop,
 } from '../../../features/lop-hoc';
 import { DauTrang, HopXacNhan, LOI_GV, LUOI_THE, The, TrangThaiTai, TrongRong, baoNhanh } from '../chung';
@@ -212,6 +212,11 @@ function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onX
   const namHocDung = /^\d{4}-\d{4}$/.test(namHoc);
   const daSua = Object.keys(sua).some((i) => Number(i) < hocSinh.length);
 
+  function doiDanhSach(moi: string) {
+    setSua((s) => chuyenSbdSua(doc.hocSinh, docDanhSach(moi, tienTo, Number(soDau) || 1).hocSinh, s));
+    setChu(moi);
+  }
+
   /** File Excel: họ tên đổ vào ô danh sách, SBD có trong file thành SBD sửa tay (ô SBD trống thì tự đánh theo tiền tố). */
   async function nhapExcel(e: ChangeEvent<HTMLInputElement>) {
     const tep = e.target.files?.[0];
@@ -268,7 +273,7 @@ function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onX
             <TextField
               label="Danh sách họ tên (dán từ Excel)"
               value={chu}
-              onChange={(e) => setChu(e.target.value)}
+              onChange={(e) => doiDanhSach(e.target.value)}
               placeholder={'Nguyễn Văn An\nTrần Thị Bình'}
               multiline
               rows={6}
@@ -289,7 +294,7 @@ function HopTaoLop({ gvId, onDong, onXong }: { gvId: string; onDong(): void; onX
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={() => setChu(LOP_GIA)} sx={{ mr: 'auto' }}>Điền lớp giả 5 em</Button>
+        <Button onClick={() => doiDanhSach(LOP_GIA)} sx={{ mr: 'auto' }}>Điền lớp giả 5 em</Button>
         <Button onClick={onDong}>Huỷ</Button>
         <Button
           variant="contained"

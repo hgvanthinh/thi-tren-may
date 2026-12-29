@@ -294,3 +294,35 @@ describe('file Word mẫu', () => {
     expect(c[5].dap_an).toEqual(['Ctrl+C', 'Ctrl + C']);
   });
 });
+
+describe('docXml: chỉ số, ký hiệu, khung chữ', () => {
+  const chay = (t: string, v = '') => `<w:r>${v && `<w:rPr><w:vertAlign w:val="${v}"/></w:rPr>`}<w:t>${t}</w:t></w:r>`;
+  const chu = (x: string) => docXml(`<w:p>${x}</w:p>`).dong.map((d) => d.text);
+  it('chỉ số trên, dưới không bị dính vào chữ; các đoạn liền nhau được nối', () => {
+    expect(chu(chay('10') + chay('1', 'superscript') + chay('2', 'superscript'))).toEqual(['10<math><msup><mrow></mrow><mtext>12</mtext></msup></math>']);
+    const k = docXml(`<w:p>${chay('H')}${chay('2', 'subscript')}${chay('O')}</w:p>`);
+    expect(k.dong[0].text).toBe('H<math><msub><mrow></mrow><mtext>2</mtext></msub></math>O');
+    expect(k.dong[0].dau).toHaveLength(k.dong[0].text.length);
+  });
+  it('ký hiệu chèn bằng Symbol và gạch nối không ngắt', () => {
+    expect(chu(chay('30') + '<w:r><w:sym w:font="Symbol" w:char="F0B0"/></w:r>' + chay('twenty') + '<w:r><w:noBreakHyphen/></w:r>' + chay('one'))).toEqual(['30°twenty-one']);
+    expect(docXml('<w:p><w:r><w:sym w:font="Webdings" w:char="F021"/></w:r><w:r><w:t>x</w:t></w:r></w:p>').dong[0].hinh).toBe(true);
+  });
+  it('khung chữ chỉ đọc một lần', () => {
+    const khung = '<w:p><w:r><w:t>NO SMOKING</w:t></w:r></w:p>';
+    const x = `<w:p><w:r><mc:AlternateContent><mc:Choice><w:drawing><w:txbxContent>${khung}</w:txbxContent></w:drawing></mc:Choice><mc:Fallback><w:pict><w:txbxContent>${khung}</w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>`;
+    expect(docXml(x).dong.filter((d) => d.text === 'NO SMOKING')).toHaveLength(1);
+  });
+});
+
+describe('trả lời ngắn: tách đáp án', () => {
+  const dapAn = (s: string) => cau(tachDe([dong('Câu 1. Q?'), dong('ĐÁP ÁN'), dong(`Câu 1: ${s}`)]))[0].dap_an;
+  it('phân số, ngày tháng không bị tách; các cách viết vẫn tách', () => {
+    expect(dapAn('1/2')).toEqual(['1/2']);
+    expect(dapAn('1/2 / 0,5')).toEqual(['1/2', '0,5']);
+    expect(dapAn('colour/color')).toEqual(['colour', 'color']);
+  });
+  it('chỉ số dưới thành chữ gõ liền', () => {
+    expect(dapAn('H<math><msub><mrow></mrow><mtext>2</mtext></msub></math>O')).toEqual(['H2O']);
+  });
+});

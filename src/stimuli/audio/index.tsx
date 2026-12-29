@@ -20,8 +20,10 @@ export function HienThi({ nl, daNghe, toiDa, onNghe }: Props) {
         className="btn p"
         disabled={het}
         onClick={() => {
-          ref.current?.play();
-          onNghe();
+          const a = ref.current;
+          // Đang phát thì bấm thêm không tính; chỉ trừ lượt khi phát được.
+          if (!a || (!a.paused && !a.ended)) return;
+          a.play()?.then(onNghe, () => {});
         }}
       >
         {het ? 'Đã hết lượt nghe' : `Nghe (${daNghe}/${toiDa || '∞'})`}

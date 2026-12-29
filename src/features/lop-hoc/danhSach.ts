@@ -82,6 +82,23 @@ export function apSbd(ds: HocSinhMoi[], sua: Record<number, string>): HocSinhMoi
   return ds.map((h, i) => (i in sua ? { ...h, ma_hs: sua[i] } : h));
 }
 
+/** Danh sách dán vừa đổi: SBD sửa tay đi theo đúng em. Cùng số dòng (đang gõ sửa tên) thì giữ theo vị trí, khác thì tìm theo họ tên. */
+export function chuyenSbdSua(cu: HocSinhMoi[], moi: HocSinhMoi[], sua: Record<number, string>): Record<number, string> {
+  if (cu.length === moi.length && cu.filter((h, i) => h.ho_ten !== moi[i].ho_ten).length <= 1) return sua;
+  const dung = new Set<number>();
+  const kq: Record<number, string> = {};
+  cu.forEach((h, i) => {
+    if (!(i in sua)) return;
+    const thu = cu.slice(0, i).filter((x) => x.ho_ten === h.ho_ten).length; // em thứ mấy trong số trùng họ tên
+    const j = moi.flatMap((x, k) => (x.ho_ten === h.ho_ten ? [k] : []))[thu];
+    if (j !== undefined && !dung.has(j)) {
+      dung.add(j);
+      kq[j] = sua[i];
+    }
+  });
+  return kq;
+}
+
 /** Vị trí các em có SBD trống hoặc trùng với em khác trong lớp. */
 export function viTriSbdLoi(ds: HocSinhMoi[]): Set<number> {
   const dem = new Map<string, number>();

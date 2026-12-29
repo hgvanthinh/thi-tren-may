@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { apSbd, chuanSbd, chuanSoDau, docDanhSach, loiSoDau, doiTienTo, sbdTiep, sinhMaCaNhan, suaDanhSach, tienToCua, tuBangExcel, viTriSbdLoi, type SuaDanhSach } from './danhSach';
+import { apSbd, chuyenSbdSua, chuanSbd, chuanSoDau, docDanhSach, loiSoDau, doiTienTo, sbdTiep, sinhMaCaNhan, suaDanhSach, tienToCua, tuBangExcel, viTriSbdLoi, type SuaDanhSach } from './danhSach';
 
 describe('sửa danh sách lớp', () => {
   const lop = [
@@ -139,5 +139,19 @@ describe('sửa tay số báo danh khi tạo lớp', () => {
   it('báo vị trí SBD trống hoặc trùng', () => {
     expect([...viTriSbdLoi(ds)]).toEqual([]);
     expect([...viTriSbdLoi(apSbd(ds, { 0: 'HS003', 1: '' }))]).toEqual([0, 1, 2]);
+  });
+});
+
+describe('SBD sửa tay khi danh sách dán đổi', () => {
+  const ds = (...t: string[]) => t.map((ho_ten) => ({ ma_hs: '', ho_ten }));
+  const sua = { 0: 'A101', 1: 'A102', 2: 'A103' };
+  it('xoá một dòng: SBD đi theo đúng em', () => {
+    expect(chuyenSbdSua(ds('An', 'Bình', 'Cường'), ds('An', 'Cường'), sua)).toEqual({ 0: 'A101', 1: 'A103' });
+  });
+  it('đang gõ sửa một tên: giữ nguyên', () => {
+    expect(chuyenSbdSua(ds('An', 'Bình', 'Cường'), ds('An', 'Bìn', 'Cường'), sua)).toEqual(sua);
+  });
+  it('dán danh sách khác: bỏ SBD cũ', () => {
+    expect(chuyenSbdSua(ds('An', 'Bình', 'Cường'), ds('Dũng', 'Em', 'Giang'), sua)).toEqual({});
   });
 });
