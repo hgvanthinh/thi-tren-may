@@ -69,7 +69,7 @@ Chỉ khi khẩn (GitHub hỏng), thầy chạy trên máy: `npm install`, `npm 
 - Nếu muốn dev xem nhật ký hàm, dữ liệu thử: mời tài khoản Google của dev vào **chỉ project này** với vai **Viewer**
   (Project settings → Users and permissions). Không mời vào project GVĐM, không mời vào Cloudflare.
   Vai Editor cho dev sửa được dữ liệu và cấu hình. Đã có dữ liệu học sinh thật (12/2026): vai nào deploy được hàm thì cũng
-  gián tiếp đọc được dữ liệu, nên chỉ cấp khi đang làm chung; tạm dừng làm chung thì gỡ quyền.
+  gián tiếp đọc được dữ liệu, nên chỉ cấp cho dev đang làm; dev thôi làm thì gỡ quyền ngay.
 
 ## 11. Tự deploy qua GitHub (đã làm 04/12/2026, ghi lại để làm lại khi cần)
 Chạy trong Cloud Shell của project (bằng tài khoản chủ project):

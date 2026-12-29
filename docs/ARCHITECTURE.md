@@ -1,7 +1,7 @@
 # ARCHITECTURE.md · Thi trên máy
 
 Bản 0.6.2 · 22/12/2026 · sửa theo quyết định của thầy Thịnh (bản 0.6.1: Ma Văn Thuận)
-Đổi so với 0.6.1: có điều khoản sử dụng và chính sách bảo mật riêng (`public/dieu-khoan/`, `public/chinh-sach-bao-mat/`), giáo viên đồng ý theo phiên bản, hàm `dongYDieuKhoan` ghi bằng chứng; ghi kết quả tra cứu pháp lý (mục 10.5, 10.6); đã có giáo viên, học sinh thật. Từ 20/12/2026 tạm thời chỉ thầy Thịnh làm trên kho.
+Đổi so với 0.6.1: có điều khoản sử dụng và chính sách bảo mật riêng (`public/dieu-khoan/`, `public/chinh-sach-bao-mat/`), giáo viên đồng ý theo phiên bản, hàm `dongYDieuKhoan` ghi bằng chứng; ghi kết quả tra cứu pháp lý (mục 10.5, 10.6); đã có giáo viên, học sinh thật.
 Đổi so với 0.6 (thầy Thịnh quyết định): giáo viên đăng nhập Google bằng Firebase Auth của chính project "Thi trên máy", không còn đi qua project GVĐM (bỏ hàm `dangNhapGvdm`, bỏ app Firebase thứ hai, bỏ biến `VITE_GVDM_*`). Bản thử miễn phí, chưa có thanh toán (sớm nhất sau 01/02/2027).
 Đổi so với 0.5 (thầy Thịnh quyết định chuyển sang Firebase): máy chủ là Firebase project riêng "Thi trên máy" (Firestore + Cloud Functions thế hệ 2, vùng `asia-southeast1`), không còn Supabase/Postgres; đăng nhập giáo viên bằng tài khoản Google của Giáo viên Đổi mới; trang giáo viên dùng MUI (màu GVĐM) và App Check; thư mục `core/` + `features/` + `pages/` như GVĐM; chấm ngay lúc nộp, bỏ hàng đợi; giáo viên theo dõi bằng `onSnapshot`. Bản cũ: xem lịch sử Git.
 Đổi so với 0.4 (đã thống nhất với thầy Thịnh): front-end là trang tĩnh Vite + React + TypeScript, không Next.js chạy máy chủ; mọi xử lý ở Supabase (Postgres + RPC + Edge Functions); sau đặt trên Cloudflare Pages + R2, không Vercel. Ghi thêm các quyết định khi dựng khung (mục 14). Đặc tả nghiệp vụ vòng đầu: `specs/001-vong-thi-toi-thieu/spec.md`.
@@ -454,7 +454,7 @@ Mã cá nhân 4 số chỉ so ở máy chủ. Sai 5 lần thì khoá tên đó (
 | Không để mã thừa | Xoá hàm, file, thư viện không dùng | knip |
 | Dùng chung khi có từ 2 nơi cần | Đưa vào `core/`, không tách vụn trước khi cần | soát khi duyệt mã |
 | Mọi thay đổi có kiểm | Test riêng của dạng câu, bộ kiểm chung, kiểm bảo mật 10.4, e2e | chạy mỗi lần build, hỏng thì không triển khai |
-| Mã do AI viết vẫn phải soát | Mỗi tính năng: AI viết → AI thứ hai (Codex) soát chéo → người đọc phần khó (thầy Thuận khi làm chung, không thì thầy Thịnh) → test tự động qua mới gộp | quy trình |
+| Mã do AI viết vẫn phải soát | Mỗi tính năng: AI viết → AI thứ hai (Codex) soát chéo → thầy Thuận đọc phần khó → test tự động qua mới gộp | quy trình |
 
 ## 11. Kết nối với GVĐM (vòng sau, chưa quyết, cần thầy Thịnh)
 

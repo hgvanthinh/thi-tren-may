@@ -1,7 +1,6 @@
 # Hướng dẫn máy dev
 
 Dành cho dev (và Claude Code trên máy dev). Làm một lần ở mục 1, hằng ngày theo mục 2.
-Từ 20/12/2026 tạm thời chỉ thầy Thịnh làm trên kho; hướng dẫn này giữ lại để dùng khi làm chung lại.
 Luật làm việc đầy đủ: `CLAUDE.md` ở gốc kho.
 
 ## 1. Cài máy lần đầu (Windows)
