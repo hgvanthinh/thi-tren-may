@@ -25,7 +25,7 @@ export const soan: DangCauSoan<Src> = {
   },
   Soan({ cau, onChange, dau }) {
     const doiPa = (i: number, v: string) => onChange({ ...cau, phuong_an: cau.phuong_an.map((p, k) => (k === i ? v : p)) });
-    const xoaPa = (i: number) => onChange({ ...cau, phuong_an: cau.phuong_an.filter((_, k) => k !== i), dung: i < cau.dung ? cau.dung - 1 : i === cau.dung ? 0 : cau.dung });
+    const xoaPa = (i: number) => onChange({ ...cau, phuong_an: cau.phuong_an.filter((_, k) => k !== i), dung: i < cau.dung ? cau.dung - 1 : i === cau.dung ? -1 : cau.dung });
     return (
       <div>
         <TruongChu anh dau={dau} value={cau.de} onChange={(de) => onChange({ ...cau, de })} placeholder="Nội dung câu hỏi (chỗ trống viết ___)" nhan="Nội dung câu hỏi" />

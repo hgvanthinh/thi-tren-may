@@ -285,7 +285,7 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
             {viec.loai === 'ket_thuc'
               ? `Bài đang làm được chốt bằng lần lưu gần nhất. Máy chưa gửi được sẽ hiện "Chờ máy gửi bài" và còn ${AN_HAN_NOP_PHUT} phút để gửi.`
               : viec.doiMay
-                ? 'Em vào lại trên máy mới bằng mã cá nhân; bài đã gửi lên máy chủ được giữ. Máy cũ không gửi bài được nữa.'
+                ? 'Em vào lại trên máy mới bằng mã phòng và số báo danh; bài đã gửi lên máy chủ được giữ. Máy cũ không gửi bài được nữa.'
                 : 'Em làm tiếp trên máy đang dùng, bài giữ nguyên. Việc mở khoá được ghi nhật ký.'}
           </Typography>
         </HopXacNhan>

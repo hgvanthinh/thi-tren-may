@@ -47,6 +47,12 @@ function mauNoi(hex: string | undefined): boolean {
   return Math.max(r, g, b) - Math.min(r, g, b) > 60;
 }
 
+/** Ký hiệu hay gặp chèn bằng Insert → Symbol (phông Symbol / Wingdings), theo mã trong `w:sym`. */
+const KY_HIEU: Record<string, Record<string, string>> = {
+  symbol: { B0: '°', B1: '±', A3: '≤', B3: '≥', B4: '×', B8: '÷', B9: '≠', BB: '≈', AE: '→', AB: '↔', DE: '⇒', D7: '⋅', '44': 'Δ', '61': 'α', '62': 'β', '70': 'π' },
+  wingdings: { E0: '→', DF: '←' },
+};
+
 /**
  * Đọc `word/document.xml` bằng bộ tách thẻ đơn giản (đủ cho đoạn, bảng, chữ và định dạng chữ).
  * `khoiHtml(rId)`: các dòng của một khối HTML nhúng (`<w:altChunk r:id>`), có ở file Word xuất từ web như giaoviendoimoi.com.
@@ -64,6 +70,7 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[], anhT
   let hangHinh = false;
   let trongRun = false;
   let dam = false, noi = false;
+  let viTri: 'msup' | 'msub' | '' = ''; // chữ đang ở chỉ số trên / dưới
   let trongT = false;
   /** Đang trong một hình (w:drawing / w:pict): các ảnh gặp được và cỡ hiện trong Word (px). */
   let ve: { rId: string[]; rong: number; cao: number } | null = null;
@@ -79,6 +86,16 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[], anhT
   };
   const them = (s: string) => {
     const m = (noi ? DAU_NOI : 0) | (dam ? DAU_DAM : 0);
+    if (viTri && s.trim()) {
+      // Ghi thành công thức để không mất nghĩa (10² khác 102). Word hay cắt một chỉ số thành nhiều đoạn: nối vào khối liền trước.
+      const ma = s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const cuoi = `</mtext></${viTri}></math>`;
+      if (text.endsWith(cuoi)) {
+        text = text.slice(0, -cuoi.length);
+        dau.length = text.length;
+        s = ma + cuoi;
+      } else s = `<math><${viTri}><mrow></mrow><mtext>${ma}${cuoi}`;
+    }
     text += s;
     for (let i = 0; i < s.length; i++) dau.push(m);
   };
@@ -93,7 +110,11 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[], anhT
     const dong_ = m[1] === '/';
     const ten = m[2];
     const tt = m[3];
-    if (ten === 'w:p') {
+    if (ten === 'mc:Fallback') {
+      if (!m[4]) duPhong += dong_ ? -1 : 1;
+    } else if (duPhong > 0) {
+      continue;
+    } else if (ten === 'w:p') {
       if (dong_) khep();
       else if (text) khep();
     } else if (ten === 'w:tbl') {
@@ -111,11 +132,17 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[], anhT
     } else if (ten === 'w:r') {
       trongRun = !dong_;
       dam = noi = false;
+      viTri = '';
     } else if (ten === 'w:t') {
       trongT = !dong_ && !m[4];
     } else if (ten === 'w:tab' && !dong_) them('\t');
     else if ((ten === 'w:br' || ten === 'w:cr') && !dong_) them('\n');
-    else if (ten === 'w:numPr' && !dong_) danhSoTuDong = true;
+    else if (ten === 'w:noBreakHyphen' && !dong_) them('-');
+    else if (ten === 'w:sym' && !dong_) {
+      const c = KY_HIEU[(thuocTinh(tt, 'w:font') ?? '').toLowerCase()]?.[(thuocTinh(tt, 'w:char') ?? '').slice(-2).toUpperCase()];
+      if (c) them(c);
+      else hinh = true; // ký hiệu chưa đọc được: báo cùng cảnh báo hình / công thức
+    } else if (ten === 'w:numPr' && !dong_) danhSoTuDong = true;
     else if (ten === 'w:altChunk' && !dong_) {
       if (text) khep();
       const id = thuocTinh(tt, 'r:id');
@@ -134,10 +161,6 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[], anhT
       }
       text += ct;
       for (let i = 0; i < ct.length; i++) dau.push(d);
-    } else if (ten === 'mc:Fallback' && !m[4]) {
-      duPhong += dong_ ? -1 : 1;
-    } else if (duPhong > 0) {
-      continue;
     } else if (ten === 'w:drawing' || ten === 'w:pict') {
       if (!dong_ && m[4]) hinh = true;
       else if (!dong_) ve = { rId: [], rong: 0, cao: 0 };
@@ -171,6 +194,10 @@ export function docXml(xml: string, khoiHtml?: (rId: string) => DongWord[], anhT
       else if (ten === 'w:u' && bat(tt)) noi = true;
       else if (ten === 'w:highlight' && bat(tt)) noi = true;
       else if (ten === 'w:color' && mauNoi(thuocTinh(tt, 'w:val'))) noi = true;
+      else if (ten === 'w:vertAlign') {
+        const v = thuocTinh(tt, 'w:val');
+        viTri = v === 'superscript' ? 'msup' : v === 'subscript' ? 'msub' : '';
+      }
     }
   }
   if (text) khep();
