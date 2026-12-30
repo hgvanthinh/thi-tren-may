@@ -51,7 +51,7 @@ gh pr view --json url,state   # đã có PR đang mở cho nhánh này chưa?
 
 GitHub tự chạy "Kiem tra" trên PR: `gh pr checks` để xem. Có dấu đỏ thì xem lỗi, sửa, push lại.
 Tạo PR **chưa deploy gì**; chỉ khi thầy Thịnh bấm Merge thì Firebase và Cloudflare mới tự deploy.
-Không bao giờ chạy `gh pr merge`: việc gộp là của thầy Thịnh.
+Gộp PR: sửa nhỏ, không liên quan dữ liệu thì thầy Thuận được tự gộp; việc to (lưu dữ liệu, luật, hạ tầng) báo thầy Thịnh trước. Không gộp khi đang có lớp thi.
 
 **Xem trang khi đang sửa:**
 - Với bộ giả lập (khuyên dùng, không chạm dữ liệu thật): cửa sổ 1 `npm run gia-lap`, cửa sổ 2 `npm run dev:gia-lap`.
