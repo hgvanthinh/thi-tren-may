@@ -152,9 +152,9 @@ async function chotBai(caId: string, ca: CaThiDoc): Promise<number> {
 export const ketThucCa = onCall(GV, (req) =>
   bocLoi('ketThucCa', async () => {
     const uid = canGiaoVien(req.auth);
-    const { id: caId } = await docCaCuaMinh(uid, (req.data as { caId?: unknown } | null)?.caId);
-    const ca = await dongCa(caId);
-    return { soBai: ca ? await chotBai(caId, ca) : 0 };
+    const ca = await docCaCuaMinh(uid, (req.data as { caId?: unknown } | null)?.caId);
+    // Ca đã đóng từ trước vẫn chốt tiếp: lần trước có thể hỏng giữa chừng (bài đã nộp được bỏ qua).
+    return { soBai: await chotBai(ca.id, (await dongCa(ca.id)) ?? ca) };
   }),
 );
 

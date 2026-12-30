@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat } from '.';
+import { baiConDo, tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat } from '.';
 import type { BaiLamDoc } from '../../core/types/firestore';
 import { AN_HAN_NOP_PHUT } from '../../core/constants/hangSo';
 
@@ -76,5 +76,14 @@ describe('báo đỏ khi rời màn hình nhiều', () => {
     expect(roiNhieu(2, 0)).toBe(false);
     expect(roiNhieu(3, 0)).toBe(true);
     expect(roiNhieu(3, undefined)).toBe(true);
+  });
+});
+
+describe('bài còn dở sau khi ca đã kết thúc', () => {
+  const b = (trangThai: string, vaoLuc: number | null = 1) => ({ trangThai, vaoLuc }) as BaiLamDoc;
+  const ds = [b('dang_lam'), b('khoa'), b('chua_vao'), b('chua_vao', null), b('da_nop')];
+  it('đếm bài đã vào mà chưa chốt; ca còn mở thì không tính', () => {
+    expect(baiConDo({ trangThai: 'ket_thuc' }, ds)).toBe(3);
+    expect(baiConDo({ trangThai: 'mo' }, ds)).toBe(0);
   });
 });

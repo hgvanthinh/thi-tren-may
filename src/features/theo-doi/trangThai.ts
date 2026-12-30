@@ -1,6 +1,6 @@
 // Bản tóm tắt phòng thi tính ngay trên máy giáo viên từ danh sách lớp + các bài làm của ca (không bộ đếm chung),
 // rồi ra trạng thái hiển thị trên sơ đồ phòng.
-import type { BaiLamDoc, TrangThaiBai } from '../../core/types/firestore';
+import type { BaiLamDoc, CaThiDoc, TrangThaiBai } from '../../core/types/firestore';
 import { AN_HAN_NOP_PHUT, MAT_KET_NOI_SAU_GIAY, ROI_BAO_DO_MAC_DINH, SO_LAN_SAI_MA } from '../../core/constants/hangSo';
 
 export interface DongTomTat {
@@ -61,6 +61,11 @@ export function tomTat(hocSinh: { id: string; hoTen: string; maHs: string }[], b
       };
     })
     .sort((a, b) => (!a.maHs !== !b.maHs ? (a.maHs ? -1 : 1) : a.maHs.localeCompare(b.maHs, 'vi', { numeric: true }) || a.hoTen.localeCompare(b.hoTen, 'vi')));
+}
+
+/** Ca đã đóng mà còn bài đã vào chưa được chốt (kết thúc ca hỏng giữa chừng): cần chốt lại. */
+export function baiConDo(ca: Pick<CaThiDoc, 'trangThai'>, bai: Pick<BaiLamDoc, 'trangThai' | 'vaoLuc'>[]): number {
+  return ca.trangThai === 'ket_thuc' ? bai.filter((b) => b.vaoLuc !== null && b.trangThai !== 'da_nop').length : 0;
 }
 
 export function trangThaiGhe(d: DongTomTat, soCau: number): HienThiGhe {

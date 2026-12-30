@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { baiMoi, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, soThayDoiCho, hopNhat, khoangCho, treTuNopMs, trangThaiMang, baoRoiManHinh, manDau } from './xuLy';
+import { baiMoi, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, mayChuNhan, soThayDoiCho, hopNhat, khoangCho, treTuNopMs, trangThaiMang, baoRoiManHinh, manDau } from './xuLy';
 
 const tn = (chon: number) => ({ type: 'trac-nghiem', v: 1, a: { chon } });
 
@@ -101,5 +101,25 @@ describe('manDau', () => {
     const s = { ...baiMoi('b1'), daBatDau: true };
     expect(manDau(hopNhat(s, 'b1', {}, 0))).toBe('lam');
     expect(manDau({ ...s, daNop: true })).toBe('dang_nop');
+  });
+});
+
+describe('máy chủ bỏ gói vì đang giữ rev cao hơn', () => {
+  const tl = { type: 'trac-nghiem', v: 1, a: { chon: 1 } };
+  const s = ghiSuViec(ghiTraLoi(baiMoi('b'), 'q1', tl), 'roi_man_hinh', 't');
+
+  it('không coi là đã lưu; đẩy rev vượt máy chủ để gửi lại đúng các câu đó', () => {
+    const goi = taoGoi(s);
+    expect(mayChuNhan(goi.rev, 100)).toBe(false);
+    const sau = daXacNhan(s, goi.rev, 100);
+    expect(taoGoi(sau)).toEqual({ rev: 101, doi: { q1: tl }, suViec: [{ loai: 'roi_man_hinh', luc: 't', rev: 101 }] });
+    expect(daXacNhan(sau, 101, 101).doiCho).toEqual({});
+  });
+  it('không có gì chờ gửi thì chỉ nâng rev theo máy chủ', () => {
+    expect(daXacNhan(baiMoi('b'), 0, 100).rev).toBe(100);
+  });
+  it('chỉ coi là đã nhận khi máy chủ trả đúng rev của gói', () => {
+    expect(mayChuNhan(3, 3)).toBe(true);
+    expect(mayChuNhan(3, 2)).toBe(false);
   });
 });
