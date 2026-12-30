@@ -11,7 +11,7 @@ import { PhanNgoaiMay, type CauNgoaiMay } from '../NgoaiMay';
 import { HopXacNhan, baoNhanh } from '../giao-dien';
 import { useChongGianLan } from '../../../features/bao-mat';
 import {
-  docDeTrenMay, guiLuu, guiNop, luuBaiTrenMay, docBaiTrenMay, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, hopNhat, soThayDoiCho,
+  docDeTrenMay, guiLuu, guiNop, luuBaiTrenMay, docBaiTrenMay, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, baiMoi, boLuotRoi, vongGui, soThayDoiCho,
   khoangCho, treTuNopMs, trangThaiMang, doLech, baoRoiManHinh, manDau, xepDe, cauNgoaiMay, type CauHienThi, type BaiTrenMay, type PhienThi, type BienNhan, type TrangThaiMang,
 } from '../../../features/lam-bai';
 
@@ -86,7 +86,8 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
       try {
         const [d, trenMay] = await Promise.all([docDeTrenMay(phien.maBam), docBaiTrenMay(phien.baiId)]);
         if (huy) return;
-        const bai = hopNhat(trenMay, phien.baiId, {}, 0);
+        // Bài trên máy đã gộp với máy chủ lúc vào phòng (HocSinhApp), ở đây giữ nguyên.
+        const bai = trenMay ?? baiMoi(phien.baiId);
         sRef.current = bai;
         setS(bai);
         setDe(d);
@@ -135,48 +136,52 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
   useEffect(() => {
     if (man !== 'lam') return;
     let huy = false;
-    let hen: ReturnType<typeof setTimeout>;
     let soLoi = 0;
-    const chay = async () => {
-      if (huy || !sRef.current || sRef.current.daNop) return;
+    const vong = vongGui(async () => {
+      if (huy || !sRef.current || sRef.current.daNop) return null;
       const goi = taoGoi(sRef.current);
       let cho: number;
       try {
         const kq = await guiLuu(phien.ve, goi);
         soLoi = 0;
-        capNhat((x) => daXacNhan(x, goi.rev, kq.revMayChu));
+        capNhat((x) => {
+          const y = daXacNhan(x, goi.rev, kq.revMayChu);
+          return kq.trangThai === 'khoa' ? boLuotRoi(y) : y;
+        });
         setHanNop(kq.hanNop);
         setLech(doLech(kq.gioMayChu));
         setLuuLuc(new Date().toLocaleTimeString('vi-VN'));
         setKhoa(kq.trangThai === 'khoa');
         cho = khoangCho(0, kq.choGiay);
       } catch (e) {
-        if (e instanceof LoiApp && (e.ma === 'CA_DONG' || e.ma === 'QUA_HAN')) return void nop();
+        if (e instanceof LoiApp && (e.ma === 'CA_DONG' || e.ma === 'QUA_HAN')) {
+          void nop();
+          return null;
+        }
         if (e instanceof LoiApp && LOI_PHIEN.includes(e.ma)) {
           setLoi(cauLoi(e));
-          return setMan('loi_phien');
+          setMan('loi_phien');
+          return null;
         }
         soLoi++;
         cho = khoangCho(soLoi);
       }
       setMang(trangThaiMang(soLoi, navigator.onLine));
-      if (!huy) hen = setTimeout(chay, cho * 1000);
-    };
-    hen = setTimeout(chay, 1000);
+      return cho;
+    });
     const matMang = () => {
       capNhat((x) => ghiSuViec(x, 'mat_mang'));
       setMang('mat');
     };
     const coMang = () => {
       capNhat((x) => ghiSuViec(x, 'co_mang'));
-      clearTimeout(hen);
-      hen = setTimeout(chay, 500);
+      vong.guiSom();
     };
     addEventListener('offline', matMang);
     addEventListener('online', coMang);
     return () => {
       huy = true;
-      clearTimeout(hen);
+      vong.dung();
       removeEventListener('offline', matMang);
       removeEventListener('online', coMang);
     };
@@ -202,6 +207,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
   }, [khoa, capNhat]);
 
   useChongGianLan(man === 'lam', () => {
+    if (khoa) return; // đang khoá thì không tính thêm lượt
     capNhat((x) => ghiSuViec(x, 'roi_man_hinh'));
     const bao = baoRoiManHinh(sRef.current?.soLanRoi ?? 0, phien.caiDat.khoaSau ?? 0);
     setRoi(bao);

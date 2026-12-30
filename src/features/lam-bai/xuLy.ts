@@ -42,10 +42,15 @@ export function baiMoi(baiId: string, baiMayChu: Record<string, TraLoiCau> = {},
   return { baiId, bai: { ...baiMayChu }, rev: revMayChu, doiCho: {}, suViecCho: [], luotNghe: {}, danhDau: [], soLanRoi: 0, daNop: false };
 }
 
-/** Vào lại (F5, mở lại trình duyệt): giữ bài trên máy nếu có, rev không lùi dưới rev máy chủ. */
+/**
+ * Vào lại phòng: câu đã được máy chủ xác nhận thì lấy theo máy chủ (em có thể đã làm tiếp ở máy khác), chỉ câu còn chờ
+ * gửi mới lấy theo máy này. Còn chờ gửi thì rev phải vượt rev máy chủ, nếu không máy chủ bỏ gói.
+ */
 export function hopNhat(trenMay: BaiTrenMay | undefined, baiId: string, baiMayChu: Record<string, TraLoiCau>, revMayChu: number): BaiTrenMay {
   if (!trenMay || trenMay.baiId !== baiId) return baiMoi(baiId, baiMayChu, revMayChu);
-  return { ...trenMay, bai: { ...baiMayChu, ...trenMay.bai }, rev: Math.max(trenMay.rev, revMayChu) };
+  const bai = { ...baiMayChu };
+  for (const id of Object.keys(trenMay.doiCho)) bai[id] = trenMay.bai[id];
+  return { ...trenMay, bai, rev: Math.max(trenMay.rev, soThayDoiCho(trenMay) ? revMayChu + 1 : revMayChu) };
 }
 
 export function ghiTraLoi(s: BaiTrenMay, cauId: string, tl: TraLoiCau): BaiTrenMay {
@@ -75,6 +80,14 @@ export function daXacNhan(s: BaiTrenMay, revDaGui: number, revMayChu: number): B
   if (revMayChu < revDaGui) return s;
   const doiCho = Object.fromEntries(Object.entries(s.doiCho).filter(([, r]) => r > revDaGui));
   return { ...s, doiCho, suViecCho: s.suViecCho.filter((e) => e.rev > revDaGui) };
+}
+
+/**
+ * Bài đang khoá: bỏ các lượt rời màn hình còn chờ gửi. Máy chủ không tính lượt lúc khoá, nếu giữ lại thì vừa mở khoá
+ * xong lần lưu kế tiếp đã đủ số lượt để khoá lại.
+ */
+export function boLuotRoi(s: BaiTrenMay): BaiTrenMay {
+  return { ...s, suViecCho: s.suViecCho.filter((e) => e.loai !== 'roi_man_hinh') };
 }
 
 /** Giây chờ đến lần gửi sau: theo máy chủ khi tốt; lỗi thì tăng dần ×2 (tối đa 60 s) cộng ngẫu nhiên 0–5 s. */
