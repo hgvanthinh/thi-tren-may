@@ -21,9 +21,10 @@ import Typography from '@mui/material/Typography';
 import { cauLoi } from '../../../core/utils/loi';
 import { quyThang10 } from '../../../core/utils/diem';
 import { dsHocSinh, type HocSinh } from '../../../features/lop-hoc';
-import { chamCa, ngheBaiLam, ngheCa, themDapAn, type BaiLam, type CaThi } from '../../../features/ca-thi';
+import { chamCa, layDeDongBang, ngheBaiLam, ngheCa, themDapAn, type BaiLam, type CaThi } from '../../../features/ca-thi';
 import { tomTat } from '../../../features/theo-doi';
 import { taiBangDiemCa } from '../../../features/xuat-excel';
+import { sttCau } from '../../../features/lam-bai';
 import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
 import { InBaiLam } from './InBaiLam';
 
@@ -60,6 +61,7 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
   const [chapNhan, setChapNhan] = useState<VietKhac>();
   const [dangChapNhan, setDangChapNhan] = useState(false);
   const [moIn, setMoIn] = useState(false);
+  const [soCau, setSoCau] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const bao = (e: unknown) => setLoi(cauLoi(e, LOI_GV));
@@ -76,6 +78,13 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
     if (!lopId) return;
     dsHocSinh(gvId, lopId).then(setHs, (e) => setLoi(cauLoi(e, LOI_GV)));
   }, [gvId, lopId]);
+
+  const snapId = ca?.snapId;
+  useEffect(() => {
+    if (!snapId) return;
+    // Không đọc được đề thì vẫn hiện mã câu như trước.
+    layDeDongBang(snapId).then((d) => setSoCau(d ? sttCau(d.banHs) : {}), () => undefined);
+  }, [snapId]);
 
   // Trang điểm không cần "mất kết nối": đưa giờ 0 để không dòng nào bị tính mất kết nối.
   const ds = useMemo(() => (hs ? tomTat(hs, bai, 0) : []), [hs, bai]);
@@ -169,7 +178,7 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
           <List dense disablePadding>
             {viet.map((v) => (
               <ListItem key={v.cau + v.viet} divider secondaryAction={<Button size="small" onClick={() => setChapNhan(v)}>Chấp nhận</Button>} sx={{ pr: 12 }}>
-                <ListItemText primary={<>Câu {v.cau}: “<b>{v.viet}</b>”</>} secondary={`${v.so} em`} />
+                <ListItemText primary={<>Câu {soCau[v.cau] ?? v.cau}: “<b>{v.viet}</b>”</>} secondary={`${v.so} em`} />
               </ListItem>
             ))}
           </List>
@@ -178,7 +187,7 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
       {moIn && <InBaiLam gvId={gvId} ca={ca} ds={ds} bai={bai} onDong={() => setMoIn(false)} />}
       {chapNhan && (
         <HopXacNhan
-          tieuDe={`Chấp nhận “${chapNhan.viet}” cho câu ${chapNhan.cau}?`}
+          tieuDe={`Chấp nhận “${chapNhan.viet}” cho câu ${soCau[chapNhan.cau] ?? chapNhan.cau}?`}
           nutDongY="Chấp nhận và chấm lại"
           dangLam={dangChapNhan}
           onHuy={() => setChapNhan(undefined)}

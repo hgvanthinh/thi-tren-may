@@ -27,6 +27,17 @@ export function cauNgoaiMay(de: DeHocSinh, soCauMay: number): { stt: number; cau
   return de.nhom.flatMap((n) => n.cau.filter((c) => layDangCauClient(c.type)?.ngoaiMay)).map((cau, i) => ({ stt: soCauMay + i + 1, cau }));
 }
 
+/** Máy chủ không kiểm sâu câu trả lời: sai khuôn (gửi tay) thì coi như bỏ trống, để in không bị lỗi. */
+function dungKhuon(loai: string, a: unknown): unknown {
+  const kq = layDangCauClient(loai)?.answerSchema.safeParse(a);
+  return kq?.success ? kq.data : undefined;
+}
+
+/** Số câu theo đề gốc (như trang soạn đề), để trang giáo viên gọi đúng "Câu 17" thay vì mã câu. */
+export function sttCau(de: DeHocSinh): Record<string, number> {
+  return Object.fromEntries(de.nhom.flatMap((n) => n.cau).map((c, i) => [c.id, i + 1]));
+}
+
 export interface CauBaiIn extends CauHienThi {
   stt: number;
   /** Câu trả lời học sinh đã gửi (undefined: bỏ trống). */
@@ -43,7 +54,7 @@ export function baiIn(
   const may = xepDe(de, bai.hatGiong).map((c, i) => ({
     ...c,
     stt: i + 1,
-    ans: bai.baiLam?.[c.cau.id]?.a ?? undefined,
+    ans: dungKhuon(c.cau.type, bai.baiLam?.[c.cau.id]?.a),
     cham: bai.chiTiet?.[c.cau.id] ?? null,
   }));
   return { may, ngoaiMay: cauNgoaiMay(de, may.length) };

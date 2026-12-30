@@ -6,6 +6,7 @@ import type { DeHocSinh } from '../../core/types/deThi';
 import type { CaiDatCa } from '../../core/types/firestore';
 import { HAM, type BienNhan, type KetQuaSbd, type KetQuaLuu, type KetQuaVao, type LuuBaiVao, type NopBaiVao, type ThongTinPhong } from '../../core/types/api';
 import type { BaiTrenMay, GoiGui } from './xuLy';
+import { duCau, khoaCanXoa, khoaSauKhiNop } from './donMay';
 
 export type { BienNhan, KetQuaSbd, KetQuaVao, KetQuaLuu, ThongTinPhong };
 
@@ -42,7 +43,7 @@ export const docMay = <T>(khoa: string) => giaoDich<T | undefined>('readonly', (
 export const ghiMay = (khoa: string, giaTri: unknown) => giaoDich<void>('readwrite', (k) => k.put(giaTri, khoa));
 export const xoaMay = (khoa: string) => giaoDich<void>('readwrite', (k) => k.delete(khoa));
 
-export const luuBaiTrenMay = (s: BaiTrenMay) => ghiMay('bai:' + s.baiId, s);
+export const luuBaiTrenMay = (s: BaiTrenMay) => ghiMay('bai:' + s.baiId, { ...s, suaLuc: Date.now() });
 export const docBaiTrenMay = (baiId: string) => docMay<BaiTrenMay>('bai:' + baiId);
 
 /** Đề đã đóng băng giữ trên máy theo mã băm: F5 hay vào lại không phải tải lại đề. */
@@ -72,6 +73,26 @@ export const docPhien = async () => {
   return p && typeof p.hanNop === 'number' && p.maBam ? p : undefined;
 };
 export const xoaPhien = () => xoaMay('phien');
+
+/** Đã có biên nhận: xoá bài và đề của bài đó khỏi máy. Lỗi thì thôi, lần mở trang sau dọn tiếp. */
+export async function xoaBaiDaNop(p: Pick<PhienThi, 'baiId' | 'maBam'>, soCauDaLam: number): Promise<void> {
+  try {
+    if (duCau(await docBaiTrenMay(p.baiId), soCauDaLam)) await Promise.all(khoaSauKhiNop(p).map(xoaMay));
+  } catch {
+    /* giữ lại, lần mở trang sau xét tiếp */
+  }
+}
+
+/** Lúc mở trang: xoá đề, bài cũ còn sót trên máy (xem donMay.ts). */
+export async function donBaiCu(): Promise<void> {
+  try {
+    const dsKhoa = await giaoDich<string[]>('readonly', (k) => k.getAllKeys());
+    const muc = await Promise.all(dsKhoa.map(async (khoa) => ({ khoa, gia: await docMay(khoa) })));
+    await Promise.all(khoaCanXoa(muc, await docPhien(), Date.now()).map(xoaMay));
+  } catch {
+    /* trình duyệt chặn IndexedDB: không có gì để dọn */
+  }
+}
 
 /** Mã phòng → lớp, bài thi, giờ bắt đầu (báo lỗi ngay nếu mã phòng sai hoặc ca đã đóng). */
 export const layThongTinPhong = (maPhong: string) => goiHamHocSinh<ThongTinPhong>(HAM.vaoPhong, { buoc: 'phong', maPhong });

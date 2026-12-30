@@ -4,7 +4,7 @@ import { ThanhTren } from './BieuTuong';
 import { Toast } from './giao-dien';
 import { daCauHinhMayChu } from '../../core/services/goiHamHocSinh';
 import {
-  docPhien, luuPhien, xoaPhien, docBaiTrenMay, luuBaiTrenMay, luuDeTrenMay, hopNhat, doLech,
+  docPhien, luuPhien, xoaPhien, xoaBaiDaNop, donBaiCu, docBaiTrenMay, luuBaiTrenMay, luuDeTrenMay, hopNhat, doLech,
   type PhienThi, type KetQuaVao, type BienNhan,
 } from '../../features/lam-bai';
 import { VaoThi } from './vao-thi';
@@ -18,7 +18,8 @@ export function HocSinhApp() {
   const [man, setMan] = useState<Man>({ m: 'tai' });
 
   useEffect(() => {
-    docPhien().then((p) => setMan(p ? { m: 'lam', phien: p } : { m: 'vao' }), () => setMan({ m: 'vao' }));
+    // Dọn trước rồi mới cho vào: không xoá nhầm đề vừa tải về.
+    donBaiCu().then(docPhien).then((p) => setMan(p ? { m: 'lam', phien: p } : { m: 'vao' }), () => setMan({ m: 'vao' }));
   }, []);
 
   const vao = async (kq: KetQuaVao) => {
@@ -34,8 +35,10 @@ export function HocSinhApp() {
     setMan({ m: 'lam', phien });
   };
 
-  const xong = async (bn: BienNhan, hoTen?: string, ngoaiMay?: CauNgoaiMay[]) => {
+  const xong = async (bn: BienNhan, hoTen?: string, ngoaiMay?: CauNgoaiMay[], daNop?: PhienThi) => {
     await xoaPhien();
+    // Chỉ xoá khi chính máy này vừa gửi nộp và nhận biên nhận; vào lại gặp "đã nộp" thì không biết máy còn gì chưa gửi.
+    if (daNop) await xoaBaiDaNop(daNop, bn.soCauDaLam);
     setMan({ m: 'xong', bn, hoTen, ngoaiMay });
   };
 
@@ -51,7 +54,7 @@ export function HocSinhApp() {
         {man.m === 'tai' && <p className="sub">Đang mở…</p>}
         {man.m === 'vao' && <VaoThi onVao={vao} onDaNop={(bienNhan) => xong({ bienNhan, soCauDaLam: -1, nopLuc: 0 })} />}
         {man.m === 'lam' && (
-          <LamBai phien={man.phien} onXong={(bn, ngoaiMay) => xong(bn, man.phien.hoTen, ngoaiMay)} onVaoLai={async () => {
+          <LamBai phien={man.phien} onXong={(bn, ngoaiMay) => xong(bn, man.phien.hoTen, ngoaiMay, man.phien)} onVaoLai={async () => {
             await xoaPhien();
             setMan({ m: 'vao' });
           }} />
