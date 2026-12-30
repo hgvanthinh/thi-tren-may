@@ -42,8 +42,22 @@ describe('hàng chờ gửi theo rev', () => {
     const h = hopNhat(trenMay, 'b1', { q2: tn(0) }, 0);
     expect(h.bai).toEqual({ q1: tn(1), q2: tn(0) });
     expect(h.doiCho).toEqual({ q1: 1 });
-    expect(hopNhat(trenMay, 'b1', {}, 7).rev).toBe(7);
+    expect(hopNhat(trenMay, 'b1', {}, 7).rev).toBe(8); // còn chờ gửi: vượt rev máy chủ để không bị bỏ
     expect(hopNhat(trenMay, 'b2', { q3: tn(2) }, 4)).toMatchObject({ baiId: 'b2', rev: 4, bai: { q3: tn(2) }, doiCho: {} });
+  });
+});
+
+describe('đổi máy rồi quay lại máy cũ', () => {
+  const mayA = daXacNhan(ghiTraLoi(baiMoi('b1'), 'q1', tn(0)), 1, 1);
+  it('câu đã lưu lấy theo máy chủ, không hiện đáp án cũ', () => {
+    const h = hopNhat(mayA, 'b1', { q1: tn(2) }, 9);
+    expect(h.bai).toEqual({ q1: tn(2) });
+    expect(h.rev).toBe(9);
+  });
+  it('câu chưa gửi được thì giữ theo máy này và gửi lên được', () => {
+    const h = hopNhat(ghiTraLoi(mayA, 'q2', tn(3)), 'b1', { q1: tn(2) }, 9);
+    expect(h.bai).toEqual({ q1: tn(2), q2: tn(3) });
+    expect(taoGoi(h)).toMatchObject({ rev: 10, doi: { q2: tn(3) } });
   });
 });
 
