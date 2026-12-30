@@ -24,6 +24,8 @@ export interface BaiTrenMay {
   daNop: boolean;
   /** Đã bấm "Bắt đầu làm bài" trên máy này (chỉ lưu trên máy, không gửi máy chủ). */
   daBatDau?: boolean;
+  /** Giờ ghi xuống máy lần cuối, để dọn bản cũ (donMay.ts). Bản ghi cũ không có. */
+  suaLuc?: number;
 }
 
 /** Màn đầu khi mở bài: lúc vào phòng máy đã ghi sẵn bài trống, nên dựa vào cờ đã bắt đầu chứ không dựa vào việc có bài trên máy. */

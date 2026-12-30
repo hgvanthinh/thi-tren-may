@@ -143,6 +143,7 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
       let cho: number;
       try {
         const kq = await guiLuu(phien.ve, goi);
+        if (huy) return null; // đã chuyển sang nộp: không ghi lại xuống máy
         soLoi = 0;
         capNhat((x) => {
           const y = daXacNhan(x, goi.rev, kq.revMayChu);
