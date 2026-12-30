@@ -77,11 +77,22 @@ export function taoGoi(s: BaiTrenMay): GoiGui {
   return { rev: s.rev, doi, suViec: s.suViecCho };
 }
 
+/** Máy chủ thật sự nhận gói: trả đúng rev của gói. Thấp hơn: bài đang khoá. Cao hơn: máy chủ bỏ gói vì đã giữ rev đó. */
+export const mayChuNhan = (revDaGui: number, revMayChu: number) => revMayChu === revDaGui;
+
 /** Máy chủ trả rev_may_chu: phần nào ≤ rev đã gửi và đã được ghi thì bỏ khỏi hàng chờ. */
 export function daXacNhan(s: BaiTrenMay, revDaGui: number, revMayChu: number): BaiTrenMay {
   if (revMayChu < revDaGui) return s;
+  if (revMayChu > revDaGui) return vuotRev(s, revMayChu);
   const doiCho = Object.fromEntries(Object.entries(s.doiCho).filter(([, r]) => r > revDaGui));
   return { ...s, doiCho, suViecCho: s.suViecCho.filter((e) => e.rev > revDaGui) };
+}
+
+/** Đẩy rev vượt máy chủ; mọi thứ đang chờ mang rev mới để lần gửi sau được nhận. */
+function vuotRev(s: BaiTrenMay, revMayChu: number): BaiTrenMay {
+  if (!soThayDoiCho(s)) return { ...s, rev: Math.max(s.rev, revMayChu) };
+  const rev = Math.max(s.rev, revMayChu) + 1;
+  return { ...s, rev, doiCho: Object.fromEntries(Object.keys(s.doiCho).map((id) => [id, rev])), suViecCho: s.suViecCho.map((e) => ({ ...e, rev })) };
 }
 
 /**

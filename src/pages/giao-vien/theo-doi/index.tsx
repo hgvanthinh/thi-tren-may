@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 import { cauLoi } from '../../../core/utils/loi';
 import { dsHocSinh, type HocSinh } from '../../../features/lop-hoc';
 import { giaiDoanCa, ketThucCa, moKhoa, ngheBaiLam, ngheCa, type BaiLam, type CaThi } from '../../../features/ca-thi';
-import { tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat, type HienThiGhe } from '../../../features/theo-doi';
+import { baiConDo, tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat, type HienThiGhe } from '../../../features/theo-doi';
 import { AN_HAN_NOP_PHUT } from '../../../core/constants/hangSo';
 import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
 import { duongQr } from './maQr';
@@ -147,6 +147,7 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
   const dem = demTheoLop(ds, ca.soCau);
   const conPhut = Math.max(0, Math.ceil((ca.hanNop - bayGio) / 60000));
   const giaiDoan = giaiDoanCa(ca, bayGio);
+  const conDo = baiConDo(ca, bai);
   const moTaGio = {
     // Giờ tính riêng từng em: hạn của ca là hạn của em vào muộn nhất.
     dang_thi: ca.vaoMuonPhut ? `giờ tính riêng từng em, ca đóng sau khoảng ${conPhut} phút` : `còn khoảng ${conPhut} phút`,
@@ -161,7 +162,7 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
       if (viec.loai === 'mo') {
         if (viec.dong.baiId) await moKhoa(viec.dong.baiId, viec.doiMay);
         baoNhanh(viec.doiMay ? 'Đã cho đổi máy' : 'Đã mở khoá');
-      } else baoNhanh(`Đã kết thúc ca, chốt ${(await ketThucCa(caId)).soBai} bài đang làm`);
+      } else baoNhanh(`${ca.trangThai === 'mo' ? 'Đã kết thúc ca, chốt' : 'Đã chốt'} ${(await ketThucCa(caId)).soBai} bài đang làm`);
     } catch (e) {
       baoNhanh(cauLoi(e, LOI_GV));
     }
@@ -193,9 +194,15 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
             <Button variant="outlined" href="#ket-qua">← Các ca thi</Button>
             <Button variant="outlined" href={'#ket-qua/' + caId}>Xem điểm</Button>
             {ca.trangThai === 'mo' && <Button variant="contained" color="error" onClick={() => setViec({ loai: 'ket_thuc' })}>Kết thúc ca</Button>}
+            {conDo > 0 && <Button variant="contained" color="error" onClick={() => setViec({ loai: 'ket_thuc' })}>Chốt lại {conDo} bài còn dở</Button>}
           </>
         }
       >
+        {conDo > 0 && (
+          <Alert severity="warning" sx={{ mb: 1 }}>
+            Ca đã kết thúc nhưng còn <b>{conDo} bài</b> chưa được chốt, chưa có điểm. Bấm "Chốt lại" để làm nốt.
+          </Alert>
+        )}
         {HINH}
         {/* Mã phòng (chiếu lên màn hình lớp; bấm "Bắt đầu" là vào thẳng đây) + bộ đếm chung một dải, màn hẹp tự xuống hàng. */}
         <div className="tdg-tren">
@@ -274,8 +281,8 @@ export function TrangTheoDoi({ gvId, caId }: { gvId: string; caId: string }) {
       </Khoi>
       {viec && (
         <HopXacNhan
-          tieuDe={viec.loai === 'ket_thuc' ? 'Kết thúc ca thi?' : viec.doiMay ? `Cho ${viec.dong.hoTen} đổi máy?` : `Mở khoá cho ${viec.dong.hoTen}?`}
-          nutDongY={viec.loai === 'ket_thuc' ? 'Kết thúc ca' : viec.doiMay ? 'Cho đổi máy' : 'Mở khoá'}
+          tieuDe={viec.loai === 'ket_thuc' ? (ca.trangThai === 'mo' ? 'Kết thúc ca thi?' : 'Chốt lại bài còn dở?') : viec.doiMay ? `Cho ${viec.dong.hoTen} đổi máy?` : `Mở khoá cho ${viec.dong.hoTen}?`}
+          nutDongY={viec.loai === 'ket_thuc' ? (ca.trangThai === 'mo' ? 'Kết thúc ca' : 'Chốt bài') : viec.doiMay ? 'Cho đổi máy' : 'Mở khoá'}
           nguyHiem={viec.loai === 'ket_thuc'}
           dangLam={dangLam}
           onHuy={() => setViec(undefined)}

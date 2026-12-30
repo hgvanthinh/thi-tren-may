@@ -1,1 +1,1 @@
-export { tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat, type HienThiGhe } from './trangThai';
+export { baiConDo, tomTat, trangThaiGhe, demTheoLop, roiNhieu, type DongTomTat, type HienThiGhe } from './trangThai';

@@ -11,7 +11,7 @@ import { PhanNgoaiMay, type CauNgoaiMay } from '../NgoaiMay';
 import { HopXacNhan, baoNhanh } from '../giao-dien';
 import { useChongGianLan } from '../../../features/bao-mat';
 import {
-  docDeTrenMay, guiLuu, guiNop, luuBaiTrenMay, docBaiTrenMay, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, baiMoi, boLuotRoi, vongGui, soThayDoiCho,
+  docDeTrenMay, guiLuu, guiNop, luuBaiTrenMay, docBaiTrenMay, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, mayChuNhan, baiMoi, boLuotRoi, vongGui, soThayDoiCho,
   khoangCho, treTuNopMs, trangThaiMang, doLech, baoRoiManHinh, manDau, xepDe, cauNgoaiMay, type CauHienThi, type BaiTrenMay, type PhienThi, type BienNhan, type TrangThaiMang,
 } from '../../../features/lam-bai';
 
@@ -151,9 +151,12 @@ export function LamBai({ phien, onXong, onVaoLai }: { phien: PhienThi; onXong(b:
         });
         setHanNop(kq.hanNop);
         setLech(doLech(kq.gioMayChu));
-        setLuuLuc(new Date().toLocaleTimeString('vi-VN'));
+        // Chỉ báo "Đã lưu" khi máy chủ thật sự nhận gói này.
+        const nhan = mayChuNhan(goi.rev, kq.revMayChu);
+        if (nhan) setLuuLuc(new Date().toLocaleTimeString('vi-VN'));
         setKhoa(kq.trangThai === 'khoa');
-        cho = khoangCho(0, kq.choGiay);
+        // Máy chủ đang giữ rev cao hơn: rev đã đẩy lên, gửi lại ngay.
+        cho = kq.revMayChu > goi.rev && kq.trangThai === 'dang_lam' ? 1 : khoangCho(0, kq.choGiay);
       } catch (e) {
         if (e instanceof LoiApp && (e.ma === 'CA_DONG' || e.ma === 'QUA_HAN')) {
           void nop();

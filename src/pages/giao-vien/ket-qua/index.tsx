@@ -22,7 +22,7 @@ import { cauLoi } from '../../../core/utils/loi';
 import { quyThang10 } from '../../../core/utils/diem';
 import { dsHocSinh, type HocSinh } from '../../../features/lop-hoc';
 import { chamCa, layDeDongBang, ngheBaiLam, ngheCa, themDapAn, type BaiLam, type CaThi } from '../../../features/ca-thi';
-import { tomTat } from '../../../features/theo-doi';
+import { baiConDo, tomTat } from '../../../features/theo-doi';
 import { taiBangDiemCa } from '../../../features/xuat-excel';
 import { sttCau } from '../../../features/lam-bai';
 import { HopXacNhan, Khoi, LOI_GV, baoNhanh } from '../chung';
@@ -123,7 +123,9 @@ export function TrangKetQua({ gvId, caId }: { gvId: string; caId: string }) {
           nut={
             <>
               <Button variant="outlined" href="#ket-qua">← Các ca thi</Button>
-              {ca.trangThai === 'mo' && <Button variant="outlined" href={'#theo-doi/' + caId}>Theo dõi phòng thi</Button>}
+              {(ca.trangThai === 'mo' || baiConDo(ca, bai) > 0) && (
+                <Button variant="outlined" href={'#theo-doi/' + caId}>{ca.trangThai === 'mo' ? 'Theo dõi phòng thi' : 'Chốt bài còn dở'}</Button>
+              )}
               <Button variant="outlined" onClick={chamLai} disabled={dangCham}>{dangCham ? 'Đang chấm…' : 'Chấm lại cả ca'}</Button>
               <Button variant="outlined" startIcon={<PrintOutlined />} onClick={() => setMoIn(true)}>Xuất bài làm (PDF)</Button>
               <Button variant="contained" startIcon={<FileDownloadOutlined />} onClick={() => taiBangDiemCa(ca, hs, bai)}>Xuất Excel</Button>

@@ -134,6 +134,17 @@ function suViecMoi(bai: BaiLamDoc, ds: unknown[], rev: number): SuKienMoi[] {
     .map((e) => ({ loai: e.loai as LoaiSuKien, duLieu: { lucMay: String(e.luc ?? '').slice(0, 40) } }));
 }
 
+/** Mọi câu trong gói đã có y như vậy trong bài (không so thứ tự khoá: Firestore có thể đổi). */
+function daCo(baiLam: Record<string, TraLoiCau>, doi: Record<string, TraLoiCau>): boolean {
+  const giong = (a: unknown, b: unknown): boolean => {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    const ka = Object.keys(a);
+    return ka.length === Object.keys(b).length && ka.every((k) => Object.hasOwn(b, k) && giong((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+  };
+  return Object.entries(doi).every(([id, tl]) => giong(baiLam[id], tl));
+}
+
 // ---------- Lưu bài ----------
 
 export interface GoiLuu {
@@ -161,10 +172,12 @@ export function xuLyLuu(bai: BaiLamDoc, vao: GoiLuu, dsCau: Record<string, strin
     capNhat = { baiLam: { ...bai.baiLam, ...doi }, rev, lanCuoi: bayGio, suViecRev: rev, roiManHinh, trangThai: khoa ? 'khoa' : 'dang_lam' };
   }
   const sau = { ...bai, ...capNhat };
+  // Trùng rev mà khác nội dung: gói bị bỏ, trả rev cao hơn để máy đẩy rev lên và gửi lại.
+  const boGoi = bai.trangThai === 'dang_lam' && rev === bai.rev && !daCo(bai.baiLam, doi);
   return {
     capNhat,
     suKien,
-    ra: { gioMayChu: bayGio, hanNop: sau.hanNop, choGiay: LUU_MOI_GIAY, trangThai: sau.trangThai, revMayChu: sau.rev },
+    ra: { gioMayChu: bayGio, hanNop: sau.hanNop, choGiay: LUU_MOI_GIAY, trangThai: sau.trangThai, revMayChu: sau.rev + (boGoi ? 1 : 0) },
   };
 }
 
@@ -201,18 +214,24 @@ export function xuLyNop(
   const doi = kiemGoi(vao.doi, dsCau);
   let capNhat: Partial<BaiLamDoc> | null = null;
   const suKien: SuKienMoi[] = [];
+  // Câu trong gói là câu máy đang dùng chưa được xác nhận, nên còn thiếu thì ghi dù rev của gói thấp hơn máy chủ.
+  const thieu = !daCo(bai.baiLam, doi);
   if (bai.trangThai === 'da_nop') {
-    if (bai.chotBoiGv && rev > bai.rev && bayGio <= bai.hanNop + AN_HAN_MS) {
+    const conNhan = bai.chotBoiGv && bayGio <= bai.hanNop + AN_HAN_MS;
+    if (conNhan && (rev > bai.rev || thieu)) {
       const baiLam = { ...bai.baiLam, ...doi };
-      capNhat = { baiLam, rev, chotBoiGv: false, lanCuoi: bayGio, ...cham(baiLam, d, bayGio) };
-    } else if (bai.chotBoiGv && rev === bai.rev && bayGio <= bai.hanNop + AN_HAN_MS) {
+      capNhat = { baiLam, rev: Math.max(bai.rev, rev), chotBoiGv: false, lanCuoi: bayGio, ...cham(baiLam, d, bayGio) };
+    } else if (conNhan && rev === bai.rev) {
       // Máy chủ đã có đủ bài trước lúc chốt: máy chỉ xác nhận, không còn gì để chờ.
       capNhat = { chotBoiGv: false, lanCuoi: bayGio };
+    } else if (thieu) {
+      // Không nhận được nữa mà còn thiếu câu: không đưa biên nhận, bài vẫn nằm trên máy.
+      throw loi('QUA_HAN');
     }
   } else {
     if (bayGio > bai.hanNop + AN_HAN_MS) throw loi('QUA_HAN');
     if (bai.trangThai !== 'dang_lam' && bai.trangThai !== 'khoa') throw loi('VE_SAI');
-    const baiLam = rev > bai.rev ? { ...bai.baiLam, ...doi } : bai.baiLam;
+    const baiLam = { ...bai.baiLam, ...doi };
     // Sự việc xảy ra sau lần lưu cuối (vd. rời màn hình ngay trước khi nộp) đi kèm gói nộp. Máy cũ không gửi: bỏ qua.
     // Nộp không bao giờ hỏng vì phần sự việc, nên chỉ lấy tối đa SU_VIEC_TOI_DA, không báo lỗi gói.
     suKien.push(...suViecMoi(bai, Array.isArray(vao.suViec) ? vao.suViec.slice(-SU_VIEC_TOI_DA) : [], rev));

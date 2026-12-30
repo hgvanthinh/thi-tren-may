@@ -134,7 +134,8 @@ describe('lưu bài', () => {
     for (const r of [5, 4]) {
       const cu = xuLyLuu(b, goi(r, { q1: tn(3) }), dong.ds_cau, T0);
       expect(cu.capNhat).toEqual({ lanCuoi: T0 });
-      expect(cu.ra.revMayChu).toBe(5);
+      // Gói bị bỏ: rev trả về khác rev của gói (trùng rev mà khác nội dung thì cao hơn) để máy gửi lại.
+      expect(cu.ra.revMayChu).toBe(r === 5 ? 6 : 5);
     }
   });
   it('rời màn hình: đếm một lần dù gói sau gửi lại; đủ số lần thì khoá bài', () => {
@@ -216,8 +217,9 @@ describe('giáo viên: kết thúc ca, mở khoá', () => {
     expect(ma(() => xuLyLuu(sau, goi(5), dong.ds_cau, tChot + 1000))).toBe('CA_DONG');
     const muon = xuLyNop(sau, goi(5, { q1: tn(0) }), { maPhong: '123456', choXemDiem: false }, dong.ds_cau, d, tChot + 60_000, () => 'X');
     expect(muon.capNhat).toMatchObject({ chotBoiGv: false, rev: 5, diem: 1 });
-    // Quá ân hạn sau khi chốt: không nhận nữa, vẫn trả biên nhận cũ.
-    const tre = xuLyNop(sau, goi(6, { q1: tn(0) }), { maPhong: '123456', choXemDiem: false }, dong.ds_cau, d, tChot + AN_HAN_MS + 1, () => 'X');
+    // Quá ân hạn sau khi chốt: gói còn câu máy chủ không có thì không đưa biên nhận; gói không thiếu gì thì trả biên nhận cũ.
+    expect(ma(() => xuLyNop(sau, goi(6, { q1: tn(0) }), { maPhong: '123456', choXemDiem: false }, dong.ds_cau, d, tChot + AN_HAN_MS + 1, () => 'X'))).toBe('QUA_HAN');
+    const tre = xuLyNop(sau, goi(6, { q1: tn(1) }), { maPhong: '123456', choXemDiem: false }, dong.ds_cau, d, tChot + AN_HAN_MS + 1, () => 'X');
     expect(tre.capNhat).toBeNull();
     expect(tre.ra.bienNhan).toBe('BN-123456-C0C0C0');
   });
@@ -277,5 +279,28 @@ describe('dọn hình không dùng', () => {
       { ten: ten('d'), taoLuc: NaN },
     ];
     expect(anhRac(tep, new Set([ten('a')]), T0)).toEqual([ten('b')]);
+  });
+});
+
+describe('máy chủ đang giữ rev cao hơn máy học sinh', () => {
+  const caNop = { maPhong: '123456', choXemDiem: false };
+  const ngan = (viet: string) => ({ type: 'tra-loi-ngan', v: 1, a: { viet } });
+
+  it('lưu: gói cùng rev mà khác nội dung thì không báo là đã nhận', () => {
+    const b = dangLam({ rev: 5, baiLam: { q6: ngan('a') } });
+    expect(xuLyLuu(b, goi(5, { q6: ngan('a') }), dong.ds_cau, T0).ra.revMayChu).toBe(5);
+    expect(xuLyLuu(b, goi(5, { q6: ngan('b') }), dong.ds_cau, T0).ra.revMayChu).toBe(6);
+  });
+  it('nộp: câu trong gói vẫn được ghi, biên nhận đủ câu', () => {
+    const b = dangLam({ rev: 100, baiLam: { q1: tn(0) } });
+    const x = xuLyNop(b, goi(3, { q6: ngan('b') }), caNop, dong.ds_cau, d, T0, () => 'X');
+    expect(x.capNhat).toMatchObject({ rev: 100, baiLam: { q1: tn(0), q6: ngan('b') } });
+    expect(x.ra.soCauDaLam).toBe(2);
+  });
+  it('nộp sau khi giáo viên chốt, còn trong ân hạn: câu chưa có vẫn được nhận và chấm lại', () => {
+    const b = dangLam({ rev: 100, baiLam: { q1: tn(0) } });
+    const sau = { ...b, ...xuLyKetThuc(b, '123456', d, T0, () => 'C0C0C0').capNhat } as BaiLamDoc;
+    const x = xuLyNop(sau, goi(3, { q1: tn(1) }), caNop, dong.ds_cau, d, T0 + 1000, () => 'X');
+    expect(x.capNhat).toMatchObject({ rev: 100, chotBoiGv: false, baiLam: { q1: tn(1) } });
   });
 });
