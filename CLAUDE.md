@@ -22,13 +22,15 @@ Hướng dẫn cho Claude Code (và người) làm việc trong kho này. Kho đ
   `gh pr view` xem đã có PR mở chưa; chưa có thì `gh pr create --base main --head <nhánh> --title … --body …`
   (body ghi đã làm gì, đã kiểm gì); đã có thì chỉ push, PR tự cập nhật. Đưa đường dẫn PR cho người dùng.
   GitHub tự chạy kiểm (`.github/workflows/kiem-tra.yml`, xem bằng `gh pr checks`); đỏ thì sửa.
-- Không bao giờ `gh pr merge`: chỉ thầy Thịnh gộp PR.
+- Gộp PR (thầy Thịnh đồng ý 30/12/2026): sửa nhỏ, không liên quan dữ liệu thì thầy Thuận được tự gộp, không cần báo.
+  Việc to (đổi cách lưu dữ liệu, ảnh hưởng dữ liệu sau này, luật Firestore, hạ tầng) phải báo thầy Thịnh trước.
+  AI chỉ `gh pr merge` khi thầy Thuận duyệt từng lần; không gộp khi đang có lớp thi.
 - Chỉ commit khi người dùng bảo. Không `--force`, không `--no-verify`.
 
 ## Deploy: qua PR; deploy tay chỉ TỪNG HÀM theo tên
 - Firebase tự deploy khi PR được gộp vào `main` (`.github/workflows/deploy-firebase.yml`): đổi `firestore.rules`/
   `firestore.indexes.json` thì deploy luật; đổi `functions/` hoặc mã dùng chung hàm đóng gói vào thì deploy hàm.
-  Trang web do Cloudflare Pages tự build từ `main`. **Gộp PR = đồng ý deploy**, chỉ thầy Thịnh gộp.
+  Trang web do Cloudflare Pages tự build từ `main`. **Gộp PR = đồng ý deploy**, ai được gộp xem mục trên.
 - Deploy tay từng hàm (thầy Thịnh quyết 06/12/2026; 22/12/2026 quyết giữ cả khi đã có học sinh thật): thầy Thịnh và
   thầy Thuận được deploy tay **một hàm đang sửa**: `firebase deploy --only functions:<tenHam> --project thi-tren-may`
   (Claude Code chạy khi người dùng bảo; người deploy phải có quyền trên project `thi-tren-may`). Kèm 3 luật:

@@ -30,7 +30,7 @@ Bản trước: 1.1.0 → 2.0.0 (MAJOR)
   bỏ hàng đợi), III (luật Firestore + Cloud Functions thay RLS/RPC), V (đề gửi một lần lúc vào phòng,
   giáo viên nghe thay đổi bằng onSnapshot), VI (kiểm luật Firestore trên trình giả lập).
 - Ràng buộc công nghệ: Firebase thay Supabase; App Check và MUI chỉ ở trang giáo viên.
-- Quy trình: deploy tự động khi gộp PR vào main (thầy Thịnh gộp); đổi hạ tầng do thầy Thịnh quyết.
+- Quy trình: deploy tự động khi gộp PR vào main (thầy Thịnh gộp; sửa nhỏ không liên quan dữ liệu thầy Thuận được tự gộp); đổi hạ tầng do thầy Thịnh quyết.
 - Template: plan/spec/tasks-template đọc constitution lúc chạy, không cần sửa.
 - specs/001: chỉ giữ spec.md (yêu cầu nghiệp vụ) và contracts/dang-cau.md; plan/tasks/contract bản Supabase đã xoá 04/12/2026.
 - Lịch sử: 1.0.0 → 1.1.0 thêm không chia vụn, mọi luật có kiểm tự động, thử tải trước giao diện đẹp.
@@ -175,7 +175,7 @@ Lý do: một người vận hành, không có đội QA; máy phải tự bắt
 - Hỏi thầy Thịnh (chủ dự án, chủ tài khoản Firebase và Cloudflare) trước khi: đổi hạ tầng,
   đổi thư viện chính, đổi cấu trúc, đụng dữ liệu thật. Không push thẳng lên `main`; mọi thay đổi
   vào `main` qua Pull Request, GitHub tự kiểm (lint, test, build) trên mỗi PR.
-- Gộp PR vào `main` (chỉ thầy Thịnh gộp) là đồng ý deploy: GitHub Actions tự deploy luật Firestore/hàm
+- Gộp PR vào `main` (thầy Thịnh gộp; sửa nhỏ không liên quan dữ liệu thầy Thuận được tự gộp, 30/12/2026) là đồng ý deploy: GitHub Actions tự deploy luật Firestore/hàm
   khi các phần đó đổi (đăng nhập Google Cloud không tệp khoá, chỉ nhánh `main`); Cloudflare Pages tự build trang.
 - Được deploy tay một hàm đang sửa (`firebase deploy --only functions:<tenHam>`; thầy Thịnh và dev),
   kể cả khi đã có học sinh thật: nhắn Zalo cho người kia trước, không deploy khi có lớp đang thi, xong vẫn
