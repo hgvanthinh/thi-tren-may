@@ -1,6 +1,9 @@
 // Mọi hằng số vận hành ở một chỗ (constitution VII). Cloud Functions (functions/src) nhập thẳng tệp này,
 // nên máy chủ và trình duyệt luôn dùng cùng một giá trị, không còn bản sao.
-export const LUU_MOI_GIAY = 20;
+/** Nhịp lưu bài khi mạng tốt (máy chủ trả về cho máy học sinh). Tăng thì bớt lượt gọi hàm; phải còn đủ chỗ cho một lần gửi lại trước MAT_KET_NOI_SAU_GIAY. */
+export const LUU_MOI_GIAY = 30;
+/** Lần gửi lại đầu tiên sau khi lỗi; các lần sau tăng gấp đôi. */
+export const GUI_LAI_SAU_GIAY = 20;
 export const CHO_TOI_THIEU_GIAY = 10;
 export const CHO_TOI_DA_GIAY = 60;
 export const NGAU_NHIEN_GUI_LAI_GIAY = 5;

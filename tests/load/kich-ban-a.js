@@ -1,4 +1,4 @@
-// Thử tải kịch bản A (ARCHITECTURE mục 9): 500 học sinh vào trong 2 phút, lưu bài 20 giây/lần, nộp rải trong 1 phút.
+// Thử tải kịch bản A (ARCHITECTURE mục 9): 500 học sinh vào trong 2 phút, lưu bài 30 giây/lần, nộp rải trong 1 phút.
 // Gọi thẳng 3 Cloud Functions của học sinh (giao thức callable: POST {data} → {result} hoặc {error}).
 // Chạy: xem tests/load/README.md. Chỉ chạy trên project Firebase THỬ.
 import http from 'k6/http';
@@ -59,10 +59,10 @@ export default function () {
   const cau = vao.json('result.de.nhom').flatMap((n) => n.cau).filter((c) => c.type === 'trac-nghiem');
   const daTraLoi = new Set();
 
-  // 2. Lưu bài mỗi 20 giây trong suốt giờ làm
+  // 2. Lưu bài mỗi 30 giây trong suốt giờ làm
   const het = Date.now() + PHUT_LAM * 60000;
   while (Date.now() < het) {
-    sleep(20);
+    sleep(30);
     const c = cau[Math.floor(Math.random() * cau.length)];
     rev++;
     const r = goi('luuBai', { ve, rev, doi: { [c.id]: { type: c.type, v: c.v, a: { chon: c.pub.phuong_an[0].goc } } }, suViec: [] }, 'luu');
