@@ -1,4 +1,4 @@
-// Màn làm bài: đề giữ trên máy (IndexedDB, nhận lúc vào phòng), xáo theo hạt giống, lưu IndexedDB mỗi thay đổi, gửi máy chủ ~20 giây/lần,
+// Màn làm bài: đề giữ trên máy (IndexedDB, nhận lúc vào phòng), xáo theo hạt giống, lưu IndexedDB mỗi thay đổi, gửi máy chủ ~30 giây/lần,
 import { ChuCongThuc } from '../../../core/utils/ChuCongThuc';
 // đồng hồ theo giờ máy chủ, ghi rời màn hình, nộp (tự nộp khi hết giờ). ARCHITECTURE 7.3–7.4, 8b.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

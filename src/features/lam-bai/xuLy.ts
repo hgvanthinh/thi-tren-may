@@ -1,7 +1,7 @@
 // Logic làm bài phía học sinh, không dính giao diện (ARCHITECTURE 7.3, 8b): lưu trên máy trước, gửi sau,
 // `rev` tăng mỗi thay đổi; máy chủ xác nhận đến rev nào thì xoá phần chờ gửi đến đó.
 import type { TraLoiCau } from '../../core/types/deThi';
-import { CHO_TOI_DA_GIAY, CHO_TOI_THIEU_GIAY, LUU_MOI_GIAY, NGAU_NHIEN_GUI_LAI_GIAY, TRE_TU_NOP_TOI_DA_GIAY } from '../../core/constants/hangSo';
+import { CHO_TOI_DA_GIAY, CHO_TOI_THIEU_GIAY, GUI_LAI_SAU_GIAY, LUU_MOI_GIAY, NGAU_NHIEN_GUI_LAI_GIAY, TRE_TU_NOP_TOI_DA_GIAY } from '../../core/constants/hangSo';
 
 export type LoaiSuViec = 'roi_man_hinh' | 'mat_mang' | 'co_mang';
 export interface SuViec {
@@ -106,7 +106,7 @@ export function boLuotRoi(s: BaiTrenMay): BaiTrenMay {
 /** Giây chờ đến lần gửi sau: theo máy chủ khi tốt; lỗi thì tăng dần ×2 (tối đa 60 s) cộng ngẫu nhiên 0–5 s. */
 export function khoangCho(soLanLoi: number, choMayChu: number = LUU_MOI_GIAY, ngauNhien: () => number = Math.random): number {
   if (soLanLoi <= 0) return Math.min(CHO_TOI_DA_GIAY, Math.max(CHO_TOI_THIEU_GIAY, choMayChu));
-  return Math.min(CHO_TOI_DA_GIAY, LUU_MOI_GIAY * 2 ** (soLanLoi - 1)) + ngauNhien() * NGAU_NHIEN_GUI_LAI_GIAY;
+  return Math.min(CHO_TOI_DA_GIAY, GUI_LAI_SAU_GIAY * 2 ** (soLanLoi - 1)) + ngauNhien() * NGAU_NHIEN_GUI_LAI_GIAY;
 }
 
 /** Trễ tự nộp khi hết giờ, rải 0–30 giây để không dồn cùng một giây (ARCHITECTURE 7.4). */

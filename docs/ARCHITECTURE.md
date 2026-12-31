@@ -46,11 +46,11 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
 | Việc | Cách tính | Số yêu cầu/giây |
 |---|---|---|
 | Vào phòng | 5.000 HS / 120 giây (trang, đề, file nghe đi qua CDN, không tính) | khoảng 40, đỉnh khoảng 120 |
-| Lưu bài | mỗi máy gửi 1 gói mỗi 20 giây | khoảng 250 |
+| Lưu bài | mỗi máy gửi 1 gói mỗi 30 giây | khoảng 170 |
 | Nộp bài | 5.000 HS, rải ngẫu nhiên trong 2 phút | khoảng 40, đỉnh khoảng 150 |
 | Giáo viên theo dõi | 150 phòng, mỗi phòng hỏi 1 lần mỗi 10 giây | khoảng 15 |
 
-Ở mốc 5.000 HS, máy chủ nhận khoảng 300–400 yêu cầu/giây, hầu hết là ghi nhỏ. Ở mốc 20.000 HS là khoảng 1.200–1.500 yêu cầu/giây.
+Ở mốc 5.000 HS, máy chủ nhận khoảng 220–320 yêu cầu/giây, hầu hết là ghi nhỏ. Ở mốc 20.000 HS là khoảng 900–1.300 yêu cầu/giây.
 
 ## 3. Sơ đồ tổng thể
 
@@ -94,7 +94,7 @@ Quy đổi số yêu cầu gửi lên máy chủ, ở mốc 5.000 HS (ước tí
 | Theo dõi lỗi | Sentry, đo thời gian phản hồi, cảnh báo qua Zalo/Telegram. | Chỉ một người vận hành, nên lỗi phải tự báo. |
 
 **Đã chốt Firestore** (bản 0.6). Cái giá phải trả:
-- Trả tiền theo lượt đọc/ghi: mỗi học sinh ~135 lần ghi/45 phút (lưu 20 giây/lần) + vài lần đọc trong giao dịch. Ước tính chi phí sau thử tải.
+- Trả tiền theo lượt đọc/ghi: mỗi học sinh ~90 lần ghi/45 phút (lưu 30 giây/lần) + vài lần đọc trong giao dịch. Ước tính chi phí sau thử tải.
 - Thống kê, báo cáo tính trên máy giáo viên hoặc trong hàm (không có SQL). Báo cáo lớn làm ở vòng sau.
 - Firestore không cho mảng lồng trong mảng: khuôn đề/bài làm của dạng câu mới phải tránh `[[...]]`.
 
@@ -269,7 +269,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 ### 7.3 Làm bài và lưu bài
 
 1. Mỗi lần học sinh chọn đáp án, máy lưu ngay vào IndexedDB trên máy.
-2. Cứ 20 giây, máy gửi một gói gồm: `rev` mới, các câu vừa đổi, các sự việc (rời màn hình...).
+2. Cứ 30 giây, máy gửi một gói gồm: `rev` mới, các câu vừa đổi, các sự việc (rời màn hình...).
 3. Hàm `luuBai` kiểm vé rồi chạy một giao dịch trên đúng tài liệu bài làm: chỉ ghi khi `rev` gửi lên lớn hơn `rev` đang có và bài đang làm; gộp các câu đổi vào bài làm.
    - Gói đến trễ hoặc trùng thì không ghi gì, vô hại.
 4. Máy chủ trả lời: giờ máy chủ, hạn nộp (có thể vừa được cộng giờ), và **thời gian chờ đến lần gửi sau** (10–60 giây).
@@ -303,7 +303,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 | 1 | Dồn người lúc bắt đầu | 7h00 cả huyện cùng bấm vào | Trang qua CDN. Vào phòng một giao dịch; danh sách tên giữ 30 giây trong hàm. Ca hẹn trước nên bật sẵn phiên bản hàm được trước. |
 | 2 | Dồn nộp lúc hết giờ | Tự nộp đúng một giây cho hàng nghìn máy | Trễ ngẫu nhiên 0–30 giây. Nộp + chấm một bài chỉ chạm tài liệu của bài đó; đáp án đã nằm trong bộ nhớ hàm. |
 | 3 | Hàm khởi động lạnh | Phiên bản hàm mới bật lúc đông người | Mỗi phiên bản nhận 80 yêu cầu cùng lúc (`concurrency`), tối đa 30 phiên bản cho hàm học sinh. Trước mùa thi có thể đặt `minInstances` ≥ 1 (tốn tiền, bật theo mùa). Số chính xác chốt sau thử tải. |
-| 4 | Một tài liệu bị tranh ghi | Có bộ đếm "đã nộp" trên tài liệu ca thi, mọi học sinh cùng cập nhật | Không có bộ đếm chung. Mỗi học sinh chỉ ghi tài liệu của mình (Firestore chịu ~1 lần ghi/giây trên một tài liệu; mỗi bài chỉ ghi 20 giây/lần). Số liệu tổng tính lúc đọc. |
+| 4 | Một tài liệu bị tranh ghi | Có bộ đếm "đã nộp" trên tài liệu ca thi, mọi học sinh cùng cập nhật | Không có bộ đếm chung. Mỗi học sinh chỉ ghi tài liệu của mình (Firestore chịu ~1 lần ghi/giây trên một tài liệu; mỗi bài chỉ ghi 30 giây/lần). Số liệu tổng tính lúc đọc. |
 | 5 | Theo dõi quá tải | Nhiều giáo viên nghe nhiều ca | Chỉ giáo viên nghe, mỗi người một ca ~50 tài liệu; Firestore tính đọc theo tài liệu vừa đổi. |
 | 6 | Mất bài khi rớt mạng | Mạng trường chập chờn, 4G | Lưu trên máy trước, gửi sau. `rev` chặn gói cũ đè gói mới. Biên nhận chỉ hiện khi máy chủ đã nhận. |
 | 7 | Nộp hai lần, bấm liên tục | Mạng chậm, học sinh bấm nhiều lần | Lệnh nộp cho kết quả như nhau dù gọi bao nhiêu lần. |
@@ -344,7 +344,7 @@ Tên bộ sưu tập (collection) nằm một chỗ: `BST` trong `src/core/types
 **Công cụ:** k6, chạy từ 1–2 máy cloud thuê theo giờ. Mỗi máy ảo đi đủ đường của một học sinh thật:
 1. vào phòng;
 2. nhận đề kèm phản hồi vào phòng;
-3. gửi gói lưu bài mỗi 20 giây trong 45 phút;
+3. gửi gói lưu bài mỗi 30 giây trong 45 phút;
 4. nộp bài.
 
 **Kịch bản:**

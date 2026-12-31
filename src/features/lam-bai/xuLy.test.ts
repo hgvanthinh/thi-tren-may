@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { LUU_MOI_GIAY, MAT_KET_NOI_SAU_GIAY } from '../../core/constants/hangSo';
 import { baiMoi, ghiTraLoi, ghiSuViec, taoGoi, daXacNhan, mayChuNhan, soThayDoiCho, hopNhat, khoangCho, treTuNopMs, trangThaiMang, baoRoiManHinh, manDau } from './xuLy';
 
 const tn = (chon: number) => ({ type: 'trac-nghiem', v: 1, a: { chon } });
@@ -69,6 +70,9 @@ describe('nhịp gửi', () => {
     expect(khoangCho(1, 20, () => 0)).toBe(20);
     expect(khoangCho(2, 20, () => 0)).toBe(40);
     expect(khoangCho(5, 20, () => 0.999)).toBeCloseTo(65, 0);
+  });
+  it('hỏng một lần gửi thì gửi lại kịp trước khi trang Theo dõi báo mất kết nối', () => {
+    expect(khoangCho(0) + khoangCho(1, LUU_MOI_GIAY, () => 1)).toBeLessThan(MAT_KET_NOI_SAU_GIAY);
   });
   it('tự nộp trễ 0–30 giây', () => {
     expect(treTuNopMs(() => 0)).toBe(0);
